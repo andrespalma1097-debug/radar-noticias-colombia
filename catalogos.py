@@ -310,7 +310,7 @@ _NIVEL4 = [
     "estafa", "corrupci", "escandalo", "desplome", "recesion", "paro nacional",
     "alerta roja", "alerta naranja", "emergencia", "amenaza", "bloqueo", "combate",
     "hostigamiento", "extorsi", "muert", "falleci", "herid", "crisis", "inundaci",
-    "deslizamiento", "incendio", "evacua", "desempleo", "despido", "desaparecid",
+    "deslizamiento", "incendio", "evacua", "despido", "desaparecid",
     "feminicid", "sicari", "ransomware", "filtraci", "desplazamiento",
     "brote", "epidemia", "racionamiento", "desabastecimiento", "intervenid", "liquidaci",
     "damnificad", "sequia", "contaminaci", "deforestaci",
@@ -322,6 +322,7 @@ _NIVEL3 = [
     "capturad", "hurto", "robo", "dolar", "arancel", "deuda", "impuesto", "tributari",
     "huelga", "suspend", "cierre", "retraso", "escasez", "deserci", "brecha",
     "tutela", "tarifa", "mocion de censura", "renuncia", "sentencia", "imputaci",
+    "desempleo",
 ]
 _NIVEL2 = [
     "anuncia", "lanza", "convocatoria", "plan\\b", "planes\\b", "proyecto", "programa",
