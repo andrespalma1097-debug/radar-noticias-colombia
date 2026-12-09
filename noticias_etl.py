@@ -9,6 +9,7 @@ Las reglas viven en catalogos.py. Se ajustan allí sin tocar este archivo.
 Variables de entorno:
     GOOGLE_CREDENTIALS  JSON completo de la cuenta de servicio.
     SHEET_ID            ID del Google Sheet de destino.
+    MODO                normal (por defecto), reprocesar o reiniciar.
 """
 
 import hashlib
@@ -144,8 +145,9 @@ def leer_consulta(categoria, subcat, consulta):
     if not feed.entries:
         print(f"  sin resultados: {consulta}")
         return []
+    tope = cat.TOPE_REGIONAL if subcat is None else cat.TOPE_CONSULTA
     noticias = []
-    for entrada in feed.entries:
+    for entrada in feed.entries[:tope]:
         enlace = entrada.get("link", "")
         if not enlace:
             continue
@@ -207,16 +209,9 @@ def a_datetime(valor):
     return datetime.now(ZONA)
 
 
-def migrar_si_hace_falta(hoja):
-    """Si la hoja tiene el esquema viejo, recalcula todo con las columnas nuevas."""
-    filas = hoja.get_all_values(value_render_option=ValueRenderOption.unformatted)
-    if not filas:
-        hoja.update(values=[COL_NOTICIAS], range_name="A1")
-        return
+def reescribir(hoja, filas, etiqueta):
+    """Recalcula todas las columnas derivadas de cada fila y reescribe la hoja."""
     cab = filas[0]
-    if cab == COL_NOTICIAS:
-        return
-    print(f"Migrando {len(filas) - 1} filas al esquema nuevo")
     pos = {nombre: i for i, nombre in enumerate(cab)}
 
     def valor(fila, nombre):
@@ -230,8 +225,10 @@ def migrar_si_hace_falta(hoja):
         categoria = str(valor(fila, "categoria"))
         if not id_ or not titulo or categoria not in cat.CONSULTAS:
             continue
+        previa = str(valor(fila, "subcategoria"))
+        pista = previa if previa in cat.CONSULTAS[categoria] else None
         reg = enriquecer(
-            id_, a_datetime(valor(fila, "publicado")), categoria, None, titulo,
+            id_, a_datetime(valor(fila, "publicado")), categoria, pista, titulo,
             str(valor(fila, "fuente")), str(valor(fila, "enlace")),
         )
         nuevas.append([reg[c] for c in COL_NOTICIAS])
@@ -242,7 +239,25 @@ def migrar_si_hace_falta(hoja):
         value_input_option=ValueInputOption.user_entered,
     )
     hoja.freeze(rows=1)
-    print(f"Migración lista: {len(nuevas)} filas")
+    print(f"{etiqueta}: {len(nuevas)} filas")
+
+
+def preparar_hoja(hoja, modo):
+    """modo: normal, reprocesar (recalcula todo) o reiniciar (borra y recarga)."""
+    if modo == "reiniciar":
+        hoja.clear()
+        hoja.resize(rows=1000, cols=len(COL_NOTICIAS))
+        hoja.update(values=[COL_NOTICIAS], range_name="A1")
+        hoja.freeze(rows=1)
+        print("Hoja reiniciada")
+        return
+    filas = hoja.get_all_values(value_render_option=ValueRenderOption.unformatted)
+    if not filas:
+        hoja.update(values=[COL_NOTICIAS], range_name="A1")
+    elif filas[0] != COL_NOTICIAS:
+        reescribir(hoja, filas, "Migración al esquema nuevo")
+    elif modo == "reprocesar":
+        reescribir(hoja, filas, "Reproceso con las reglas actuales")
 
 
 def guardar_noticias(hoja, noticias):
@@ -299,7 +314,7 @@ def main():
     libro = conectar()
     hoja_n = obtener_hoja(libro, HOJA_NOTICIAS, COL_NOTICIAS)
     hoja_p = obtener_hoja(libro, HOJA_PALABRAS, COL_PALABRAS)
-    migrar_si_hace_falta(hoja_n)
+    preparar_hoja(hoja_n, os.environ.get("MODO", "normal").strip() or "normal")
     guardar_noticias(hoja_n, noticias)
     actualizar_palabras(hoja_n, hoja_p)
 

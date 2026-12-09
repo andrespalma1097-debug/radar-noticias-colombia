@@ -62,9 +62,18 @@ TEMAS_REGIONALES = {
 }
 GRUPOS_CIUDADES = [
     "(Medellín OR Cali OR Barranquilla OR Cartagena OR Bucaramanga)",
-    "(Cúcuta OR Pereira OR Manizales OR Pasto OR Neiva OR Villavicencio OR Santa Marta)",
+    "(Cúcuta OR Pereira OR Manizales OR Pasto OR Neiva OR Villavicencio OR Ibagué OR Popayán)",
 ]
-SUBCAT_GENERAL = "General"
+# Cuando no hay palabras ni pista de la consulta se usa la subcategoría comodín.
+SUBCAT_COMODIN = {
+    "Educación": "Colegios y básica",
+    "Economía": "Empresas y sectores",
+    "Tecnología": "Software y dispositivos",
+    "Seguridad": "Seguridad ciudadana",
+}
+# Tope de titulares por consulta, para que ninguna ciudad domine el mapa.
+TOPE_CONSULTA = 50
+TOPE_REGIONAL = 20
 
 # ------------------------------------------------------------- SUBCATEGORÍAS
 # Palabras que identifican cada subcategoría. Si ninguna aparece se usa la
@@ -180,7 +189,7 @@ def clasificar_subcategoria(titulo, categoria, subcat_consulta):
             mejor, puntos = sub, n
     if mejor:
         return mejor
-    return subcat_consulta or SUBCAT_GENERAL
+    return subcat_consulta or SUBCAT_COMODIN[categoria]
 
 
 # ---------------------------------------------------------------- CRITICIDAD
