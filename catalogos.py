@@ -25,7 +25,7 @@ def _rx(patrones):
 CONSULTAS = {
     "Educación": {
         "Educación superior": ["universidades Colombia", "ICETEX Colombia"],
-        "Colegios y básica": ["colegios Colombia", "alimentación escolar PAE"],
+        "Educación básica y media": ["colegios Colombia", "alimentación escolar PAE"],
         "Docentes y gremio": ["docentes Colombia Fecode"],
         "Política educativa": ["Ministerio de Educación Colombia", "reforma educativa Colombia"],
         "Calidad e innovación": ["pruebas Saber ICFES", "tecnología educación Colombia"],
@@ -90,13 +90,13 @@ GRUPOS_CIUDADES = [
 ]
 # Cuando no hay palabras ni pista de la consulta se usa la subcategoría comodín.
 SUBCAT_COMODIN = {
-    "Educación": "Colegios y básica",
-    "Economía": "Empresas y sectores",
-    "Tecnología": "Software y dispositivos",
-    "Seguridad": "Seguridad ciudadana",
-    "Política y gobierno": "Congreso y leyes",
-    "Salud": "Hospitales y atención",
-    "Energía y ambiente": "Energía eléctrica",
+    "Educación": "Otros temas",
+    "Economía": "Otros temas",
+    "Tecnología": "Otros temas",
+    "Seguridad": "Otros temas",
+    "Política y gobierno": "Otros temas",
+    "Salud": "Otros temas",
+    "Energía y ambiente": "Otros temas",
 }
 # Tope de titulares por consulta. 100 es el máximo que entrega Google Noticias.
 TOPE_CONSULTA = 100
@@ -111,7 +111,7 @@ PALABRAS_SUBCAT = {
         "campus", "unal\\b", "javeriana", "andes\\b", "rector", "matricula cero",
         "gratuidad", "educacion superior", "sena\\b",
     ],
-    "Colegios y básica": [
+    "Educación básica y media": [
         "colegi", "escolar", "estudiante", "alumn", "pae\\b", "primaria",
         "bachiller", "preescolar", "jardin infantil", "aula", "ninos", "calendario",
         "vacaciones", "deserci",
