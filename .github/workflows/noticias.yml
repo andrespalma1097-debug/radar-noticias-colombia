@@ -4,6 +4,15 @@ on:
   schedule:
     - cron: "0 * * * *"
   workflow_dispatch:
+    inputs:
+      modo:
+        description: "normal, reprocesar (recalcula todo) o reiniciar (borra y recarga)"
+        type: choice
+        default: normal
+        options:
+          - normal
+          - reprocesar
+          - reiniciar
 
 jobs:
   etl:
@@ -24,3 +33,4 @@ jobs:
         env:
           GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
           SHEET_ID: ${{ secrets.SHEET_ID }}
+          MODO: ${{ inputs.modo || 'normal' }}
