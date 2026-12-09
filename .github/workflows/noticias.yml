@@ -2,7 +2,7 @@ name: Noticias ETL
 
 on:
   schedule:
-    - cron: "0 * * * *"
+    - cron: "*/30 * * * *"
   workflow_dispatch:
     inputs:
       modo:
@@ -14,9 +14,14 @@ on:
           - reprocesar
           - reiniciar
 
+concurrency:
+  group: noticias-etl
+  cancel-in-progress: false
+
 jobs:
   etl:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
