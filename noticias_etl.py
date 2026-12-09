@@ -16,6 +16,8 @@ import hashlib
 import json
 import os
 import re
+import sys
+import time
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from urllib.parse import quote_plus
@@ -36,10 +38,14 @@ HOJA_PALABRAS = "PALABRAS"
 COL_NOTICIAS = [
     "id", "publicado", "fecha", "hora", "dia_semana", "franja", "categoria",
     "subcategoria", "titulo", "fuente", "actor", "criticidad", "nivel_criticidad",
-    "sentimiento", "puntaje_sentimiento", "ambito", "pais", "departamento",
-    "depto_iso", "ciudad", "precision_geo", "lat", "lon", "geo", "palabras_clave",
-    "enlace",
+    "sentimiento", "puntaje_sentimiento", "ambito", "pais", "pais_iso", "departamento",
+    "depto_iso", "ciudad", "lugar", "precision_geo", "lat", "lon", "geo",
+    "palabras_clave", "enlace",
 ]
+# Columnas numéricas. Todas las demás son texto y nunca pueden quedar vacías.
+COL_NUMERICAS = {"hora", "criticidad", "puntaje_sentimiento", "lat", "lon"}
+MIN_CONSULTAS_OK = 0.7
+REINTENTOS = 3
 COL_PALABRAS = ["categoria", "palabra", "conteo"]
 DIAS_PALABRAS = 7
 TOP_PALABRAS = 30
@@ -124,6 +130,15 @@ def enriquecer(id_, publicado, categoria, subcat_consulta, titulo, fuente, enlac
         "enlace": enlace,
     }
     fila.update(geo)
+    return completar(fila)
+
+
+def completar(fila):
+    """Garantiza que ninguna columna quede vacía. Looker Studio lee un vacío como nulo."""
+    for col in COL_NOTICIAS:
+        valor = fila.get(col)
+        if valor is None or (isinstance(valor, str) and not valor.strip()):
+            fila[col] = 0 if col in COL_NUMERICAS else "Sin dato"
     return fila
 
 
@@ -140,11 +155,23 @@ def consultas_del_dia():
     return lista
 
 
+def descargar(consulta):
+    """Descarga el RSS y reintenta si Google responde vacío o con error."""
+    url = URL_RSS.format(q=quote_plus(consulta))
+    for intento in range(1, REINTENTOS + 1):
+        feed = feedparser.parse(url)
+        if feed.entries:
+            return feed
+        time.sleep(2 * intento)
+    return None
+
+
 def leer_consulta(categoria, subcat, consulta):
-    feed = feedparser.parse(URL_RSS.format(q=quote_plus(consulta)))
-    if not feed.entries:
-        print(f"  sin resultados: {consulta}")
-        return []
+    """Devuelve las noticias de la consulta, o None si no respondió."""
+    feed = descargar(consulta)
+    if feed is None:
+        print(f"  sin respuesta tras {REINTENTOS} intentos: {consulta}")
+        return None
     tope = cat.TOPE_REGIONAL if subcat is None else cat.TOPE_CONSULTA
     noticias = []
     for entrada in feed.entries[:tope]:
@@ -164,8 +191,15 @@ def leer_consulta(categoria, subcat, consulta):
 def recolectar():
     vistos, todas = set(), []
     por_categoria = Counter()
-    for categoria, subcat, consulta in consultas_del_dia():
-        for noticia in leer_consulta(categoria, subcat, consulta):
+    lista = consultas_del_dia()
+    respondieron = 0
+    for categoria, subcat, consulta in lista:
+        noticias = leer_consulta(categoria, subcat, consulta)
+        time.sleep(0.3)
+        if noticias is None:
+            continue
+        respondieron += 1
+        for noticia in noticias:
             if noticia["id"] in vistos:
                 continue
             vistos.add(noticia["id"])
@@ -173,6 +207,11 @@ def recolectar():
             por_categoria[categoria] += 1
     for categoria in cat.CONSULTAS:
         print(f"{categoria}: {por_categoria[categoria]} noticias únicas")
+    print(f"Consultas con respuesta: {respondieron} de {len(lista)}")
+    if respondieron < MIN_CONSULTAS_OK * len(lista):
+        # Una carga incompleta sesga los totales. Se prefiere fallar y reintentar en la próxima hora.
+        print("Muy pocas consultas respondieron. No se escribe nada para no dejar datos incompletos.")
+        sys.exit(1)
     return todas
 
 
@@ -260,6 +299,19 @@ def preparar_hoja(hoja, modo):
         reescribir(hoja, filas, "Reproceso con las reglas actuales")
 
 
+def auditar(hoja):
+    """Cuenta celdas vacías. Si hay alguna, recalcula toda la hoja para repararla."""
+    filas = hoja.get_all_values(value_render_option=ValueRenderOption.unformatted)
+    vacias = sum(
+        1 for fila in filas[1:]
+        for i in range(len(COL_NOTICIAS))
+        if i >= len(fila) or fila[i] == "" or fila[i] is None
+    )
+    print(f"Auditoría: {len(filas) - 1} filas, {vacias} celdas vacías")
+    if vacias and filas[0] == COL_NOTICIAS:
+        reescribir(hoja, filas, "Reparación de celdas vacías")
+
+
 def guardar_noticias(hoja, noticias):
     existentes = set(hoja.col_values(1)[1:])
     nuevas = [n for n in noticias if n["id"] not in existentes]
@@ -316,6 +368,7 @@ def main():
     hoja_p = obtener_hoja(libro, HOJA_PALABRAS, COL_PALABRAS)
     preparar_hoja(hoja_n, os.environ.get("MODO", "normal").strip() or "normal")
     guardar_noticias(hoja_n, noticias)
+    auditar(hoja_n)
     actualizar_palabras(hoja_n, hoja_p)
 
 

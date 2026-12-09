@@ -71,9 +71,9 @@ SUBCAT_COMODIN = {
     "Tecnología": "Software y dispositivos",
     "Seguridad": "Seguridad ciudadana",
 }
-# Tope de titulares por consulta, para que ninguna ciudad domine el mapa.
-TOPE_CONSULTA = 50
-TOPE_REGIONAL = 20
+# Tope de titulares por consulta. 100 es el máximo que entrega Google Noticias.
+TOPE_CONSULTA = 100
+TOPE_REGIONAL = 100
 
 # ------------------------------------------------------------- SUBCATEGORÍAS
 # Palabras que identifican cada subcategoría. Si ninguna aparece se usa la
@@ -444,18 +444,26 @@ _RX_PAISES = [(p, _rx(d[3])) for p, d in PAISES.items()]
 # "valle del cauca" debe ganarle a "cauca".
 _RX_DEPTOS.sort(key=lambda x: 0 if x[0] == "CO-VAC" else 1)
 
-VACIO_GEO = {
-    "ambito": "Nacional", "pais": "Colombia", "departamento": "", "depto_iso": "",
-    "ciudad": "", "lat": "", "lon": "", "geo": "", "precision_geo": "",
-}
+SIN_DEPTO = "Sin departamento"
+SIN_ISO = "SIN-DEPTO"
+SIN_CIUDAD = "Sin ciudad"
+# Centro geográfico de Colombia. Las noticias nacionales llevan estas coordenadas
+# para que ninguna fila tenga la ubicación vacía. En el mapa se filtran por ámbito.
+CENTRO_COLOMBIA = (4.5709, -74.2973)
 
 
-def _geo(ambito, pais, depto, iso, ciudad, lat, lon, precision):
+def _geo(ambito, pais, pais_iso, depto, iso, ciudad, lugar, lat, lon, precision):
     return {
-        "ambito": ambito, "pais": pais, "departamento": depto, "depto_iso": iso,
-        "ciudad": ciudad, "lat": lat, "lon": lon, "geo": f"{lat},{lon}",
-        "precision_geo": precision,
+        "ambito": ambito, "pais": pais, "pais_iso": pais_iso,
+        "departamento": depto or SIN_DEPTO, "depto_iso": iso or SIN_ISO,
+        "ciudad": ciudad or SIN_CIUDAD, "lugar": lugar, "precision_geo": precision,
+        "lat": lat, "lon": lon, "geo": f"{lat},{lon}",
     }
+
+
+def ubicacion_nacional():
+    lat, lon = CENTRO_COLOMBIA
+    return _geo("Nacional", "Colombia", "CO", "", "", "", "Nacional", lat, lon, "Nacional")
 
 
 def detectar_ubicacion(titulo):
@@ -464,13 +472,13 @@ def detectar_ubicacion(titulo):
     for ciudad, rx in _RX_CIUDADES:
         if rx.search(t):
             iso, lat, lon, _ = CIUDADES[ciudad]
-            return _geo("Regional", "Colombia", DEPARTAMENTOS[iso][0], iso, ciudad, lat, lon, "Ciudad")
+            return _geo("Regional", "Colombia", "CO", DEPARTAMENTOS[iso][0], iso, ciudad, ciudad, lat, lon, "Ciudad")
     for iso, rx in _RX_DEPTOS:
         if rx.search(t):
             nombre, _, lat, lon = DEPARTAMENTOS[iso]
-            return _geo("Regional", "Colombia", nombre, iso, "", lat, lon, "Departamento")
+            return _geo("Regional", "Colombia", "CO", nombre, iso, "", nombre, lat, lon, "Departamento")
     for pais, rx in _RX_PAISES:
         if rx.search(t):
-            _, lat, lon, _ = PAISES[pais]
-            return _geo("Internacional", pais, "", "", "", lat, lon, "País")
-    return dict(VACIO_GEO)
+            iso2, lat, lon, _ = PAISES[pais]
+            return _geo("Internacional", pais, iso2, "", "", "", pais, lat, lon, "País")
+    return ubicacion_nacional()
