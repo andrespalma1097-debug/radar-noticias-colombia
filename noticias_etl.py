@@ -70,10 +70,13 @@ def palabras_clave(titulo, maximo=5):
     return [p for p, _ in Counter(palabras).most_common(maximo)]
 
 
+_CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+
 def texto_seguro(texto):
-    """Evita que Sheets interprete un titular como fórmula."""
-    texto = (texto or "").strip()
-    if texto.startswith(("=", "+", "-", "@")):
+    """Evita que Sheets interprete un texto externo como fórmula y quita caracteres de control."""
+    texto = _CONTROL.sub("", str(texto or "")).strip()
+    if texto.startswith(("=", "+", "-", "@", "\t", "\r")):
         return "'" + texto
     return texto
 
@@ -140,6 +143,9 @@ def completar(fila):
         valor = fila.get(col)
         if valor is None or (isinstance(valor, str) and not valor.strip()):
             fila[col] = 0 if col in COL_NUMERICAS else "Sin dato"
+        elif isinstance(valor, str):
+            # Todo texto que llega de afuera se guarda como texto plano, nunca como fórmula.
+            fila[col] = texto_seguro(valor)
     return fila
 
 
