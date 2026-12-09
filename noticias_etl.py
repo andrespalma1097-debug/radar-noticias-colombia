@@ -45,6 +45,7 @@ COL_NOTICIAS = [
 # Columnas numéricas. Todas las demás son texto y nunca pueden quedar vacías.
 COL_NUMERICAS = {"hora", "criticidad", "puntaje_sentimiento", "lat", "lon"}
 MIN_CONSULTAS_OK = 0.7
+DIAS_RETENCION = 60
 REINTENTOS = 3
 COL_PALABRAS = ["categoria", "palabra", "conteo"]
 DIAS_PALABRAS = 7
@@ -209,7 +210,7 @@ def recolectar():
         print(f"{categoria}: {por_categoria[categoria]} noticias únicas")
     print(f"Consultas con respuesta: {respondieron} de {len(lista)}")
     if respondieron < MIN_CONSULTAS_OK * len(lista):
-        # Una carga incompleta sesga los totales. Se prefiere fallar y reintentar en la próxima hora.
+        # Una carga incompleta sesga los totales. Se prefiere fallar y reintentar en la próxima ejecución.
         print("Muy pocas consultas respondieron. No se escribe nada para no dejar datos incompletos.")
         sys.exit(1)
     return todas
@@ -312,6 +313,24 @@ def auditar(hoja):
         reescribir(hoja, filas, "Reparación de celdas vacías")
 
 
+def depurar(hoja, dias=DIAS_RETENCION):
+    """Quita noticias de más de `dias` días para que la hoja no crezca sin límite."""
+    filas = hoja.get_all_values(value_render_option=ValueRenderOption.unformatted)
+    if len(filas) < 2 or filas[0] != COL_NOTICIAS:
+        return
+    i_fecha = COL_NOTICIAS.index("fecha")
+    hoy = datetime.now(ZONA).date()
+    limite = hoy - timedelta(days=dias)
+    conservar = [filas[0]] + [
+        f for f in filas[1:]
+        if (a_fecha(f[i_fecha] if i_fecha < len(f) else "") or hoy) >= limite
+    ]
+    if len(conservar) < len(filas):
+        reescribir(hoja, conservar, f"Depuración de noticias de más de {dias} días")
+    else:
+        print("Depuración: nada que quitar")
+
+
 def guardar_noticias(hoja, noticias):
     existentes = set(hoja.col_values(1)[1:])
     nuevas = [n for n in noticias if n["id"] not in existentes]
@@ -368,6 +387,9 @@ def main():
     hoja_p = obtener_hoja(libro, HOJA_PALABRAS, COL_PALABRAS)
     preparar_hoja(hoja_n, os.environ.get("MODO", "normal").strip() or "normal")
     guardar_noticias(hoja_n, noticias)
+    ahora = datetime.now(ZONA)
+    if ahora.hour == 3 and ahora.minute < 30:
+        depurar(hoja_n)
     auditar(hoja_n)
     actualizar_palabras(hoja_n, hoja_p)
 

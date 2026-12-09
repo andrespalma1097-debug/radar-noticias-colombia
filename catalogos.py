@@ -31,7 +31,7 @@ CONSULTAS = {
         "Calidad e innovación": ["pruebas Saber ICFES", "tecnología educación Colombia"],
     },
     "Economía": {
-        "Mercados y divisas": ["dólar Colombia", "Bolsa de Colombia"],
+        "Mercados y divisas": ["dólar Colombia", "Colcap acciones Colombia"],
         "Inflación y precios": ["inflación Colombia", "precio gasolina Colombia"],
         "Empleo y salarios": ["desempleo Colombia", "salario mínimo Colombia"],
         "Fiscal y comercio": ["reforma tributaria Colombia", "exportaciones Colombia"],
@@ -51,6 +51,27 @@ CONSULTAS = {
         "Seguridad ciudadana": ["hurto Colombia", "inseguridad ciudades Colombia"],
         "Fraude y ciberdelitos": ["estafa Colombia", "fraude digital Colombia"],
     },
+    "Política y gobierno": {
+        "Congreso y leyes": ["Congreso Colombia", "proyecto de ley Colombia"],
+        "Ejecutivo y gabinete": ["presidente de Colombia", "gabinete ministros Colombia"],
+        "Elecciones y partidos": ["elecciones Colombia", "partidos políticos Colombia"],
+        "Cortes y Fiscalía": ["Fiscalía Colombia", "Corte Constitucional Colombia"],
+        "Alcaldías y regiones": ["alcaldía Bogotá", "gobernaciones Colombia"],
+    },
+    "Salud": {
+        "EPS y reforma": ["EPS Colombia", "reforma a la salud Colombia"],
+        "Hospitales y atención": ["hospitales Colombia", "urgencias salud Colombia"],
+        "Medicamentos y vacunas": ["medicamentos Colombia", "vacunación Colombia"],
+        "Salud pública y brotes": ["dengue Colombia", "salud pública Colombia"],
+        "Salud mental y bienestar": ["salud mental Colombia", "obesidad nutrición Colombia"],
+    },
+    "Energía y ambiente": {
+        "Petróleo, gas y minería": ["petróleo gas Colombia", "minería Colombia"],
+        "Energía eléctrica": ["energía eléctrica Colombia", "tarifas de energía Colombia"],
+        "Clima y desastres": ["lluvias emergencia Colombia", "fenómeno La Niña Colombia"],
+        "Medio ambiente y biodiversidad": ["deforestación Colombia", "medio ambiente Colombia"],
+        "Transición energética": ["energías renovables Colombia", "transición energética Colombia"],
+    },
 }
 
 # Consultas para repartir la cobertura por ciudades y no solo Bogotá.
@@ -59,6 +80,9 @@ TEMAS_REGIONALES = {
     "Economía": "economía",
     "Tecnología": "tecnología",
     "Seguridad": "seguridad",
+    "Política y gobierno": "política",
+    "Salud": "salud",
+    "Energía y ambiente": "energía",
 }
 GRUPOS_CIUDADES = [
     "(Medellín OR Cali OR Barranquilla OR Cartagena OR Bucaramanga)",
@@ -70,6 +94,9 @@ SUBCAT_COMODIN = {
     "Economía": "Empresas y sectores",
     "Tecnología": "Software y dispositivos",
     "Seguridad": "Seguridad ciudadana",
+    "Política y gobierno": "Congreso y leyes",
+    "Salud": "Hospitales y atención",
+    "Energía y ambiente": "Energía eléctrica",
 }
 # Tope de titulares por consulta. 100 es el máximo que entrega Google Noticias.
 TOPE_CONSULTA = 100
@@ -175,6 +202,83 @@ PALABRAS_SUBCAT = {
         "estafa", "fraude", "phishing", "suplantaci", "ciberdelit", "ciberseguridad",
         "ciberataque", "clonaci", "engano", "pirateri", "falsific",
     ],
+    "Congreso y leyes": [
+        "congreso", "senado", "senador", "camara de representantes", "representante a la camara",
+        "proyecto de ley", "ley\\b", "leyes\\b", "debate", "plenaria", "bancada", "comision",
+        "constituyente", "referendo", "consulta popular", "mocion",
+    ],
+    "Ejecutivo y gabinete": [
+        "presidente", "presidencia", "casa de narino", "gabinete", "ministr", "decreto",
+        "gobierno nacional", "vicepresiden", "consejo de ministros", "alocucion", "viceminist",
+        "director del", "superintenden",
+    ],
+    "Elecciones y partidos": [
+        "eleccion", "elector", "candidat", "partido", "votaci", "registraduria", "cne\\b",
+        "campana", "coalicion", "precandidat", "urna", "escrutinio", "liberal\\b", "conservador",
+        "pacto historico", "centro democratico",
+    ],
+    "Cortes y Fiscalía": [
+        "fiscalia", "fiscal\\b", "corte ", "procuradur", "contralor", "juez", "tribunal",
+        "tutela", "sentencia", "imputaci", "condena", "capturado", "audiencia", "magistrad",
+        "consejo de estado", "jep\\b", "defensoria", "proceso judicial", "constitucional",
+    ],
+    "Alcaldías y regiones": [
+        "alcaldia", "alcalde", "gobernaci", "gobernador", "concejo", "concejal", "asamblea departamental",
+        "secretaria de", "distrito", "plan de desarrollo", "obras", "movilidad", "transmilenio",
+        "metro de", "region", "municipio",
+    ],
+    "EPS y reforma": [
+        "eps\\b", "supersalud", "reforma a la salud", "reforma de la salud", "intervenid",
+        "liquidaci", "nueva eps", "sanitas", "sura\\b", "compensar", "salud total", "adres",
+        "upc\\b", "afiliados", "cotizaci", "sistema de salud", "ips\\b",
+    ],
+    "Hospitales y atención": [
+        "hospital", "clinica", "urgencias", "paciente", "medico", "enfermer", "cirugia",
+        "uci\\b", "cama", "atencion en salud", "especialista", "consulta medica", "ambulancia",
+        "red hospitalaria",
+    ],
+    "Medicamentos y vacunas": [
+        "medicament", "farmac", "vacun", "inmuniz", "invima", "droga", "tratamiento",
+        "desabastecimiento", "dosis", "biologico", "genericos", "cannabis medicinal",
+    ],
+    "Salud pública y brotes": [
+        "dengue", "brote", "epidemia", "pandemia", "covid", "sarampion", "malaria", "chikungunya",
+        "gripa", "virus", "contagio", "alerta sanitaria", "minsalud", "salud publica",
+        "tuberculosis", "viruela", "fiebre amarilla", "sivigila", "ins\\b",
+    ],
+    "Salud mental y bienestar": [
+        "salud mental", "depresi", "ansiedad", "suicid", "psicolog", "psiquiatr", "bienestar",
+        "obesidad", "nutrici", "desnutrici", "sedentar", "habitos", "cancer", "diabetes",
+        "alimentaci", "adiccion", "consumo de sustancias",
+    ],
+    "Petróleo, gas y minería": [
+        "petrole", "crudo", "gas natural", "ecopetrol", "fracking", "oleoducto", "pozo",
+        "hidrocarburo", "mineri", "mina\\b", "minas\\b", "carbon", "oro\\b", "esmeralda",
+        "mineria ilegal", "anh\\b", "regalias", "refineria", "reficar", "perforaci",
+    ],
+    "Energía eléctrica": [
+        "energia electrica", "electric", "apagon", "racionamiento", "tarifa de energia",
+        "tarifas de energia", "epm\\b", "isa\\b", "creg\\b", "hidroelectrica", "hidroituango",
+        "embalse", "transmision", "interconexion", "cortes de luz", "servicio de energia",
+        "air-e", "afinia", "enel", "luz\\b",
+    ],
+    "Clima y desastres": [
+        "lluvia", "inundaci", "deslizamiento", "creciente", "sequia", "ola de calor", "la nina",
+        "el nino", "ideam", "ungrd", "damnificad", "temporada de", "tormenta", "huracan",
+        "vendaval", "terremoto", "sismo", "temblor", "avalancha", "emergencia climatica",
+        "incendio forestal", "granizada",
+    ],
+    "Medio ambiente y biodiversidad": [
+        "ambient", "deforestaci", "biodiversidad", "amazonia", "paramo", "fauna", "flora",
+        "especie", "contaminaci", "residuos", "reciclaje", "plastico", "agua potable",
+        "minambiente", "anla\\b", "parques nacionales", "cop16", "conservaci", "bosque",
+        "rio\\b", "ecosistema", "tala",
+    ],
+    "Transición energética": [
+        "transicion energetica", "renovable", "solar", "eolic", "hidrogeno", "paneles",
+        "descarboniz", "carro electrico", "vehiculo electrico", "movilidad electrica",
+        "bateria", "parque solar", "energia limpia", "emisiones", "carbono", "cambio climatico",
+    ],
 }
 _RX_SUBCAT = {sub: _rx(pals) for sub, pals in PALABRAS_SUBCAT.items()}
 
@@ -198,7 +302,8 @@ _NIVEL5 = [
     "masacre", "atentado", "bomba", "explosi", "terremoto", "sismo", "desastre",
     "tragedia", "secuestr", "ataque armado", "toma armada", "colapso", "derrumbe",
     "avalancha", "emergencia nacional", "conmocion", "quiebra", "crisis humanitaria",
-    "emergencia economica", "carro bomba",
+    "emergencia economica", "carro bomba", "emergencia sanitaria", "pandemia",
+    "apagon", "calamidad publica",
 ]
 _NIVEL4 = [
     "asesin", "homicid", "ataque", "ciberataque", "hackeo", "hackean", "fraude",
@@ -207,6 +312,8 @@ _NIVEL4 = [
     "hostigamiento", "extorsi", "muert", "falleci", "herid", "crisis", "inundaci",
     "deslizamiento", "incendio", "evacua", "desempleo", "despido", "desaparecid",
     "feminicid", "sicari", "ransomware", "filtraci", "desplazamiento",
+    "brote", "epidemia", "racionamiento", "desabastecimiento", "intervenid", "liquidaci",
+    "damnificad", "sequia", "contaminaci", "deforestaci",
 ]
 _NIVEL3 = [
     "reforma", "alza", "sube\\b", "suben\\b", "inflaci", "protesta", "denuncia",
@@ -214,6 +321,7 @@ _NIVEL3 = [
     "paros\\b", "caida", "cae\\b", "caen\\b", "incertidumbre", "tension", "polemica",
     "capturad", "hurto", "robo", "dolar", "arancel", "deuda", "impuesto", "tributari",
     "huelga", "suspend", "cierre", "retraso", "escasez", "deserci", "brecha",
+    "tutela", "tarifa", "mocion de censura", "renuncia", "sentencia", "imputaci",
 ]
 _NIVEL2 = [
     "anuncia", "lanza", "convocatoria", "plan\\b", "planes\\b", "proyecto", "programa",
@@ -257,12 +365,15 @@ _NEGATIVAS = _rx([
     "alza", "deuda", "riesgo", "preocupa", "critica", "sancion", "cae\\b", "caen\\b",
     "herid", "bloqueo", "extorsi", "hackeo", "ciberataque", "desempleo", "despido",
     "atentado", "bomba", "explosi", "terror", "inseguridad", "colapso", "emergencia",
+    "apagon", "brote", "epidemia", "racionamiento", "contaminaci", "deforestaci",
+    "liquidaci", "intervenid", "desabastecimiento", "sequia", "inundaci", "damnificad",
 ])
 _POSITIVAS = _rx([
     "crece", "crecimiento", "record", "logra", "gana", "avance", "mejora", "beneficio",
     "exito", "acuerdo", "inaugura", "lanza", "apoya", "beca", "reduce", "recupera",
     "aprueba", "premio", "destaca", "impulsa", "alianza", "oportunidad", "gratuid",
-    "sube el empleo", "innovaci", "inversi",
+    "sube el empleo", "innovaci", "inversi", "vacun", "renovable", "conservaci",
+    "recuperaci", "cobertura", "gratuita",
 ])
 
 
@@ -284,6 +395,8 @@ ACTORES = [
     ("Banca central", ["banco de la republica", "banrep", "junta directiva"]),
     ("Universidades", ["universi", "rector", "unal\\b", "javeriana"]),
     ("Gremios y sindicatos", ["fecode", "sindicat", "andi\\b", "fenalco", "cut\\b", "gremio", "camara de comercio"]),
+    ("Sector salud", ["eps\\b", "hospital", "clinica", "minsalud", "supersalud", "invima", "ips\\b", "sanitas", "nueva eps", "adres"]),
+    ("Sector energía y ambiente", ["minenergia", "minambiente", "creg\\b", "ideam", "ungrd", "anla\\b", "epm\\b", "isa\\b", "ecopetrol", "petrolera"]),
     ("Empresas", ["empresa", "ecopetrol", "bancolombia", "avianca", "grupo ", "compania", "startup", "banco "]),
 ]
 _RX_ACTORES = [(nombre, _rx(pals)) for nombre, pals in ACTORES]
