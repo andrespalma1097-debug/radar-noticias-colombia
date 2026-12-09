@@ -1,7 +1,10 @@
-"""ETL de noticias por categoría.
+"""ETL de noticias para Looker Studio.
 
-Lee Google Noticias por RSS, limpia y deduplica los titulares y los guarda
-en Google Sheets para consumirlos desde Looker Studio.
+Lee Google Noticias por RSS y enriquece cada titular con subcategoría,
+criticidad de 1 a 5, sentimiento, actor, ubicación y franja horaria.
+Guarda todo en Google Sheets, listo para conectar a Looker Studio.
+
+Las reglas viven en catalogos.py. Se ajustan allí sin tocar este archivo.
 
 Variables de entorno:
     GOOGLE_CREDENTIALS  JSON completo de la cuenta de servicio.
@@ -21,21 +24,20 @@ import feedparser
 import gspread
 from gspread.utils import ValueInputOption, ValueRenderOption
 
+import catalogos as cat
+
 ZONA = ZoneInfo("America/Bogota")
 URL_RSS = "https://news.google.com/rss/search?q={q}+when:2d&hl=es-419&gl=CO&ceid=CO:es-419"
-
-CATEGORIAS = {
-    "Educación": ["educación Colombia", "universidades Colombia", "colegios Colombia"],
-    "Economía": ["economía Colombia", "dólar Colombia", "inflación Colombia"],
-    "Tecnología": ["tecnología Colombia", "inteligencia artificial", "startups Colombia"],
-    "Seguridad": ["seguridad Colombia", "orden público Colombia", "ciberseguridad Colombia"],
-}
+DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
 
 HOJA_NOTICIAS = "NOTICIAS"
 HOJA_PALABRAS = "PALABRAS"
 COL_NOTICIAS = [
-    "id", "publicado", "fecha", "hora", "categoria",
-    "titulo", "fuente", "enlace", "palabras_clave",
+    "id", "publicado", "fecha", "hora", "dia_semana", "franja", "categoria",
+    "subcategoria", "titulo", "fuente", "actor", "criticidad", "nivel_criticidad",
+    "sentimiento", "puntaje_sentimiento", "ambito", "pais", "departamento",
+    "depto_iso", "ciudad", "precision_geo", "lat", "lon", "geo", "palabras_clave",
+    "enlace",
 ]
 COL_PALABRAS = ["categoria", "palabra", "conteo"]
 DIAS_PALABRAS = 7
@@ -54,14 +56,9 @@ colombia colombiano colombiana colombianos colombianas pais
 TOKEN = re.compile(r"[a-záéíóúñü]{4,}")
 
 
-def quitar_tildes(texto):
-    tabla = str.maketrans("áéíóúü", "aeiouu")
-    return texto.translate(tabla)
-
-
 def palabras_clave(titulo, maximo=5):
-    palabras = [p for p in TOKEN.findall(titulo.lower())]
-    palabras = [p for p in palabras if quitar_tildes(p) not in STOPWORDS]
+    palabras = TOKEN.findall(titulo.lower())
+    palabras = [p for p in palabras if cat.norm(p) not in STOPWORDS]
     return [p for p, _ in Counter(palabras).most_common(maximo)]
 
 
@@ -91,48 +88,89 @@ def fecha_publicacion(entrada):
     return datetime.now(ZONA)
 
 
-def leer_categoria(categoria, consultas):
+def franja(hora):
+    if hora < 6:
+        return "Madrugada"
+    if hora < 12:
+        return "Mañana"
+    if hora < 18:
+        return "Tarde"
+    return "Noche"
+
+
+def enriquecer(id_, publicado, categoria, subcat_consulta, titulo, fuente, enlace):
+    """Arma la fila completa. Todo lo derivado sale del titular y la fecha."""
+    sentimiento, puntaje = cat.calcular_sentimiento(titulo)
+    criticidad = cat.calcular_criticidad(titulo, categoria)
+    geo = cat.detectar_ubicacion(titulo)
+    fila = {
+        "id": id_,
+        "publicado": publicado.strftime("%Y-%m-%d %H:%M:%S"),
+        "fecha": publicado.strftime("%Y-%m-%d"),
+        "hora": publicado.hour,
+        "dia_semana": DIAS[publicado.weekday()],
+        "franja": franja(publicado.hour),
+        "categoria": categoria,
+        "subcategoria": cat.clasificar_subcategoria(titulo, categoria, subcat_consulta),
+        "titulo": texto_seguro(titulo),
+        "fuente": texto_seguro(fuente),
+        "actor": cat.detectar_actor(titulo),
+        "criticidad": criticidad,
+        "nivel_criticidad": cat.ETIQUETA_CRITICIDAD[criticidad],
+        "sentimiento": sentimiento,
+        "puntaje_sentimiento": puntaje,
+        "palabras_clave": ", ".join(palabras_clave(titulo)),
+        "enlace": enlace,
+    }
+    fila.update(geo)
+    return fila
+
+
+def consultas_del_dia():
+    """Lista (categoria, subcategoria o None, consulta)."""
+    lista = []
+    for categoria, subs in cat.CONSULTAS.items():
+        for sub, consultas in subs.items():
+            for q in consultas:
+                lista.append((categoria, sub, q))
+        tema = cat.TEMAS_REGIONALES[categoria]
+        for ciudades in cat.GRUPOS_CIUDADES:
+            lista.append((categoria, None, f"{tema} {ciudades}"))
+    return lista
+
+
+def leer_consulta(categoria, subcat, consulta):
+    feed = feedparser.parse(URL_RSS.format(q=quote_plus(consulta)))
+    if not feed.entries:
+        print(f"  sin resultados: {consulta}")
+        return []
     noticias = []
-    for consulta in consultas:
-        url = URL_RSS.format(q=quote_plus(consulta))
-        feed = feedparser.parse(url)
-        if not feed.entries:
-            print(f"  sin resultados: {consulta}")
+    for entrada in feed.entries:
+        enlace = entrada.get("link", "")
+        if not enlace:
             continue
-        for entrada in feed.entries:
-            enlace = entrada.get("link", "")
-            if not enlace:
-                continue
-            titulo, fuente = separar_fuente(entrada)
-            if not titulo:
-                continue
-            publicado = fecha_publicacion(entrada)
-            noticias.append({
-                "id": hashlib.sha1(enlace.encode()).hexdigest()[:16],
-                "publicado": publicado.strftime("%Y-%m-%d %H:%M:%S"),
-                "fecha": publicado.strftime("%Y-%m-%d"),
-                "hora": publicado.hour,
-                "categoria": categoria,
-                "titulo": texto_seguro(titulo),
-                "fuente": texto_seguro(fuente),
-                "enlace": enlace,
-                "palabras_clave": ", ".join(palabras_clave(titulo)),
-            })
+        titulo, fuente = separar_fuente(entrada)
+        if not titulo:
+            continue
+        noticias.append(enriquecer(
+            hashlib.sha1(enlace.encode()).hexdigest()[:16],
+            fecha_publicacion(entrada), categoria, subcat, titulo, fuente, enlace,
+        ))
     return noticias
 
 
 def recolectar():
-    vistos = set()
-    todas = []
-    for categoria, consultas in CATEGORIAS.items():
-        nuevas = []
-        for noticia in leer_categoria(categoria, consultas):
+    vistos, todas = set(), []
+    por_categoria = Counter()
+    for categoria, subcat, consulta in consultas_del_dia():
+        for noticia in leer_consulta(categoria, subcat, consulta):
             if noticia["id"] in vistos:
                 continue
             vistos.add(noticia["id"])
-            nuevas.append(noticia)
-        todas.extend(nuevas)
-        print(f"{categoria}: {len(nuevas)} noticias únicas")
+            todas.append(noticia)
+            por_categoria[categoria] += 1
+    for categoria in cat.CONSULTAS:
+        print(f"{categoria}: {por_categoria[categoria]} noticias únicas")
     return todas
 
 
@@ -153,6 +191,58 @@ def a_fecha(valor):
         return date.fromisoformat(str(valor)[:10])
     except ValueError:
         return None
+
+
+def a_datetime(valor):
+    """Serial de Sheets o texto a datetime con zona de Bogotá."""
+    if isinstance(valor, (int, float)):
+        base = datetime(1899, 12, 30) + timedelta(days=float(valor))
+        return base.replace(microsecond=0, tzinfo=ZONA)
+    texto = str(valor).strip()
+    for formato in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d"):
+        try:
+            return datetime.strptime(texto, formato).replace(tzinfo=ZONA)
+        except ValueError:
+            continue
+    return datetime.now(ZONA)
+
+
+def migrar_si_hace_falta(hoja):
+    """Si la hoja tiene el esquema viejo, recalcula todo con las columnas nuevas."""
+    filas = hoja.get_all_values(value_render_option=ValueRenderOption.unformatted)
+    if not filas:
+        hoja.update(values=[COL_NOTICIAS], range_name="A1")
+        return
+    cab = filas[0]
+    if cab == COL_NOTICIAS:
+        return
+    print(f"Migrando {len(filas) - 1} filas al esquema nuevo")
+    pos = {nombre: i for i, nombre in enumerate(cab)}
+
+    def valor(fila, nombre):
+        i = pos.get(nombre)
+        return fila[i] if i is not None and i < len(fila) else ""
+
+    nuevas = []
+    for fila in filas[1:]:
+        id_ = str(valor(fila, "id"))
+        titulo = str(valor(fila, "titulo"))
+        categoria = str(valor(fila, "categoria"))
+        if not id_ or not titulo or categoria not in cat.CONSULTAS:
+            continue
+        reg = enriquecer(
+            id_, a_datetime(valor(fila, "publicado")), categoria, None, titulo,
+            str(valor(fila, "fuente")), str(valor(fila, "enlace")),
+        )
+        nuevas.append([reg[c] for c in COL_NOTICIAS])
+    hoja.clear()
+    hoja.resize(rows=max(1000, len(nuevas) + 500), cols=len(COL_NOTICIAS))
+    hoja.update(
+        values=[COL_NOTICIAS] + nuevas, range_name="A1",
+        value_input_option=ValueInputOption.user_entered,
+    )
+    hoja.freeze(rows=1)
+    print(f"Migración lista: {len(nuevas)} filas")
 
 
 def guardar_noticias(hoja, noticias):
@@ -182,15 +272,14 @@ def actualizar_palabras(hoja_noticias, hoja_palabras):
         dia = a_fecha(fila[i_fecha])
         if dia is None or dia < limite:
             continue
-        cat = fila[i_cat]
         for palabra in str(fila[i_pal]).split(", "):
             if palabra:
-                conteo.setdefault(cat, Counter())[palabra] += 1
+                conteo.setdefault(fila[i_cat], Counter())[palabra] += 1
 
     salida = [COL_PALABRAS]
-    for cat in CATEGORIAS:
-        for palabra, n in conteo.get(cat, Counter()).most_common(TOP_PALABRAS):
-            salida.append([cat, palabra, n])
+    for categoria in cat.CONSULTAS:
+        for palabra, n in conteo.get(categoria, Counter()).most_common(TOP_PALABRAS):
+            salida.append([categoria, palabra, n])
     hoja_palabras.clear()
     hoja_palabras.update(values=salida, range_name="A1")
     print(f"Palabras actualizadas: {len(salida) - 1}")
@@ -210,6 +299,7 @@ def main():
     libro = conectar()
     hoja_n = obtener_hoja(libro, HOJA_NOTICIAS, COL_NOTICIAS)
     hoja_p = obtener_hoja(libro, HOJA_PALABRAS, COL_PALABRAS)
+    migrar_si_hace_falta(hoja_n)
     guardar_noticias(hoja_n, noticias)
     actualizar_palabras(hoja_n, hoja_p)
 

@@ -1,0 +1,467 @@
+"""Catálogos del ETL: consultas, subcategorías, criticidad, sentimiento y geografía.
+
+Aquí se ajusta todo sin tocar la lógica. Los patrones van en minúscula y sin
+tildes. Cada patrón es una expresión regular que se busca al inicio de palabra,
+así que "docent" captura docente, docentes y docentes.
+Para una palabra exacta se cierra con \\b, por ejemplo "ia\\b".
+"""
+
+import re
+import unicodedata
+
+
+def norm(texto):
+    """Minúsculas y sin tildes, para comparar sin sorpresas."""
+    t = unicodedata.normalize("NFKD", (texto or "").lower())
+    return "".join(c for c in t if not unicodedata.combining(c))
+
+
+def _rx(patrones):
+    return re.compile(r"\b(?:" + "|".join(patrones) + ")")
+
+
+# ---------------------------------------------------------------- CONSULTAS
+# categoria -> subcategoria -> consultas de Google Noticias.
+CONSULTAS = {
+    "Educación": {
+        "Educación superior": ["universidades Colombia", "ICETEX Colombia"],
+        "Colegios y básica": ["colegios Colombia", "alimentación escolar PAE"],
+        "Docentes y gremio": ["docentes Colombia Fecode"],
+        "Política educativa": ["Ministerio de Educación Colombia", "reforma educativa Colombia"],
+        "Calidad e innovación": ["pruebas Saber ICFES", "tecnología educación Colombia"],
+    },
+    "Economía": {
+        "Mercados y divisas": ["dólar Colombia", "Bolsa de Colombia"],
+        "Inflación y precios": ["inflación Colombia", "precio gasolina Colombia"],
+        "Empleo y salarios": ["desempleo Colombia", "salario mínimo Colombia"],
+        "Fiscal y comercio": ["reforma tributaria Colombia", "exportaciones Colombia"],
+        "Empresas y sectores": ["empresas Colombia", "vivienda Colombia"],
+    },
+    "Tecnología": {
+        "Inteligencia artificial": ["inteligencia artificial Colombia"],
+        "Ciberseguridad y datos": ["ciberataque Colombia", "protección de datos Colombia"],
+        "Startups y fintech": ["startups Colombia", "fintech Colombia"],
+        "Telecom y conectividad": ["MinTIC internet Colombia", "5G Colombia"],
+        "Software y dispositivos": ["aplicación móvil Colombia", "celulares Colombia"],
+    },
+    "Seguridad": {
+        "Conflicto y orden público": ["orden público Colombia", "ELN disidencias Colombia"],
+        "Homicidios y violencia": ["homicidios Colombia", "masacre Colombia"],
+        "Narcotráfico y crimen": ["narcotráfico Colombia", "extorsión Colombia"],
+        "Seguridad ciudadana": ["hurto Colombia", "inseguridad ciudades Colombia"],
+        "Fraude y ciberdelitos": ["estafa Colombia", "fraude digital Colombia"],
+    },
+}
+
+# Consultas para repartir la cobertura por ciudades y no solo Bogotá.
+TEMAS_REGIONALES = {
+    "Educación": "educación",
+    "Economía": "economía",
+    "Tecnología": "tecnología",
+    "Seguridad": "seguridad",
+}
+GRUPOS_CIUDADES = [
+    "(Medellín OR Cali OR Barranquilla OR Cartagena OR Bucaramanga)",
+    "(Cúcuta OR Pereira OR Manizales OR Pasto OR Neiva OR Villavicencio OR Santa Marta)",
+]
+SUBCAT_GENERAL = "General"
+
+# ------------------------------------------------------------- SUBCATEGORÍAS
+# Palabras que identifican cada subcategoría. Si ninguna aparece se usa la
+# subcategoría de la consulta que trajo la noticia.
+PALABRAS_SUBCAT = {
+    "Educación superior": [
+        "universi", "icetex", "pregrado", "posgrado", "doctorad", "maestria",
+        "campus", "unal\\b", "javeriana", "andes\\b", "rector", "matricula cero",
+        "gratuidad", "educacion superior", "sena\\b",
+    ],
+    "Colegios y básica": [
+        "colegi", "escolar", "estudiante", "alumn", "pae\\b", "primaria",
+        "bachiller", "preescolar", "jardin infantil", "aula", "ninos", "calendario",
+        "vacaciones", "deserci",
+    ],
+    "Docentes y gremio": [
+        "docent", "maestr", "profesor", "fecode", "magisterio", "sindicat",
+        "paro\\b", "paros\\b", "huelga", "ascenso", "escalafon",
+    ],
+    "Política educativa": [
+        "ministerio de educacion", "mineducacion", "ministr", "reforma", "ley\\b",
+        "leyes\\b", "presupuesto", "congreso", "politica", "decreto", "proyecto de ley",
+        "recursos", "financiacion", "sistema general",
+    ],
+    "Calidad e innovación": [
+        "saber\\b", "icfes", "prueba", "ranking", "calidad", "tecnolog", "virtual",
+        "digital", "ia\\b", "inteligencia artificial", "innovaci", "beca", "bilingue",
+        "ingles", "investigaci",
+    ],
+    "Mercados y divisas": [
+        "dolar", "trm\\b", "peso colombiano", "bolsa", "acciones", "divisa",
+        "tasa de cambio", "petroleo", "brent", "ecopetrol", "bonos", "tes\\b",
+        "mercado",
+    ],
+    "Inflación y precios": [
+        "inflaci", "ipc\\b", "precio", "canasta", "tarifa", "gasolina", "combustible",
+        "costo de vida", "alimentos", "arriendo", "energia", "gas natural", "tasas de interes",
+        "banco de la republica",
+    ],
+    "Empleo y salarios": [
+        "empleo", "desempleo", "salario", "minimo", "informal", "trabajador",
+        "laboral", "pension", "despido", "contrataci", "nomina", "sindical",
+    ],
+    "Fiscal y comercio": [
+        "tributari", "impuesto", "dian\\b", "fiscal", "deficit", "deuda", "arancel",
+        "exportaci", "importaci", "tlc\\b", "comercio", "presupuesto", "regla fiscal",
+        "hacienda", "recaudo",
+    ],
+    "Empresas y sectores": [
+        "empresa", "industria", "mineri", "agro", "vivienda", "construcci",
+        "banco", "inversi", "bancolombia", "grupo ", "sector", "utilidades",
+        "ganancias", "comercio", "turismo", "aerolinea", "avianca",
+    ],
+    "Inteligencia artificial": [
+        "inteligencia artificial", "ia\\b", "chatgpt", "openai", "gemini", "algoritmo",
+        "machine learning", "aprendizaje automatico", "robot", "automatizaci", "modelo de lenguaje",
+        "claude",
+    ],
+    "Ciberseguridad y datos": [
+        "ciber", "hacke", "hackeo", "datos personales", "privacidad", "filtraci",
+        "brecha", "ransomware", "malware", "phishing", "proteccion de datos", "habeas data",
+        "superintendencia de industria",
+    ],
+    "Startups y fintech": [
+        "startup", "emprendimiento", "emprendedor", "fintech", "unicornio", "capital de riesgo",
+        "venture", "nequi", "daviplata", "billetera", "pagos digitales", "criptomoneda",
+        "bitcoin", "blockchain", "ronda de inversion",
+    ],
+    "Telecom y conectividad": [
+        "5g\\b", "internet", "conectividad", "fibra", "mintic", "espectro", "claro\\b",
+        "movistar", "tigo", "wom\\b", "satelit", "telecomunicacion", "operador", "antena",
+        "cobertura",
+    ],
+    "Software y dispositivos": [
+        "aplicaci", "app\\b", "software", "celular", "smartphone", "apple", "iphone",
+        "samsung", "google", "microsoft", "videojuego", "nube", "plataforma", "windows",
+        "android", "computador", "chip",
+    ],
+    "Conflicto y orden público": [
+        "eln\\b", "disidenci", "farc", "guerrill", "paramilitar", "clan del golfo",
+        "orden publico", "combate", "hostigamiento", "desplazamiento", "confinamiento",
+        "grupo armado", "paz total", "catatumbo", "bloqueo", "dron", "ejercito",
+    ],
+    "Homicidios y violencia": [
+        "homicid", "asesin", "masacre", "sicari", "balacera", "baleado", "muert",
+        "feminicid", "violencia", "apunalad", "cadaver", "lider social", "disparo",
+    ],
+    "Narcotráfico y crimen": [
+        "narco", "cocaina", "coca\\b", "cultivos de uso ilicito", "incautaci", "extorsi",
+        "banda criminal", "crimen organizado", "contrabando", "lavado", "estupefaciente",
+        "microtrafico", "tren de aragua", "cartel", "marihuana",
+    ],
+    "Seguridad ciudadana": [
+        "hurto", "robo", "atraco", "capturad", "policia", "cai\\b", "inseguridad",
+        "delincuen", "fleteo", "raponazo", "ladron", "camaras", "patrullaje",
+        "seguridad ciudadana", "convivencia",
+    ],
+    "Fraude y ciberdelitos": [
+        "estafa", "fraude", "phishing", "suplantaci", "ciberdelit", "ciberseguridad",
+        "ciberataque", "clonaci", "engano", "pirateri", "falsific",
+    ],
+}
+_RX_SUBCAT = {sub: _rx(pals) for sub, pals in PALABRAS_SUBCAT.items()}
+
+
+def clasificar_subcategoria(titulo, categoria, subcat_consulta):
+    """Elige la subcategoría con más coincidencias dentro de su categoría."""
+    texto = norm(titulo)
+    mejor, puntos = None, 0
+    for sub in CONSULTAS[categoria]:
+        n = len(_RX_SUBCAT[sub].findall(texto))
+        if n > puntos:
+            mejor, puntos = sub, n
+    if mejor:
+        return mejor
+    return subcat_consulta or SUBCAT_GENERAL
+
+
+# ---------------------------------------------------------------- CRITICIDAD
+# Nivel 5 crítica, 4 alta, 3 media, 2 baja, 1 informativa.
+_NIVEL5 = [
+    "masacre", "atentado", "bomba", "explosi", "terremoto", "sismo", "desastre",
+    "tragedia", "secuestr", "ataque armado", "toma armada", "colapso", "derrumbe",
+    "avalancha", "emergencia nacional", "conmocion", "quiebra", "crisis humanitaria",
+    "emergencia economica", "carro bomba",
+]
+_NIVEL4 = [
+    "asesin", "homicid", "ataque", "ciberataque", "hackeo", "hackean", "fraude",
+    "estafa", "corrupci", "escandalo", "desplome", "recesion", "paro nacional",
+    "alerta roja", "alerta naranja", "emergencia", "amenaza", "bloqueo", "combate",
+    "hostigamiento", "extorsi", "muert", "falleci", "herid", "crisis", "inundaci",
+    "deslizamiento", "incendio", "evacua", "desempleo", "despido", "desaparecid",
+    "feminicid", "sicari", "ransomware", "filtraci", "desplazamiento",
+]
+_NIVEL3 = [
+    "reforma", "alza", "sube\\b", "suben\\b", "inflaci", "protesta", "denuncia",
+    "sancion", "investigaci", "recorte", "deficit", "riesgo", "demanda", "paro\\b",
+    "paros\\b", "caida", "cae\\b", "caen\\b", "incertidumbre", "tension", "polemica",
+    "capturad", "hurto", "robo", "dolar", "arancel", "deuda", "impuesto", "tributari",
+    "huelga", "suspend", "cierre", "retraso", "escasez", "deserci", "brecha",
+]
+_NIVEL2 = [
+    "anuncia", "lanza", "convocatoria", "plan\\b", "planes\\b", "proyecto", "programa",
+    "acuerdo", "aprueba", "abre\\b", "inaugura", "beca", "inversi", "ley\\b", "debate",
+    "propone", "presenta", "alianza", "estrategia",
+]
+_RX_N5, _RX_N4, _RX_N3, _RX_N2 = _rx(_NIVEL5), _rx(_NIVEL4), _rx(_NIVEL3), _rx(_NIVEL2)
+_RX_VICTIMAS = re.compile(r"(\d+)\s+(?:muertos|fallecidos|victimas|asesinados|heridos|personas muertas)")
+PISO_CATEGORIA = {"Seguridad": 2}
+ETIQUETA_CRITICIDAD = {
+    1: "1 Informativa", 2: "2 Baja", 3: "3 Media", 4: "4 Alta", 5: "5 Crítica",
+}
+
+
+def calcular_criticidad(titulo, categoria):
+    """Puntaje 1 a 5 por reglas. Es una heurística, no un juicio editorial."""
+    t = norm(titulo)
+    fuertes = len(_RX_N5.findall(t)) + len(_RX_N4.findall(t))
+    if _RX_N5.search(t):
+        nivel = 5
+    elif _RX_N4.search(t):
+        nivel = 5 if fuertes >= 3 else 4
+    elif _RX_N3.search(t):
+        nivel = 3
+    elif _RX_N2.search(t):
+        nivel = 2
+    else:
+        nivel = 1
+    m = _RX_VICTIMAS.search(t)
+    if m:
+        nivel = max(nivel, 5 if int(m.group(1)) >= 5 else 4)
+    nivel = max(nivel, PISO_CATEGORIA.get(categoria, 1))
+    return min(nivel, 5)
+
+
+# --------------------------------------------------------------- SENTIMIENTO
+_NEGATIVAS = _rx([
+    "crisis", "muert", "asesin", "ataque", "caida", "desplome", "fraude", "corrupci",
+    "escandalo", "violen", "amenaza", "pierde", "perdida", "recorte", "deficit", "quiebra",
+    "tragedia", "masacre", "secuestr", "robo", "hurto", "estafa", "denuncia", "paro\\b",
+    "alza", "deuda", "riesgo", "preocupa", "critica", "sancion", "cae\\b", "caen\\b",
+    "herid", "bloqueo", "extorsi", "hackeo", "ciberataque", "desempleo", "despido",
+    "atentado", "bomba", "explosi", "terror", "inseguridad", "colapso", "emergencia",
+])
+_POSITIVAS = _rx([
+    "crece", "crecimiento", "record", "logra", "gana", "avance", "mejora", "beneficio",
+    "exito", "acuerdo", "inaugura", "lanza", "apoya", "beca", "reduce", "recupera",
+    "aprueba", "premio", "destaca", "impulsa", "alianza", "oportunidad", "gratuid",
+    "sube el empleo", "innovaci", "inversi",
+])
+
+
+def calcular_sentimiento(titulo):
+    t = norm(titulo)
+    puntaje = len(_POSITIVAS.findall(t)) - len(_NEGATIVAS.findall(t))
+    etiqueta = "Positivo" if puntaje > 0 else "Negativo" if puntaje < 0 else "Neutro"
+    return etiqueta, max(-3, min(3, puntaje))
+
+
+# -------------------------------------------------------------------- ACTORES
+ACTORES = [
+    ("Fuerza pública", ["policia", "ejercito", "armada", "fuerza aerea", "militar", "soldado", "dijin", "gaula"]),
+    ("Grupos armados", ["eln\\b", "disidenci", "clan del golfo", "farc", "guerrill", "paramilitar", "tren de aragua"]),
+    ("Justicia y control", ["fiscalia", "corte ", "procuradur", "contralor", "juez", "tribunal", "defensoria", "consejo de estado"]),
+    ("Congreso", ["congreso", "senado", "senador", "camara de representantes", "representante a la camara"]),
+    ("Gobierno nacional", ["gobierno nacional", "casa de narino", "presidente", "ministr", "mineducacion", "minhacienda", "mintic", "ministerio", "dane\\b", "dian\\b"]),
+    ("Gobierno local", ["alcaldia", "alcalde", "gobernaci", "gobernador", "concejo", "secretaria de"]),
+    ("Banca central", ["banco de la republica", "banrep", "junta directiva"]),
+    ("Universidades", ["universi", "rector", "unal\\b", "javeriana"]),
+    ("Gremios y sindicatos", ["fecode", "sindicat", "andi\\b", "fenalco", "cut\\b", "gremio", "camara de comercio"]),
+    ("Empresas", ["empresa", "ecopetrol", "bancolombia", "avianca", "grupo ", "compania", "startup", "banco "]),
+]
+_RX_ACTORES = [(nombre, _rx(pals)) for nombre, pals in ACTORES]
+
+
+def detectar_actor(titulo):
+    t = norm(titulo)
+    for nombre, rx in _RX_ACTORES:
+        if rx.search(t):
+            return nombre
+    return "Sin actor claro"
+
+
+# ------------------------------------------------------------------ GEOGRAFÍA
+# codigo ISO 3166-2:CO -> (departamento, capital, lat capital, lon capital)
+DEPARTAMENTOS = {
+    "CO-AMA": ("Amazonas", "Leticia", -4.2153, -69.9406),
+    "CO-ANT": ("Antioquia", "Medellín", 6.2442, -75.5812),
+    "CO-ARA": ("Arauca", "Arauca", 7.0847, -70.7591),
+    "CO-ATL": ("Atlántico", "Barranquilla", 10.9685, -74.7813),
+    "CO-BOL": ("Bolívar", "Cartagena", 10.3910, -75.4794),
+    "CO-BOY": ("Boyacá", "Tunja", 5.5353, -73.3678),
+    "CO-CAL": ("Caldas", "Manizales", 5.0703, -75.5138),
+    "CO-CAQ": ("Caquetá", "Florencia", 1.6144, -75.6062),
+    "CO-CAS": ("Casanare", "Yopal", 5.3378, -72.3959),
+    "CO-CAU": ("Cauca", "Popayán", 2.4448, -76.6147),
+    "CO-CES": ("Cesar", "Valledupar", 10.4631, -73.2532),
+    "CO-CHO": ("Chocó", "Quibdó", 5.6919, -76.6583),
+    "CO-COR": ("Córdoba", "Montería", 8.7500, -75.8814),
+    "CO-CUN": ("Cundinamarca", "Bogotá", 4.7110, -74.0721),
+    "CO-DC": ("Bogotá D.C.", "Bogotá", 4.7110, -74.0721),
+    "CO-GUA": ("Guainía", "Inírida", 3.8653, -67.9239),
+    "CO-GUV": ("Guaviare", "San José del Guaviare", 2.5729, -72.6459),
+    "CO-HUI": ("Huila", "Neiva", 2.9273, -75.2819),
+    "CO-LAG": ("La Guajira", "Riohacha", 11.5444, -72.9072),
+    "CO-MAG": ("Magdalena", "Santa Marta", 11.2408, -74.1990),
+    "CO-MET": ("Meta", "Villavicencio", 4.1420, -73.6266),
+    "CO-NAR": ("Nariño", "Pasto", 1.2136, -77.2811),
+    "CO-NSA": ("Norte de Santander", "Cúcuta", 7.8939, -72.5078),
+    "CO-PUT": ("Putumayo", "Mocoa", 1.1478, -76.6481),
+    "CO-QUI": ("Quindío", "Armenia", 4.5339, -75.6811),
+    "CO-RIS": ("Risaralda", "Pereira", 4.8133, -75.6961),
+    "CO-SAP": ("San Andrés y Providencia", "San Andrés", 12.5847, -81.7006),
+    "CO-SAN": ("Santander", "Bucaramanga", 7.1193, -73.1227),
+    "CO-SUC": ("Sucre", "Sincelejo", 9.3047, -75.3978),
+    "CO-TOL": ("Tolima", "Ibagué", 4.4389, -75.2322),
+    "CO-VAC": ("Valle del Cauca", "Cali", 3.4516, -76.5320),
+    "CO-VAU": ("Vaupés", "Mitú", 1.2536, -70.2342),
+    "CO-VID": ("Vichada", "Puerto Carreño", 6.1890, -67.4859),
+}
+
+# Nombres con los que se busca cada departamento en el titular.
+_ALIAS_DEPTO = {
+    "CO-AMA": ["amazonas"], "CO-ANT": ["antioquia"], "CO-ARA": ["arauca"],
+    "CO-ATL": ["atlantico"], "CO-BOL": ["departamento de bolivar", "sur de bolivar", "bolivar,"],
+    "CO-BOY": ["boyaca"], "CO-CAL": ["caldas"], "CO-CAQ": ["caqueta"],
+    "CO-CAS": ["casanare"], "CO-CAU": ["cauca"], "CO-CES": ["del cesar\\b", "departamento del cesar"],
+    "CO-CHO": ["choco\\b"], "CO-COR": ["cordoba"], "CO-CUN": ["cundinamarca"],
+    "CO-GUA": ["guainia"], "CO-GUV": ["guaviare"], "CO-HUI": ["huila"],
+    "CO-LAG": ["guajira"], "CO-MAG": ["magdalena"],
+    "CO-MET": ["del meta\\b", "departamento del meta"], "CO-NAR": ["narino"],
+    "CO-NSA": ["norte de santander", "catatumbo"], "CO-PUT": ["putumayo"],
+    "CO-QUI": ["quindio"], "CO-RIS": ["risaralda"], "CO-SAP": ["san andres y providencia"],
+    "CO-SAN": ["santander"], "CO-SUC": ["sucre\\b"], "CO-TOL": ["tolima"],
+    "CO-VAC": ["valle del cauca"], "CO-VAU": ["vaupes"], "CO-VID": ["vichada"],
+}
+
+# ciudad -> (iso del departamento, lat, lon, patrones)
+CIUDADES = {
+    "Bogotá": ("CO-DC", 4.7110, -74.0721, ["bogota", "casa de narino", "palacio de narino"]),
+    "Medellín": ("CO-ANT", 6.2442, -75.5812, ["medellin"]),
+    "Cali": ("CO-VAC", 3.4516, -76.5320, ["cali\\b"]),
+    "Barranquilla": ("CO-ATL", 10.9685, -74.7813, ["barranquilla"]),
+    "Cartagena": ("CO-BOL", 10.3910, -75.4794, ["cartagena"]),
+    "Cúcuta": ("CO-NSA", 7.8939, -72.5078, ["cucuta"]),
+    "Bucaramanga": ("CO-SAN", 7.1193, -73.1227, ["bucaramanga"]),
+    "Pereira": ("CO-RIS", 4.8133, -75.6961, ["pereira"]),
+    "Santa Marta": ("CO-MAG", 11.2408, -74.1990, ["santa marta"]),
+    "Ibagué": ("CO-TOL", 4.4389, -75.2322, ["ibague"]),
+    "Manizales": ("CO-CAL", 5.0703, -75.5138, ["manizales"]),
+    "Villavicencio": ("CO-MET", 4.1420, -73.6266, ["villavicencio"]),
+    "Pasto": ("CO-NAR", 1.2136, -77.2811, ["pasto\\b"]),
+    "Montería": ("CO-COR", 8.7500, -75.8814, ["monteria"]),
+    "Neiva": ("CO-HUI", 2.9273, -75.2819, ["neiva"]),
+    "Armenia": ("CO-QUI", 4.5339, -75.6811, ["armenia\\b"]),
+    "Popayán": ("CO-CAU", 2.4448, -76.6147, ["popayan"]),
+    "Valledupar": ("CO-CES", 10.4631, -73.2532, ["valledupar"]),
+    "Sincelejo": ("CO-SUC", 9.3047, -75.3978, ["sincelejo"]),
+    "Tunja": ("CO-BOY", 5.5353, -73.3678, ["tunja"]),
+    "Riohacha": ("CO-LAG", 11.5444, -72.9072, ["riohacha"]),
+    "Florencia": ("CO-CAQ", 1.6144, -75.6062, ["florencia\\b"]),
+    "Yopal": ("CO-CAS", 5.3378, -72.3959, ["yopal"]),
+    "Quibdó": ("CO-CHO", 5.6919, -76.6583, ["quibdo"]),
+    "Mocoa": ("CO-PUT", 1.1478, -76.6481, ["mocoa"]),
+    "Leticia": ("CO-AMA", -4.2153, -69.9406, ["leticia"]),
+    "San Andrés": ("CO-SAP", 12.5847, -81.7006, ["san andres\\b"]),
+    "Soacha": ("CO-CUN", 4.5794, -74.2168, ["soacha"]),
+    "Chía": ("CO-CUN", 4.8587, -74.0587, ["chia\\b"]),
+    "Zipaquirá": ("CO-CUN", 5.0222, -74.0047, ["zipaquira"]),
+    "Fusagasugá": ("CO-CUN", 4.3364, -74.3638, ["fusagasuga"]),
+    "Girardot": ("CO-CUN", 4.3018, -74.8036, ["girardot"]),
+    "Envigado": ("CO-ANT", 6.1759, -75.5917, ["envigado"]),
+    "Itagüí": ("CO-ANT", 6.1846, -75.5991, ["itagui"]),
+    "Apartadó": ("CO-ANT", 7.8833, -76.6333, ["apartado\\b", "uraba"]),
+    "Soledad": ("CO-ATL", 10.9184, -74.7646, ["soledad\\b"]),
+    "Palmira": ("CO-VAC", 3.5394, -76.3036, ["palmira"]),
+    "Buenaventura": ("CO-VAC", 3.8801, -77.0312, ["buenaventura"]),
+    "Tuluá": ("CO-VAC", 4.0847, -76.1954, ["tulua"]),
+    "Cartago": ("CO-VAC", 4.7464, -75.9117, ["cartago"]),
+    "Barrancabermeja": ("CO-SAN", 7.0653, -73.8547, ["barrancabermeja"]),
+    "Floridablanca": ("CO-SAN", 7.0622, -73.0864, ["floridablanca"]),
+    "Tumaco": ("CO-NAR", 1.7986, -78.8156, ["tumaco"]),
+    "Ocaña": ("CO-NSA", 8.2371, -73.3560, ["ocana\\b"]),
+    "Tibú": ("CO-NSA", 8.6400, -72.7400, ["tibu\\b"]),
+    "Maicao": ("CO-LAG", 11.3783, -72.2417, ["maicao"]),
+    "Sogamoso": ("CO-BOY", 5.7145, -72.9339, ["sogamoso"]),
+    "Duitama": ("CO-BOY", 5.8268, -73.0339, ["duitama"]),
+    "Dosquebradas": ("CO-RIS", 4.8391, -75.6679, ["dosquebradas"]),
+    "Ciénaga": ("CO-MAG", 11.0069, -74.2476, ["cienaga"]),
+    "Magangué": ("CO-BOL", 9.2417, -74.7544, ["magangue"]),
+    "Arauca": ("CO-ARA", 7.0847, -70.7591, ["arauca"]),
+}
+
+# país -> (iso2, lat, lon, patrones)
+PAISES = {
+    "Estados Unidos": ("US", 38.0, -97.0, ["estados unidos", "ee\\. ?uu", "eeuu", "washington", "nueva york", "silicon valley"]),
+    "Venezuela": ("VE", 6.4238, -66.5897, ["venezuela", "caracas", "maduro"]),
+    "Ecuador": ("EC", -1.8312, -78.1834, ["ecuador", "quito"]),
+    "Perú": ("PE", -9.19, -75.0152, ["peru\\b", "lima\\b"]),
+    "Brasil": ("BR", -14.235, -51.9253, ["brasil", "sao paulo"]),
+    "México": ("MX", 23.6345, -102.5528, ["mexico\\b", "mexicano"]),
+    "Argentina": ("AR", -38.4161, -63.6167, ["argentina", "buenos aires", "milei"]),
+    "Chile": ("CL", -35.6751, -71.543, ["chile\\b", "santiago de chile"]),
+    "Panamá": ("PA", 8.538, -80.7821, ["panama\\b"]),
+    "Cuba": ("CU", 21.5218, -77.7812, ["cuba\\b", "la habana"]),
+    "China": ("CN", 35.8617, 104.1954, ["china\\b", "pekin", "beijing", "huawei"]),
+    "Rusia": ("RU", 61.524, 105.3188, ["rusia", "moscu", "putin"]),
+    "Ucrania": ("UA", 48.3794, 31.1656, ["ucrania", "kiev"]),
+    "Israel": ("IL", 31.0461, 34.8516, ["israel", "gaza"]),
+    "España": ("ES", 40.4637, -3.7492, ["espana", "madrid\\b", "barcelona"]),
+    "Francia": ("FR", 46.2276, 2.2137, ["francia", "paris\\b"]),
+    "Alemania": ("DE", 51.1657, 10.4515, ["alemania", "berlin"]),
+    "Reino Unido": ("GB", 55.3781, -3.436, ["reino unido", "londres"]),
+    "Japón": ("JP", 36.2048, 138.2529, ["japon", "tokio"]),
+    "India": ("IN", 20.5937, 78.9629, ["india\\b"]),
+    "Canadá": ("CA", 56.1304, -106.3468, ["canada\\b"]),
+    "Nicaragua": ("NI", 12.8654, -85.2072, ["nicaragua"]),
+    "Bolivia": ("BO", -16.2902, -63.5887, ["bolivia\\b"]),
+    "Irán": ("IR", 32.4279, 53.688, ["iran\\b", "teheran"]),
+}
+
+# Frases que se retiran antes de buscar ubicación para no confundir.
+_RUIDO_GEO = re.compile(r"simon bolivar|ciudad bolivar|de sucre\b|meta platforms|\bmeta ai\b|\bmeta y\b")
+
+_RX_CIUDADES = [(c, _rx(d[3])) for c, d in CIUDADES.items()]
+_RX_DEPTOS = [(iso, _rx(p)) for iso, p in _ALIAS_DEPTO.items()]
+_RX_PAISES = [(p, _rx(d[3])) for p, d in PAISES.items()]
+# "valle del cauca" debe ganarle a "cauca".
+_RX_DEPTOS.sort(key=lambda x: 0 if x[0] == "CO-VAC" else 1)
+
+VACIO_GEO = {
+    "ambito": "Nacional", "pais": "Colombia", "departamento": "", "depto_iso": "",
+    "ciudad": "", "lat": "", "lon": "", "geo": "", "precision_geo": "",
+}
+
+
+def _geo(ambito, pais, depto, iso, ciudad, lat, lon, precision):
+    return {
+        "ambito": ambito, "pais": pais, "departamento": depto, "depto_iso": iso,
+        "ciudad": ciudad, "lat": lat, "lon": lon, "geo": f"{lat},{lon}",
+        "precision_geo": precision,
+    }
+
+
+def detectar_ubicacion(titulo):
+    """Busca ciudad, luego departamento y por último país en el titular."""
+    t = _RUIDO_GEO.sub(" ", norm(titulo))
+    for ciudad, rx in _RX_CIUDADES:
+        if rx.search(t):
+            iso, lat, lon, _ = CIUDADES[ciudad]
+            return _geo("Regional", "Colombia", DEPARTAMENTOS[iso][0], iso, ciudad, lat, lon, "Ciudad")
+    for iso, rx in _RX_DEPTOS:
+        if rx.search(t):
+            nombre, _, lat, lon = DEPARTAMENTOS[iso]
+            return _geo("Regional", "Colombia", nombre, iso, "", lat, lon, "Departamento")
+    for pais, rx in _RX_PAISES:
+        if rx.search(t):
+            _, lat, lon, _ = PAISES[pais]
+            return _geo("Internacional", pais, "", "", "", lat, lon, "País")
+    return dict(VACIO_GEO)
