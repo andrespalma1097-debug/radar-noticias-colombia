@@ -295,8 +295,11 @@ def main():
     modo = (os.environ.get("MODO") or "diario").strip()
     libro = conectar()
     h_hist = hoja(libro, HOJA_HIST, COL_HIST)
-    previas = h_hist.get_all_values()[1:]
-    actuales = {(f[0], f[1], f[2]): [f[0], f[1], f[2], int(float(f[3] or 0)), float(f[4] or 0), int(float((f[5] if len(f) > 5 else 0) or 0))] for f in previas if len(f) >= 5}
+    # Sin formato: la hoja está en español y mostraría "-0,6" en vez de -0.6.
+    from gspread.utils import ValueRenderOption
+    previas = h_hist.get_all_values(value_render_option=ValueRenderOption.unformatted)[1:]
+    num = lambda x: float(str(x).replace(",", ".")) if str(x).strip() not in ("", "-") else 0.0
+    actuales = {(str(f[0]), str(f[1]), str(f[2]).lstrip("'")): [str(f[0]), str(f[1]), str(f[2]).lstrip("'"), int(num(f[3])), num(f[4]), int(num(f[5] if len(f) > 5 else 0))] for f in previas if len(f) >= 5}
     dias = DIAS_HISTORICO if (modo == "historico" or len(actuales) < 100) else DIAS_REFRESCO
     print(f"Modo {modo}: se reconstruyen {dias} días desde Google Noticias", flush=True)
     nuevas = recolectar(dias)
