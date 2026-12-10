@@ -197,7 +197,7 @@ PALABRAS_SUBCAT = {
         "comision tercera", "comision cuarta", "comision quinta", "comision sexta", "comision septima", "referendo", "mocion de censura"],
     "Gobierno nacional": ["presidente\\b", "presidente de la republica", "presidente de colombia", "presidencia", "casa de narino", "gabinete",
         "ministr", "decreto", "gobierno nacional", "vicepresiden", "consejo de ministros", "alocucion", "viceminist"],
-    "Elecciones y partidos": ["eleccion", "elector", "candidat", "partido politico", "partidos politicos", "votaci",
+    "Elecciones y partidos": ["mundo politico", "politicos", "eleccion", "elector", "candidat", "partido politico", "partidos politicos", "votaci",
         "registraduria", "cne\\b", "campana electoral", "coalicion", "precandidat", "urna", "escrutinio", "consulta interpartidista",
         "encuesta de intencion"],
     "Gobiernos locales": ["alcaldia", "alcalde", "gobernaci", "gobernador", "concejo", "concejal", "asamblea departamental",
@@ -207,7 +207,7 @@ PALABRAS_SUBCAT = {
         "carcel", "inpec", "preso", "detencion domiciliaria"],
     "Corrupción y control": ["corrupci", "procuradur", "contralor", "sobrecost", "peculado", "cohecho", "soborno",
         "detrimento", "contrato irregular", "contratacion", "lavado de activos", "malversaci", "investigacion disciplinaria"],
-    "Orden público": ["orden publico", "hostigamiento", "atentado", "explosivo", "dron", "ataque", "asonada", "bloqueo",
+    "Orden público": ["marchas?\\b", "movilizaci", "manifestaci", "orden publico", "hostigamiento", "atentado", "explosivo", "dron", "ataque", "asonada", "bloqueo",
         "estacion de policia", "policia", "ejercito", "militar", "fuerza publica", "granada"],
     "Homicidios y violencia": ["homicid", "asesin", "masacre", "sicari", "balacera", "baleado", "muert", "feminicid",
         "violencia", "apunalad", "cadaver", "disparo", "cuerpo\\b", "cuerpos\\b", "sin vida"],
@@ -252,7 +252,7 @@ PALABRAS_SUBCAT = {
         "atencion en salud", "especialista", "ambulancia", "red hospitalaria"],
     "Medicamentos y vacunas": ["medicament", "farmac", "vacun", "inmuniz", "invima", "desabastecimiento", "dosis", "genericos",
         "cannabis medicinal", "tratamiento"],
-    "Salud pública y mental": ["dengue", "brote", "epidemia", "pandemia", "covid", "sarampion", "malaria", "virus", "contagio",
+    "Salud pública y mental": ["quemad", "polvora", "dengue", "brote", "epidemia", "pandemia", "covid", "sarampion", "malaria", "virus", "contagio",
         "alerta sanitaria", "minsalud", "salud publica", "tuberculosis", "fiebre amarilla", "salud mental", "depresi", "ansiedad",
         "suicid", "psicolog", "cancer", "diabetes", "obesidad", "desnutrici", "nutrici"],
     "Educación superior": ["universi", "icetex", "pregrado", "posgrado", "doctorad", "maestria", "rector", "matricula cero",
@@ -260,7 +260,7 @@ PALABRAS_SUBCAT = {
     "Educación básica y media": ["colegi", "escolar", "estudiante", "alumn", "pae\\b", "primaria", "bachiller", "preescolar",
         "jardin infantil", "aula", "calendario academico", "deserci"],
     "Docentes y gremio": ["docent", "maestr", "profesor", "fecode", "magisterio", "escalafon"],
-    "Política educativa": ["ministerio de educacion", "mineducacion", "reforma educativa", "ley estatutaria de educacion",
+    "Política educativa": ["ministr[ao]s? de educacion", "ministerio de educacion", "mineducacion", "reforma educativa", "ley estatutaria de educacion",
         "financiacion de la educacion", "sistema general de participaciones"],
     "Calidad e innovación": ["pruebas saber", "icfes", "ranking", "calidad educativa", "bilingue", "beca", "educacion virtual"],
     "Niñez, familia y mujeres": ["nino", "nina", "ninos", "ninas", "infancia", "menor de edad", "menores", "icbf", "adolescent",
@@ -757,6 +757,9 @@ def decidir_foco(titulo, foco_consulta=None):
         propio = puntos.get(foco_consulta, 0)
         if orden and orden[0] != foco_consulta and puntos[orden[0]] >= 1.3 * max(propio, 1):
             principal = orden[0]
+        elif propio == 0:
+            # El titular no dice nada del tema buscado: manda lo que sí dice, si dice algo.
+            principal = orden[0] if orden else (clasificar_categoria(titulo) or foco_consulta)
         else:
             principal = foco_consulta
     else:
