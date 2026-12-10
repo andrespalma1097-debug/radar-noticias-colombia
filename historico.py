@@ -1,9 +1,9 @@
 """Histórico y pronóstico del Radar Noticias.
 
 Qué hace, en orden:
-1. Pide a GDELT, una base pública de noticias del mundo, el volumen diario y el tono
-   promedio de las noticias de Colombia por tema y por departamento.
-   La primera vez trae los últimos 90 días; después solo refresca la última semana.
+1. Reconstruye día por día las noticias de Google Noticias con las mismas consultas y reglas
+   del radar en vivo, y cuenta por tema y por departamento: volumen, tono y noticias graves.
+   La primera vez trae los últimos 90 días; después solo refresca los últimos 3.
 2. Guarda las series diarias en la hoja HISTORICO.
 3. Calcula el índice de tensión con una fórmula fija y pública.
 4. Pronostica 7 días por serie. Para cada serie prueba tres modelos sencillos contra los
@@ -12,8 +12,7 @@ Qué hace, en orden:
 5. Marca como pico inusual el día que cayó fuera del rango esperado.
 6. Escribe PRONOSTICO e INDICADORES para el tablero.
 
-Fuente única para todo lo predictivo: GDELT. Así las series son comparables día a día.
-Las noticias que se leen en el tablero siguen saliendo de Google Noticias.
+Fuente única: Google Noticias, igual que el radar en vivo. Así lo predicho y lo que se ve son comparables.
 
 Variables de entorno: GOOGLE_CREDENTIALS, SHEET_ID, MODO (diario o historico).
 """
@@ -28,13 +27,14 @@ import urllib.parse
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 
-import catalogos as cat
+import hashlib
 
-API = "https://api.gdeltproject.org/api/v2/doc/doc"
-PAUSA = 6            # GDELT pide no más de una consulta cada 5 segundos
+import catalogos as cat
+import noticias_etl as etl
+
 REINTENTOS = 3
-DIAS_HISTORICO = 90
-DIAS_REFRESCO = 7
+DIAS_HISTORICO = 60
+DIAS_REFRESCO = 3
 HORIZONTE = 7
 VENTANA_PRUEBA = 28
 TEMPORADA = 7
@@ -42,94 +42,85 @@ TEMPORADA = 7
 HOJA_HIST = "HISTORICO"
 HOJA_PRON = "PRONOSTICO"
 HOJA_IND = "INDICADORES"
-COL_HIST = ["fecha", "tipo", "clave", "volumen", "tono"]
+COL_HIST = ["fecha", "tipo", "clave", "volumen", "tono", "graves"]
 COL_PRON = ["tipo", "clave", "fecha", "real", "pronostico", "minimo", "maximo", "modelo", "error_pct", "acierto_rango", "generado"]
-COL_IND = ["fecha", "tension", "z_seguridad", "z_tono", "z_volumen", "estado", "pico", "detalle"]
+COL_IND = ["fecha", "tension", "z_seguridad", "z_graves", "z_volumen", "estado", "pico", "detalle"]
 
 
-# ---------------------------------------------------------------- GDELT
+# ---------------------------------------------------------------- Google Noticias por día
+# El histórico sale del mismo origen y de las mismas reglas que las noticias en vivo:
+# las consultas de catalogos.py, pero pidiendo a Google Noticias un día exacto con after: y before:.
+# Así el pronóstico se entrena con datos comparables a los que se ven en el tablero.
 
-def consulta_gdelt(terminos):
-    filtro = f"sourcecountry:{cat.GDELT_PAIS} sourcelang:{cat.GDELT_IDIOMA}"
-    partes = [f'"{t}"' if " " in t else t for t in terminos]
-    return f"({' OR '.join(partes)}) {filtro}" if len(partes) > 1 else f"{partes[0]} {filtro}"
+URL_DIA = "https://news.google.com/rss/search?q={q}+after:{a}+before:{b}&hl=es-419&gl=CO&ceid=CO:es-419"
+HILOS = 5
 
 
-def pedir(query, modo, dias):
-    fin = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
-    ini = fin - timedelta(days=dias)
-    params = {
-        "query": query, "mode": modo, "format": "json", "TIMELINESMOOTH": "0",
-        "startdatetime": ini.strftime("%Y%m%d%H%M%S"), "enddatetime": fin.strftime("%Y%m%d%H%M%S"),
-    }
-    url = API + "?" + urllib.parse.urlencode(params)
+def leer_dia(dia, categoria, subcat, consulta):
+    import feedparser
+    a = (dia - timedelta(days=1)).isoformat()
+    b = (dia + timedelta(days=1)).isoformat()
+    url = URL_DIA.format(q=urllib.parse.quote_plus(consulta), a=a, b=b)
     for intento in range(1, REINTENTOS + 1):
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": "RadarNoticias/1.0 (portafolio)"})
-            with urllib.request.urlopen(req, timeout=30) as r:
-                texto = r.read().decode("utf-8", "replace").strip()
-            if texto.startswith("{"):
-                return json.loads(texto)
-            if "limit requests" not in texto.lower():
-                print(f"  GDELT no aceptó la consulta: {texto[:120]}")
-                return None
-            raise TimeoutError("límite de GDELT")
-        except (urllib.error.URLError, json.JSONDecodeError, TimeoutError) as e:
-            espera = PAUSA * intento
-            print(f"  reintento {intento} en {espera}s ({type(e).__name__})")
-            time.sleep(espera)
-    return None
-
-
-def por_dia(respuesta, agregar):
-    """Convierte la línea de tiempo de GDELT en {AAAA-MM-DD: valor}."""
-    salida, cuenta = {}, {}
-    if not respuesta:
-        return salida
-    for serie in respuesta.get("timeline", []):
-        for p in serie.get("data", []):
-            d = str(p.get("date", ""))[:8]
-            if len(d) != 8 or not d.isdigit():
-                continue
-            dia = f"{d[:4]}-{d[4:6]}-{d[6:]}"
-            v = float(p.get("value") or 0)
-            salida[dia] = salida.get(dia, 0) + v
-            cuenta[dia] = cuenta.get(dia, 0) + 1
-    if agregar == "promedio":
-        salida = {k: v / cuenta[k] for k, v in salida.items()}
-    return salida
-
-
-def series_a_pedir():
-    lista = [("tema", tema, consulta_gdelt(t)) for tema, t in cat.TERMINOS_GDELT.items()]
-    for iso, (nombre, capital, _, _) in cat.DEPARTAMENTOS.items():
-        if iso == "CO-SAP":
+        feed = feedparser.parse(url)
+        if feed.entries or getattr(feed, "status", 200) == 200:
+            break
+        time.sleep(2 * intento)
+    filas = []
+    for e in feed.entries[:100]:
+        enlace = e.get("link", "")
+        titulo, fuente = etl.separar_fuente(e)
+        if not enlace or not titulo:
             continue
-        lista.append(("depto", iso, consulta_gdelt(cat.DEPTO_GDELT.get(iso, [nombre, capital]))))
-    return lista
+        pub = etl.fecha_publicacion(e)
+        if pub.date() != dia:
+            continue
+        filas.append(etl.enriquecer(hashlib.sha1(enlace.encode()).hexdigest()[:16], pub, categoria, subcat, titulo, fuente, enlace))
+    return filas
+
+
+def agregar_dia(dia, noticias):
+    """Convierte las noticias de un día en filas del histórico: volumen, tono y graves por tema y por departamento."""
+    temas, deptos = {}, {}
+    for n in noticias:
+        t = temas.setdefault(n["categoria"], [0, 0.0, 0])
+        t[0] += 1
+        t[1] += float(n["puntaje_sentimiento"] or 0)
+        t[2] += 1 if int(n["criticidad"] or 1) >= 4 else 0
+        iso = n.get("depto_iso")
+        if n.get("ambito") == "Regional" and iso and iso.startswith("CO-") and iso != cat.SIN_ISO:
+            d = deptos.setdefault(iso, [0, 0.0, 0])
+            d[0] += 1
+            d[1] += float(n["puntaje_sentimiento"] or 0)
+            d[2] += 1 if int(n["criticidad"] or 1) >= 4 else 0
+    f = dia.isoformat()
+    filas = {}
+    for tema in cat.CONSULTAS:
+        v, t, g = temas.get(tema, [0, 0.0, 0])
+        filas[(f, "tema", tema)] = [f, "tema", tema, v, round(t / v, 3) if v else 0.0, g]
+    for iso, (v, t, g) in deptos.items():
+        filas[(f, "depto", iso)] = [f, "depto", iso, v, round(t / v, 3) if v else 0.0, g]
+    return filas
 
 
 def recolectar(dias):
+    from concurrent.futures import ThreadPoolExecutor
+    hoy = datetime.now(etl.ZONA).date()
+    lista = etl.consultas_del_dia()
     filas = {}
-    lista = series_a_pedir()
-    fallos = 0
     inicio = time.time()
-    for i, (tipo, clave, q) in enumerate(lista, 1):
-        r = pedir(q, "timelinevolraw", dias)
-        vol = por_dia(r, "suma")
-        time.sleep(PAUSA)
-        # El tono solo se usa por tema; por departamento basta el volumen. Así la carga tarda la mitad.
-        tono = {}
-        if tipo == "tema":
-            tono = por_dia(pedir(q, "timelinetone", dias), "promedio")
-            time.sleep(PAUSA)
-        fallos = fallos + 1 if not vol else 0
-        if fallos >= 5:
-            print("GDELT no responde a 5 consultas seguidas. Se detiene la carga para no dañar el histórico.")
-            sys.exit(1)
-        for dia in sorted(set(vol) | set(tono)):
-            filas[(dia, tipo, clave)] = [dia, tipo, clave, int(round(vol.get(dia, 0))), round(tono.get(dia, 0.0), 3)]
-        print(f"[{i}/{len(lista)}] {tipo} {clave}: {len(vol)} días · {round(time.time() - inicio)} s", flush=True)
+    for k in range(dias, 0, -1):
+        dia = hoy - timedelta(days=k)
+        with ThreadPoolExecutor(max_workers=HILOS) as ex:
+            partes = list(ex.map(lambda c: leer_dia(dia, *c), lista))
+        vistos, noticias = set(), []
+        for parte in partes:
+            for n in parte:
+                if n["id"] not in vistos:
+                    vistos.add(n["id"])
+                    noticias.append(n)
+        filas.update(agregar_dia(dia, noticias))
+        print(f"{dia}: {len(noticias)} noticias · {round(time.time() - inicio)} s", flush=True)
     return filas
 
 
@@ -249,21 +240,21 @@ def zscore(serie, i, ventana=VENTANA_PRUEBA):
 def indice_tension(fechas, temas):
     """
     Tensión de 0 a 100. 50 es un día normal frente a las 4 semanas anteriores.
-    Fórmula fija:  50 + 12,5 × (0,5·z seguridad + 0,3·z tono negativo + 0,2·z volumen total)
+    Fórmula fija:  50 + 12,5 × (0,5·z seguridad + 0,3·z graves + 0,2·z volumen total)
       z seguridad  cuánto se sale de lo normal el volumen de noticias de Seguridad
-      z tono       cuánto más negativo de lo normal es el tono promedio de todas las noticias
+      z graves     cuánto se sale de lo normal la proporción de noticias graves (nivel 4 o 5)
       z volumen    cuánto se sale de lo normal el volumen total
     """
-    seg = temas.get("Seguridad", [0] * len(fechas))
+    seg = temas.get("Seguridad", [(0, 0.0, 0)] * len(fechas))
     total = [sum(temas[t][i][0] for t in temas) for i in range(len(fechas))]
-    tono = []
+    graves = []
     for i in range(len(fechas)):
         peso = sum(temas[t][i][0] for t in temas)
-        tono.append(sum(temas[t][i][0] * temas[t][i][1] for t in temas) / peso if peso else 0.0)
+        graves.append(sum(temas[t][i][2] for t in temas) / peso if peso else 0.0)
     seg_v = [x[0] for x in seg]
     salida = []
     for i, f in enumerate(fechas):
-        zs, zt, zv = zscore(seg_v, i), -zscore(tono, i), zscore(total, i)
+        zs, zt, zv = zscore(seg_v, i), zscore(graves, i), zscore(total, i)
         t = max(0.0, min(100.0, 50 + 12.5 * (0.5 * zs + 0.3 * zt + 0.2 * zv)))
         salida.append((f, round(t, 1), round(zs, 2), round(zt, 2), round(zv, 2)))
     return salida
@@ -307,29 +298,27 @@ def main():
     libro = conectar()
     h_hist = hoja(libro, HOJA_HIST, COL_HIST)
     previas = h_hist.get_all_values()[1:]
-    actuales = {(f[0], f[1], f[2]): [f[0], f[1], f[2], int(float(f[3] or 0)), float(f[4] or 0)] for f in previas if len(f) >= 5}
+    actuales = {(f[0], f[1], f[2]): [f[0], f[1], f[2], int(float(f[3] or 0)), float(f[4] or 0), int(float((f[5] if len(f) > 5 else 0) or 0))] for f in previas if len(f) >= 5}
     dias = DIAS_HISTORICO if (modo == "historico" or len(actuales) < 100) else DIAS_REFRESCO
-    print(f"Modo {modo}: se piden {dias} días a GDELT")
+    print(f"Modo {modo}: se reconstruyen {dias} días desde Google Noticias", flush=True)
     nuevas = recolectar(dias)
-    if len(nuevas) < 50:
-        print("GDELT respondió muy poco. No se escribe nada para no dañar el histórico.")
+    vacios = sum(1 for k, v in nuevas.items() if k[1] == "tema" and v[3] == 0)
+    if not nuevas or vacios > len(nuevas) * 0.5:
+        print("Google Noticias respondió muy poco. No se escribe nada para no dañar el histórico.")
         sys.exit(1)
-    # El día en curso está incompleto: no entra al histórico.
-    hoy = datetime.now(timezone.utc).date().isoformat()
-    nuevas = {k: v for k, v in nuevas.items() if k[0] < hoy}
     actuales.update(nuevas)
     limite = (datetime.now(timezone.utc).date() - timedelta(days=400)).isoformat()
     filas = sorted((v for k, v in actuales.items() if k[0] >= limite), key=lambda f: (f[0], f[1], f[2]))
-    escribir(h_hist, COL_HIST, [[f[0], f[1], texto(f[2]), f[3], f[4]] for f in filas])
+    escribir(h_hist, COL_HIST, [[f[0], f[1], texto(f[2]), f[3], f[4], f[5]] for f in filas])
     print(f"HISTORICO: {len(filas)} filas")
 
     # Series ordenadas por fecha, rellenando días faltantes con 0.
     fechas_todas = sorted({f[0] for f in filas})
     ini, fin = date.fromisoformat(fechas_todas[0]), date.fromisoformat(fechas_todas[-1])
     fechas = [(ini + timedelta(days=i)).isoformat() for i in range((fin - ini).days + 1)]
-    idx = {(f[0], f[1], f[2]): (f[3], f[4]) for f in filas}
+    idx = {(f[0], f[1], f[2]): (f[3], f[4], f[5]) for f in filas}
     claves = sorted({(f[1], f[2]) for f in filas})
-    series = {c: [idx.get((d, c[0], c[1]), (0, 0.0)) for d in fechas] for c in claves}
+    series = {c: [idx.get((d, c[0], c[1]), (0, 0.0, 0)) for d in fechas] for c in claves}
 
     ahora = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
     pron, picos = [], {}
