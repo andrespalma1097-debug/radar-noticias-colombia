@@ -32,7 +32,7 @@ import catalogos as cat
 
 API = "https://api.gdeltproject.org/api/v2/doc/doc"
 PAUSA = 6            # GDELT pide no más de una consulta cada 5 segundos
-REINTENTOS = 4
+REINTENTOS = 3
 DIAS_HISTORICO = 90
 DIAS_REFRESCO = 7
 HORIZONTE = 7
@@ -66,7 +66,7 @@ def pedir(query, modo, dias):
     for intento in range(1, REINTENTOS + 1):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "RadarNoticias/1.0 (portafolio)"})
-            with urllib.request.urlopen(req, timeout=60) as r:
+            with urllib.request.urlopen(req, timeout=30) as r:
                 texto = r.read().decode("utf-8", "replace").strip()
             if texto.startswith("{"):
                 return json.loads(texto)
@@ -75,7 +75,7 @@ def pedir(query, modo, dias):
                 return None
             raise TimeoutError("límite de GDELT")
         except (urllib.error.URLError, json.JSONDecodeError, TimeoutError) as e:
-            espera = PAUSA * intento * 2
+            espera = PAUSA * intento
             print(f"  reintento {intento} en {espera}s ({type(e).__name__})")
             time.sleep(espera)
     return None
@@ -112,14 +112,24 @@ def series_a_pedir():
 def recolectar(dias):
     filas = {}
     lista = series_a_pedir()
+    fallos = 0
+    inicio = time.time()
     for i, (tipo, clave, q) in enumerate(lista, 1):
-        vol = por_dia(pedir(q, "timelinevolraw", dias), "suma")
+        r = pedir(q, "timelinevolraw", dias)
+        vol = por_dia(r, "suma")
         time.sleep(PAUSA)
-        tono = por_dia(pedir(q, "timelinetone", dias), "promedio")
-        time.sleep(PAUSA)
+        # El tono solo se usa por tema; por departamento basta el volumen. Así la carga tarda la mitad.
+        tono = {}
+        if tipo == "tema":
+            tono = por_dia(pedir(q, "timelinetone", dias), "promedio")
+            time.sleep(PAUSA)
+        fallos = fallos + 1 if not vol else 0
+        if fallos >= 5:
+            print("GDELT no responde a 5 consultas seguidas. Se detiene la carga para no dañar el histórico.")
+            sys.exit(1)
         for dia in sorted(set(vol) | set(tono)):
             filas[(dia, tipo, clave)] = [dia, tipo, clave, int(round(vol.get(dia, 0))), round(tono.get(dia, 0.0), 3)]
-        print(f"[{i}/{len(lista)}] {tipo} {clave}: {len(vol)} días")
+        print(f"[{i}/{len(lista)}] {tipo} {clave}: {len(vol)} días · {round(time.time() - inicio)} s", flush=True)
     return filas
 
 
