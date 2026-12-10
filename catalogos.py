@@ -20,265 +20,306 @@ def _rx(patrones):
     return re.compile(r"\b(?:" + "|".join(patrones) + ")")
 
 
-# ---------------------------------------------------------------- CONSULTAS
-# categoria -> subcategoria -> consultas de Google Noticias.
+# ---------------------------------------------------------------- TAXONOMÍA
+# 7 grupos, 17 focos y Otros temas. Es la única fuente: el ETL la publica en la
+# hoja CATALOGO y el tablero la lee de ahí. Nombres neutros: ninguna persona,
+# partido o ideología aparece en las reglas.
+GRUPOS = {
+    "Estado y poder": ["Política y gobierno", "Justicia y corrupción"],
+    "Seguridad y paz": ["Seguridad y orden público", "Paz, conflicto y derechos humanos"],
+    "Economía": ["Economía y finanzas", "Empleo y trabajo", "Agro y campo", "Energía y minería"],
+    "Bienestar": ["Salud", "Educación", "Sociedad y comunidades", "Movilidad, vivienda e infraestructura"],
+    "Ciencia y ambiente": ["Ciencia y tecnología", "Ambiente y clima"],
+    "Cultura y vida": ["Cultura, entretenimiento y moda", "Deporte"],
+    "Mundo": ["Mundo con impacto en Colombia"],
+    "Otros temas": ["Otros temas"],
+}
+COLOR_GRUPO = {
+    "Estado y poder": "#60A5FA", "Seguridad y paz": "#F472B6", "Economía": "#2DD4BF", "Bienestar": "#FBBF24",
+    "Ciencia y ambiente": "#A3E635", "Cultura y vida": "#C084FC", "Mundo": "#94A3B8", "Otros temas": "#64748B",
+}
+GRUPO_DE = {f: g for g, fs in GRUPOS.items() for f in fs}
+
+# foco -> subtema -> consultas de Google Noticias.
 CONSULTAS = {
+    "Política y gobierno": {
+        "Congreso y leyes": ["Congreso Colombia"],
+        "Gobierno nacional": ["presidente de Colombia", "ministros Colombia"],
+        "Elecciones y partidos": ["elecciones Colombia"],
+        "Gobiernos locales": ["alcaldes gobernadores Colombia"],
+    },
+    "Justicia y corrupción": {
+        "Cortes y Fiscalía": ["Fiscalía Colombia", "Corte Constitucional Colombia"],
+        "Corrupción y control": ["corrupción Colombia", "Procuraduría Contraloría Colombia"],
+    },
+    "Seguridad y orden público": {
+        "Orden público": ["orden público Colombia"],
+        "Homicidios y violencia": ["homicidios Colombia"],
+        "Narcotráfico y crimen": ["narcotráfico Colombia", "extorsión Colombia"],
+        "Seguridad ciudadana": ["hurto Colombia", "estafa fraude Colombia"],
+    },
+    "Paz, conflicto y derechos humanos": {
+        "Grupos armados": ["ELN disidencias Colombia"],
+        "Paz y víctimas": ["proceso de paz Colombia", "víctimas conflicto Colombia"],
+        "Derechos humanos y líderes": ["líderes sociales Colombia", "derechos humanos Colombia"],
+    },
+    "Economía y finanzas": {
+        "Mercados y divisas": ["dólar Colombia", "Banco de la República tasas"],
+        "Inflación y precios": ["inflación Colombia", "precio gasolina Colombia"],
+        "Fiscal y comercio": ["reforma tributaria Colombia", "exportaciones Colombia"],
+        "Empresas y consumo": ["empresas Colombia"],
+    },
+    "Empleo y trabajo": {
+        "Empleo": ["desempleo Colombia"],
+        "Salarios y pensiones": ["salario mínimo Colombia", "pensiones Colombia"],
+        "Derechos laborales": ["reforma laboral Colombia"],
+    },
+    "Agro y campo": {
+        "Producción agrícola": ["agricultura Colombia", "café Colombia"],
+        "Ganadería y alimentos": ["ganadería Colombia"],
+        "Tierras y desarrollo rural": ["campesinos tierras Colombia"],
+    },
+    "Energía y minería": {
+        "Petróleo y gas": ["petróleo gas Colombia"],
+        "Energía eléctrica": ["energía eléctrica Colombia", "tarifas de energía Colombia"],
+        "Minería": ["minería Colombia"],
+        "Transición energética": ["energías renovables Colombia"],
+    },
+    "Salud": {
+        "EPS y sistema de salud": ["EPS Colombia", "reforma a la salud Colombia"],
+        "Hospitales y atención": ["hospitales Colombia"],
+        "Medicamentos y vacunas": ["medicamentos Colombia"],
+        "Salud pública y mental": ["dengue Colombia", "salud mental Colombia"],
+    },
     "Educación": {
         "Educación superior": ["universidades Colombia", "ICETEX Colombia"],
         "Educación básica y media": ["colegios Colombia", "alimentación escolar PAE"],
         "Docentes y gremio": ["docentes Colombia Fecode"],
-        "Política educativa": ["Ministerio de Educación Colombia", "reforma educativa Colombia"],
-        "Calidad e innovación": ["pruebas Saber ICFES", "tecnología educación Colombia"],
+        "Política educativa": ["Ministerio de Educación Colombia"],
+        "Calidad e innovación": ["pruebas Saber ICFES"],
     },
-    "Economía": {
-        "Mercados y divisas": ["dólar Colombia", "Colcap acciones Colombia"],
-        "Inflación y precios": ["inflación Colombia", "precio gasolina Colombia"],
-        "Empleo y salarios": ["desempleo Colombia", "salario mínimo Colombia"],
-        "Fiscal y comercio": ["reforma tributaria Colombia", "exportaciones Colombia"],
-        "Empresas y sectores": ["empresas Colombia", "vivienda Colombia"],
+    "Sociedad y comunidades": {
+        "Niñez, familia y mujeres": ["niños Colombia ICBF", "mujeres Colombia"],
+        "Migración": ["migrantes Colombia"],
+        "Pueblos étnicos": ["indígenas Colombia", "comunidades afro Colombia"],
+        "Pobreza y ayudas sociales": ["pobreza Colombia subsidios"],
     },
-    "Tecnología": {
+    "Movilidad, vivienda e infraestructura": {
+        "Movilidad y transporte": ["movilidad transporte Colombia"],
+        "Vías y obras": ["vías obras Colombia"],
+        "Vivienda y servicios públicos": ["vivienda Colombia", "servicios públicos agua Colombia"],
+    },
+    "Ciencia y tecnología": {
         "Inteligencia artificial": ["inteligencia artificial Colombia"],
-        "Ciberseguridad y datos": ["ciberataque Colombia", "protección de datos Colombia"],
-        "Startups y fintech": ["startups Colombia", "fintech Colombia"],
-        "Telecom y conectividad": ["MinTIC internet Colombia", "5G Colombia"],
-        "Software y dispositivos": ["aplicación móvil Colombia", "celulares Colombia"],
+        "Ciberseguridad y datos": ["ciberataque Colombia"],
+        "Innovación y emprendimiento": ["startups fintech Colombia"],
+        "Ciencia e investigación": ["ciencia investigación Colombia"],
+        "Telecomunicaciones": ["internet conectividad Colombia"],
     },
-    "Seguridad": {
-        "Conflicto y orden público": ["orden público Colombia", "ELN disidencias Colombia"],
-        "Homicidios y violencia": ["homicidios Colombia", "masacre Colombia"],
-        "Narcotráfico y crimen": ["narcotráfico Colombia", "extorsión Colombia"],
-        "Seguridad ciudadana": ["hurto Colombia", "inseguridad ciudades Colombia"],
-        "Fraude y ciberdelitos": ["estafa Colombia", "fraude digital Colombia"],
+    "Ambiente y clima": {
+        "Clima y desastres": ["lluvias emergencia Colombia", "IDEAM alerta"],
+        "Biodiversidad y bosques": ["deforestación Colombia", "biodiversidad Colombia"],
+        "Contaminación y agua": ["contaminación ríos Colombia"],
     },
-    "Política y gobierno": {
-        "Congreso y leyes": ["Congreso Colombia", "proyecto de ley Colombia"],
-        "Ejecutivo y gabinete": ["presidente de Colombia", "gabinete ministros Colombia"],
-        "Elecciones y partidos": ["elecciones Colombia", "partidos políticos Colombia"],
-        "Cortes y Fiscalía": ["Fiscalía Colombia", "Corte Constitucional Colombia"],
-        "Alcaldías y regiones": ["alcaldía Bogotá", "gobernaciones Colombia"],
+    "Cultura, entretenimiento y moda": {
+        "Cultura y artes": ["cultura festival Colombia"],
+        "Música y espectáculos": ["concierto Colombia", "música colombiana"],
+        "Cine, televisión y libros": ["cine colombiano", "feria del libro Colombia"],
+        "Moda y estilo de vida": ["moda Colombia", "gastronomía Colombia"],
     },
-    "Salud": {
-        "EPS y reforma": ["EPS Colombia", "reforma a la salud Colombia"],
-        "Hospitales y atención": ["hospitales Colombia", "urgencias salud Colombia"],
-        "Medicamentos y vacunas": ["medicamentos Colombia", "vacunación Colombia"],
-        "Salud pública y brotes": ["dengue Colombia", "salud pública Colombia"],
-        "Salud mental y bienestar": ["salud mental Colombia", "obesidad nutrición Colombia"],
+    "Deporte": {
+        "Fútbol": ["fútbol colombiano", "Selección Colombia"],
+        "Otros deportes": ["ciclismo colombiano", "deportistas colombianos"],
     },
-    "Energía y ambiente": {
-        "Petróleo, gas y minería": ["petróleo gas Colombia", "minería Colombia"],
-        "Energía eléctrica": ["energía eléctrica Colombia", "tarifas de energía Colombia"],
-        "Clima y desastres": ["lluvias emergencia Colombia", "fenómeno La Niña Colombia"],
-        "Medio ambiente y biodiversidad": ["deforestación Colombia", "medio ambiente Colombia"],
-        "Transición energética": ["energías renovables Colombia", "transición energética Colombia"],
+    "Mundo con impacto en Colombia": {
+        "Relaciones exteriores": ["Cancillería Colombia", "Colombia Estados Unidos relaciones"],
+        "Economía global": ["economía mundial Colombia impacto"],
+        "Región y vecinos": ["Venezuela Colombia frontera", "Ecuador Colombia"],
+        "Crisis globales": ["guerra mundo impacto Colombia"],
+    },
+    "Otros temas": {
+        "Religión y fe": ["iglesia Colombia"],
+        "Celebraciones y fechas": ["Navidad Colombia", "festivos Colombia"],
+        "Animales y mascotas": ["mascotas Colombia"],
+        "Consumo y vida diaria": ["consumidores Colombia"],
+        "Historias humanas": ["historia de vida colombiano"],
     },
 }
 
-# Consultas para repartir la cobertura por ciudades y no solo Bogotá.
+# Búsquedas regionales por grupo: la noticia se ubica en su foco por el titular.
 TEMAS_REGIONALES = {
-    "Educación": "educación",
-    "Economía": "economía",
-    "Tecnología": "tecnología",
-    "Seguridad": "seguridad",
-    "Política y gobierno": "política",
-    "Salud": "salud",
-    "Energía y ambiente": "energía",
+    "Estado y poder": "(alcalde OR gobernador OR concejo)",
+    "Seguridad y paz": "(seguridad OR ataque OR captura)",
+    "Economía": "(economía OR empleo OR comercio)",
+    "Bienestar": "(salud OR educación OR vivienda)",
+    "Ciencia y ambiente": "(lluvias OR ambiente OR tecnología)",
+    "Cultura y vida": "(cultura OR festival OR deporte)",
 }
 GRUPOS_CIUDADES = [
     "(Medellín OR Cali OR Barranquilla OR Cartagena OR Bucaramanga)",
     "(Cúcuta OR Pereira OR Manizales OR Pasto OR Neiva OR Villavicencio OR Ibagué OR Popayán)",
 ]
-# Cuando no hay palabras ni pista de la consulta se usa la subcategoría comodín.
-SUBCAT_COMODIN = {
-    "Educación": "Otros temas",
-    "Economía": "Otros temas",
-    "Tecnología": "Otros temas",
-    "Seguridad": "Otros temas",
-    "Política y gobierno": "Otros temas",
-    "Salud": "Otros temas",
-    "Energía y ambiente": "Otros temas",
-}
+SUBCAT_COMODIN = {f: "Sin subtema" for f in CONSULTAS}
 # Tope de titulares por consulta. 100 es el máximo que entrega Google Noticias.
 TOPE_CONSULTA = 100
 TOPE_REGIONAL = 100
 
-# ------------------------------------------------------------- SUBCATEGORÍAS
-# Palabras que identifican cada subcategoría. Si ninguna aparece se usa la
-# subcategoría de la consulta que trajo la noticia.
+# Focos del esquema anterior: sirven para migrar filas, preferencias y alertas.
+MAPEO_VIEJO = {
+    "Educación": "Educación", "Economía": "Economía y finanzas", "Tecnología": "Ciencia y tecnología",
+    "Seguridad": "Seguridad y orden público", "Política y gobierno": "Política y gobierno",
+    "Salud": "Salud", "Energía y ambiente": "Ambiente y clima",
+}
+
+# Contenido que se publica en medios pero no informa un hecho: se ve, no se mide.
+_RX_ENTRETENIMIENTO = re.compile(r"\b(?:horoscopo|signo zodiacal|zodiaco|tarot|numero de la suerte|loteria|baloto|"
+    r"resultado del chance|chance\b|sorteo de hoy|receta de|recetas de|crucigrama)")
+# Publicidad y ganchos sin información: se descartan.
+_RX_PUBLICIDAD = re.compile(r"\b(?:contenido patrocinado|patrocinado|publirreportaje|cupon de descuento|"
+    r"no creeras|no vas a creer|te sorprendera)")
+
+
+def tipo_contenido(titulo):
+    t = norm(titulo)
+    if _RX_PUBLICIDAD.search(t):
+        return "publicidad"
+    if _RX_ENTRETENIMIENTO.search(t):
+        return "entretenimiento"
+    return "noticia"
+
+
+# ------------------------------------------------------------- SUBTEMAS
+# Palabras que identifican cada subtema. Deciden también el foco de las noticias
+# que llegan por las búsquedas de departamento o región.
 PALABRAS_SUBCAT = {
-    "Educación superior": [
-        "universi", "icetex", "pregrado", "posgrado", "doctorad", "maestria",
-        "campus", "unal\\b", "javeriana", "andes\\b", "rector", "matricula cero",
-        "gratuidad", "educacion superior", "sena\\b",
-    ],
-    "Educación básica y media": [
-        "colegi", "escolar", "estudiante", "alumn", "pae\\b", "primaria",
-        "bachiller", "preescolar", "jardin infantil", "aula", "ninos", "calendario",
-        "vacaciones", "deserci",
-    ],
-    "Docentes y gremio": [
-        "docent", "maestr", "profesor", "fecode", "magisterio", "sindicat",
-        "paro\\b", "paros\\b", "huelga", "ascenso", "escalafon",
-    ],
-    "Política educativa": [
-        "ministerio de educacion", "mineducacion", "ministr", "reforma", "ley\\b",
-        "leyes\\b", "presupuesto", "congreso", "politica", "decreto", "proyecto de ley",
-        "recursos", "financiacion", "sistema general",
-    ],
-    "Calidad e innovación": [
-        "saber\\b", "icfes", "prueba", "ranking", "calidad", "tecnolog", "virtual",
-        "digital", "ia\\b", "inteligencia artificial", "innovaci", "beca", "bilingue",
-        "ingles", "investigaci",
-    ],
-    "Mercados y divisas": [
-        "dolar", "trm\\b", "peso colombiano", "bolsa", "acciones", "divisa",
-        "tasa de cambio", "petroleo", "brent", "ecopetrol", "bonos", "tes\\b",
-        "mercado",
-    ],
-    "Inflación y precios": [
-        "inflaci", "ipc\\b", "precio", "canasta", "tarifa", "gasolina", "combustible",
-        "costo de vida", "alimentos", "arriendo", "energia", "gas natural", "tasas de interes",
-        "banco de la republica",
-    ],
-    "Empleo y salarios": [
-        "empleo", "desempleo", "salario", "minimo", "informal", "trabajador",
-        "laboral", "pension", "despido", "contrataci", "nomina", "sindical",
-    ],
-    "Fiscal y comercio": [
-        "tributari", "impuesto", "dian\\b", "fiscal", "deficit", "deuda", "arancel",
-        "exportaci", "importaci", "tlc\\b", "comercio", "presupuesto", "regla fiscal",
-        "hacienda", "recaudo",
-    ],
-    "Empresas y sectores": [
-        "empresa", "industria", "mineri", "agro", "vivienda", "construcci",
-        "banco", "inversi", "bancolombia", "grupo ", "sector", "utilidades",
-        "ganancias", "comercio", "turismo", "aerolinea", "avianca",
-    ],
-    "Inteligencia artificial": [
-        "inteligencia artificial", "ia\\b", "chatgpt", "openai", "gemini", "algoritmo",
-        "machine learning", "aprendizaje automatico", "robot", "automatizaci", "modelo de lenguaje",
-        "claude",
-    ],
-    "Ciberseguridad y datos": [
-        "ciber", "hacke", "hackeo", "datos personales", "privacidad", "filtraci",
-        "brecha", "ransomware", "malware", "phishing", "proteccion de datos", "habeas data",
-        "superintendencia de industria",
-    ],
-    "Startups y fintech": [
-        "startup", "emprendimiento", "emprendedor", "fintech", "unicornio", "capital de riesgo",
-        "venture", "nequi", "daviplata", "billetera", "pagos digitales", "criptomoneda",
-        "bitcoin", "blockchain", "ronda de inversion",
-    ],
-    "Telecom y conectividad": [
-        "5g\\b", "internet", "conectividad", "fibra", "mintic", "espectro", "claro\\b",
-        "movistar", "tigo", "wom\\b", "satelit", "telecomunicacion", "operador", "antena",
-        "cobertura",
-    ],
-    "Software y dispositivos": [
-        "aplicaci", "app\\b", "software", "celular", "smartphone", "apple", "iphone",
-        "samsung", "google", "microsoft", "videojuego", "nube", "plataforma", "windows",
-        "android", "computador", "chip",
-    ],
-    "Conflicto y orden público": [
-        "eln\\b", "disidenci", "farc", "guerrill", "paramilitar", "clan del golfo",
-        "orden publico", "combate", "hostigamiento", "desplazamiento", "confinamiento",
-        "grupo armado", "paz total", "catatumbo", "bloqueo", "dron", "ejercito",
-    ],
-    "Homicidios y violencia": [
-        "homicid", "asesin", "masacre", "sicari", "balacera", "baleado", "muert",
-        "feminicid", "violencia", "apunalad", "cadaver", "lider social", "disparo",
-    ],
-    "Narcotráfico y crimen": [
-        "narco", "cocaina", "coca\\b", "cultivos de uso ilicito", "incautaci", "extorsi",
-        "banda criminal", "crimen organizado", "contrabando", "lavado", "estupefaciente",
-        "microtrafico", "tren de aragua", "cartel", "marihuana",
-    ],
-    "Seguridad ciudadana": [
-        "hurto", "robo", "atraco", "capturad", "policia", "cai\\b", "inseguridad",
-        "delincuen", "fleteo", "raponazo", "ladron", "camaras", "patrullaje",
-        "seguridad ciudadana", "convivencia",
-    ],
-    "Fraude y ciberdelitos": [
-        "estafa", "fraude", "phishing", "suplantaci", "ciberdelit", "ciberseguridad",
-        "ciberataque", "clonaci", "engano", "pirateri", "falsific",
-    ],
-    "Congreso y leyes": [
-        "congreso", "senado", "senador", "camara de representantes", "representante a la camara",
-        "proyecto de ley", "ley\\b", "leyes\\b", "debate", "plenaria", "bancada", "comision",
-        "constituyente", "referendo", "consulta popular", "mocion",
-    ],
-    "Ejecutivo y gabinete": [
-        "presidente", "presidencia", "casa de narino", "gabinete", "ministr", "decreto",
-        "gobierno nacional", "vicepresiden", "consejo de ministros", "alocucion", "viceminist",
-        "director del", "superintenden",
-    ],
-    "Elecciones y partidos": [
-        "eleccion", "elector", "candidat", "partido", "votaci", "registraduria", "cne\\b",
-        "campana", "coalicion", "precandidat", "urna", "escrutinio", "liberal\\b", "conservador",
-        "pacto historico", "centro democratico",
-    ],
-    "Cortes y Fiscalía": [
-        "fiscalia", "fiscal\\b", "corte ", "procuradur", "contralor", "juez", "tribunal",
-        "tutela", "sentencia", "imputaci", "condena", "capturado", "audiencia", "magistrad",
-        "consejo de estado", "jep\\b", "defensoria", "proceso judicial", "constitucional",
-    ],
-    "Alcaldías y regiones": [
-        "alcaldia", "alcalde", "gobernaci", "gobernador", "concejo", "concejal", "asamblea departamental",
-        "secretaria de", "distrito", "plan de desarrollo", "obras", "movilidad", "transmilenio",
-        "metro de", "region", "municipio",
-    ],
-    "EPS y reforma": [
-        "eps\\b", "supersalud", "reforma a la salud", "reforma de la salud", "intervenid",
-        "liquidaci", "nueva eps", "sanitas", "sura\\b", "compensar", "salud total", "adres",
-        "upc\\b", "afiliados", "cotizaci", "sistema de salud", "ips\\b",
-    ],
-    "Hospitales y atención": [
-        "hospital", "clinica", "urgencias", "paciente", "medico", "enfermer", "cirugia",
-        "uci\\b", "cama", "atencion en salud", "especialista", "consulta medica", "ambulancia",
-        "red hospitalaria",
-    ],
-    "Medicamentos y vacunas": [
-        "medicament", "farmac", "vacun", "inmuniz", "invima", "droga", "tratamiento",
-        "desabastecimiento", "dosis", "biologico", "genericos", "cannabis medicinal",
-    ],
-    "Salud pública y brotes": [
-        "dengue", "brote", "epidemia", "pandemia", "covid", "sarampion", "malaria", "chikungunya",
-        "gripa", "virus", "contagio", "alerta sanitaria", "minsalud", "salud publica",
-        "tuberculosis", "viruela", "fiebre amarilla", "sivigila", "ins\\b",
-    ],
-    "Salud mental y bienestar": [
-        "salud mental", "depresi", "ansiedad", "suicid", "psicolog", "psiquiatr", "bienestar",
-        "obesidad", "nutrici", "desnutrici", "sedentar", "habitos", "cancer", "diabetes",
-        "alimentaci", "adiccion", "consumo de sustancias",
-    ],
-    "Petróleo, gas y minería": [
-        "petrole", "crudo", "gas natural", "ecopetrol", "fracking", "oleoducto", "pozo",
-        "hidrocarburo", "mineri", "mina\\b", "minas\\b", "carbon", "oro\\b", "esmeralda",
-        "mineria ilegal", "anh\\b", "regalias", "refineria", "reficar", "perforaci",
-    ],
-    "Energía eléctrica": [
-        "energia electrica", "electric", "apagon", "racionamiento", "tarifa de energia",
-        "tarifas de energia", "epm\\b", "isa\\b", "creg\\b", "hidroelectrica", "hidroituango",
-        "embalse", "transmision", "interconexion", "cortes de luz", "servicio de energia",
-        "air-e", "afinia", "enel", "luz\\b",
-    ],
-    "Clima y desastres": [
-        "lluvia", "inundaci", "deslizamiento", "creciente", "sequia", "ola de calor", "la nina",
-        "el nino", "ideam", "ungrd", "damnificad", "temporada de", "tormenta", "huracan",
-        "vendaval", "terremoto", "sismo", "temblor", "avalancha", "emergencia climatica",
-        "incendio forestal", "granizada",
-    ],
-    "Medio ambiente y biodiversidad": [
-        "ambient", "deforestaci", "biodiversidad", "amazonia", "paramo", "fauna", "flora",
-        "especie", "contaminaci", "residuos", "reciclaje", "plastico", "agua potable",
-        "minambiente", "anla\\b", "parques nacionales", "cop16", "conservaci", "bosque",
-        "rio\\b", "ecosistema", "tala",
-    ],
-    "Transición energética": [
-        "transicion energetica", "renovable", "solar", "eolic", "hidrogeno", "paneles",
-        "descarboniz", "carro electrico", "vehiculo electrico", "movilidad electrica",
-        "bateria", "parque solar", "energia limpia", "emisiones", "carbono", "cambio climatico",
-    ],
+    "Congreso y leyes": ["congreso", "senado", "senador", "camara de representantes", "representante a la camara",
+        "proyecto de ley", "ley\\b", "leyes\\b", "plenaria", "bancada", "comision primera", "comision segunda",
+        "comision tercera", "comision cuarta", "comision quinta", "comision sexta", "comision septima", "referendo", "mocion de censura"],
+    "Gobierno nacional": ["presidente\\b", "presidente de la republica", "presidente de colombia", "presidencia", "casa de narino", "gabinete",
+        "ministr", "decreto", "gobierno nacional", "vicepresiden", "consejo de ministros", "alocucion", "viceminist"],
+    "Elecciones y partidos": ["eleccion", "elector", "candidat", "partido politico", "partidos politicos", "votaci",
+        "registraduria", "cne\\b", "campana electoral", "coalicion", "precandidat", "urna", "escrutinio", "consulta interpartidista",
+        "encuesta de intencion"],
+    "Gobiernos locales": ["alcaldia", "alcalde", "gobernaci", "gobernador", "concejo", "concejal", "asamblea departamental",
+        "secretaria de", "plan de desarrollo", "cabildo"],
+    "Cortes y Fiscalía": ["fiscalia", "fiscal general", "corte suprema", "corte constitucional", "consejo de estado", "juez",
+        "tribunal", "tutela", "sentencia", "imputaci", "condena", "audiencia", "magistrad", "jep\\b", "proceso judicial",
+        "carcel", "inpec", "preso", "detencion domiciliaria"],
+    "Corrupción y control": ["corrupci", "procuradur", "contralor", "sobrecost", "peculado", "cohecho", "soborno",
+        "detrimento", "contrato irregular", "contratacion", "lavado de activos", "malversaci", "investigacion disciplinaria"],
+    "Orden público": ["orden publico", "hostigamiento", "atentado", "explosivo", "dron", "ataque", "asonada", "bloqueo",
+        "estacion de policia", "policia", "ejercito", "militar", "fuerza publica", "granada"],
+    "Homicidios y violencia": ["homicid", "asesin", "masacre", "sicari", "balacera", "baleado", "muert", "feminicid",
+        "violencia", "apunalad", "cadaver", "disparo", "cuerpo\\b", "cuerpos\\b", "sin vida"],
+    "Narcotráfico y crimen": ["narco", "cocaina", "coca\\b", "cultivos de uso ilicito", "incautaci", "extorsi", "banda criminal",
+        "crimen organizado", "contrabando", "estupefaciente", "microtrafico", "cartel", "marihuana", "secuestr"],
+    "Seguridad ciudadana": ["hurto", "robo", "atraco", "capturad", "captura", "cai\\b", "inseguridad", "delincuen", "fleteo",
+        "raponazo", "ladron", "patrullaje", "seguridad ciudadana", "convivencia", "estafa", "fraude", "suplantaci", "ciberdelit"],
+    "Grupos armados": ["eln\\b", "disidenci", "farc", "guerrill", "paramilitar", "clan del golfo", "grupo armado", "estado mayor",
+        "segunda marquetalia", "autodefensas", "frente ", "cabecilla", "combate", "confinamiento", "desplazamiento"],
+    "Paz y víctimas": ["paz\\b", "dialogos", "negociaci", "acuerdo de paz", "cese al fuego", "victima", "reparaci",
+        "desminado", "reincorporad", "excombatiente", "comision de la verdad", "unidad de victimas", "desaparecid", "jep\\b"],
+    "Derechos humanos y líderes": ["derechos humanos", "lider social", "lideres sociales", "defensor de derechos",
+        "defensoria del pueblo", "alerta temprana", "amenaza", "firmante de paz", "reclutamiento", "minas antipersonal"],
+    "Mercados y divisas": ["dolar", "trm\\b", "peso colombiano", "bolsa", "acciones", "divisa", "tasa de cambio", "bonos",
+        "tes\\b", "banco de la republica", "tasas de interes", "tasa de interes", "credito", "bancos\\b"],
+    "Inflación y precios": ["inflaci", "ipc\\b", "precio", "canasta", "tarifa", "gasolina", "acpm", "combustible", "costo de vida",
+        "arriendo", "peajes"],
+    "Fiscal y comercio": ["tributari", "impuesto", "dian\\b", "fiscal\\b", "deficit", "deuda", "arancel", "exportaci", "importaci",
+        "tlc\\b", "presupuesto general", "regla fiscal", "hacienda", "recaudo", "balanza comercial"],
+    "Empresas y consumo": ["empresa", "industria", "comercio", "ventas", "consumo de los hogares", "inversi", "utilidades",
+        "ganancias", "turismo", "aerolinea", "fenalco", "andi\\b", "pyme", "emprendedores"],
+    "Empleo": ["empleo", "desempleo", "tasa de ocupacion", "informal", "dane\\b", "vacantes", "ofertas de trabajo", "contratacion laboral"],
+    "Salarios y pensiones": ["salario", "minimo", "pension", "colpensiones", "fondos de pensiones", "prima", "aumento salarial", "cesantias"],
+    "Derechos laborales": ["reforma laboral", "trabajador", "laboral", "sindicat", "huelga", "despido", "jornada laboral",
+        "horas extra", "recargo", "ministerio del trabajo", "mintrabajo"],
+    "Producción agrícola": ["agricult", "agro\\b", "agricola", "cosecha", "cafe\\b", "cafeter", "arroz", "papa\\b", "platano", "banano",
+        "flores", "aguacate", "cacao", "palma", "fertilizante", "cultivo", "caficultor", "productores agricolas", "federacion de cafeteros"],
+    "Ganadería y alimentos": ["ganader", "ganado", "leche", "carne", "pollo", "huevo", "fedegan", "pesca", "alimentos",
+        "seguridad alimentaria", "abastecimiento"],
+    "Tierras y desarrollo rural": ["reforma agraria", "campesin", "tierras", "baldios", "restitucion de tierras",
+        "agencia nacional de tierras", "vias terciarias", "zonas de reserva campesina", "desarrollo rural", "sector rural", "mujer rural", "mujeres rurales"],
+    "Petróleo y gas": ["petrole", "crudo", "gas natural", "ecopetrol", "fracking", "oleoducto", "pozo", "hidrocarburo", "anh\\b",
+        "refineria", "reficar", "perforaci", "exploracion"],
+    "Energía eléctrica": ["energia electrica", "electric", "apagon", "racionamiento", "tarifa de energia", "tarifas de energia",
+        "epm\\b", "isa\\b", "creg\\b", "hidroelectrica", "hidroituango", "embalse", "cortes de luz", "air-e", "afinia", "enel", "luz\\b"],
+    "Minería": ["mineri", "mina\\b", "minas\\b", "carbon", "oro\\b", "esmeralda", "mineria ilegal", "regalias", "cobre", "niquel"],
+    "Transición energética": ["transicion energetica", "renovable", "solar", "eolic", "hidrogeno", "paneles", "descarboniz",
+        "vehiculo electrico", "carro electrico", "bateria", "parque solar", "energia limpia"],
+    "EPS y sistema de salud": ["eps\\b", "supersalud", "reforma a la salud", "reforma de la salud", "intervenid", "nueva eps",
+        "adres", "upc\\b", "afiliados", "sistema de salud", "ips\\b", "superintendencia de salud"],
+    "Hospitales y atención": ["hospital", "clinica", "urgencias", "paciente", "medico", "enfermer", "cirugia", "uci\\b",
+        "atencion en salud", "especialista", "ambulancia", "red hospitalaria"],
+    "Medicamentos y vacunas": ["medicament", "farmac", "vacun", "inmuniz", "invima", "desabastecimiento", "dosis", "genericos",
+        "cannabis medicinal", "tratamiento"],
+    "Salud pública y mental": ["dengue", "brote", "epidemia", "pandemia", "covid", "sarampion", "malaria", "virus", "contagio",
+        "alerta sanitaria", "minsalud", "salud publica", "tuberculosis", "fiebre amarilla", "salud mental", "depresi", "ansiedad",
+        "suicid", "psicolog", "cancer", "diabetes", "obesidad", "desnutrici", "nutrici"],
+    "Educación superior": ["universi", "icetex", "pregrado", "posgrado", "doctorad", "maestria", "rector", "matricula cero",
+        "gratuidad", "educacion superior", "sena\\b", "acreditaci"],
+    "Educación básica y media": ["colegi", "escolar", "estudiante", "alumn", "pae\\b", "primaria", "bachiller", "preescolar",
+        "jardin infantil", "aula", "calendario academico", "deserci"],
+    "Docentes y gremio": ["docent", "maestr", "profesor", "fecode", "magisterio", "escalafon"],
+    "Política educativa": ["ministerio de educacion", "mineducacion", "reforma educativa", "ley estatutaria de educacion",
+        "financiacion de la educacion", "sistema general de participaciones"],
+    "Calidad e innovación": ["pruebas saber", "icfes", "ranking", "calidad educativa", "bilingue", "beca", "educacion virtual"],
+    "Niñez, familia y mujeres": ["nino", "nina", "ninos", "ninas", "infancia", "menor de edad", "menores", "icbf", "adolescent",
+        "mujer", "mujeres", "genero", "familia", "adulto mayor", "violencia intrafamiliar", "embarazo adolescente"],
+    "Migración": ["migrant", "migraci", "venezolan", "refugiad", "permiso por proteccion", "darien", "deportad", "migracion colombia"],
+    "Pueblos étnicos": ["indigena", "afrocolombian", "afro\\b", "comunidad negra", "palenquer", "raizal", "rrom", "wayuu",
+        "nasa\\b", "embera", "resguardo", "cabildo indigena", "consejo comunitario", "minga"],
+    "Pobreza y ayudas sociales": ["pobreza", "subsidio", "renta ciudadana", "transferencias", "ingreso minimo", "comedor",
+        "habitante de calle", "prosperidad social", "vulnerable", "hambre"],
+    "Movilidad y transporte": ["movilidad", "transmilenio", "metro de", "transporte publico", "trancon", "pico y placa", "taxi",
+        "bus\\b", "aeropuerto", "vuelo", "aerocivil", "accidente de transito", "siniestro vial", "motociclist", "bicicleta"],
+    "Vías y obras": ["via\\b", "vias\\b", "carretera", "autopista", "tunel", "puente", "obra", "obras", "infraestructura",
+        "ani\\b", "invias", "concesion", "4g\\b", "5g de vias", "peaje"],
+    "Vivienda y servicios públicos": ["precio de la vivienda", "compra de vivienda", "vivienda", "mi casa ya", "arriendo", "inmobiliari", "acueducto", "agua potable",
+        "alcantarillado", "servicios publicos", "gas domiciliario", "basuras", "relleno sanitario", "barrio"],
+    "Inteligencia artificial": ["inteligencia artificial", "ia\\b", "chatgpt", "openai", "algoritmo", "machine learning",
+        "robot", "automatizaci", "modelo de lenguaje"],
+    "Ciberseguridad y datos": ["ciber", "hacke", "datos personales", "privacidad", "filtraci", "ransomware", "malware",
+        "phishing", "proteccion de datos", "habeas data"],
+    "Innovación y emprendimiento": ["startup", "emprendimiento", "fintech", "unicornio", "capital de riesgo", "billetera",
+        "pagos digitales", "criptomoneda", "bitcoin", "blockchain", "ronda de inversion", "innovaci"],
+    "Ciencia e investigación": ["ciencia", "cientific", "investigador", "investigaci", "minciencias", "descubrimiento",
+        "estudio revela", "especie nueva", "laboratorio", "astronom", "satelite"],
+    "Telecomunicaciones": ["5g\\b", "internet", "conectividad", "fibra optica", "mintic", "espectro", "telecomunicacion",
+        "operador movil", "cobertura movil", "celular", "aplicaci", "app\\b", "software"],
+    "Clima y desastres": ["lluvia", "inundaci", "deslizamiento", "creciente", "sequia", "ola de calor", "la nina", "el nino",
+        "ideam", "ungrd", "damnificad", "temporada de lluvias", "tormenta", "huracan", "vendaval", "terremoto", "sismo",
+        "temblor", "avalancha", "incendio forestal", "granizada", "emergencia invernal"],
+    "Biodiversidad y bosques": ["deforestaci", "biodiversidad", "amazonia", "paramo", "fauna", "flora", "especie", "parques nacionales",
+        "conservaci", "bosque", "tala", "jaguar", "humedal", "reserva natural", "cambio climatico", "emisiones"],
+    "Contaminación y agua": ["contaminaci", "residuos", "reciclaje", "plastico", "rio\\b", "rios\\b", "calidad del aire",
+        "mercurio", "vertimiento", "derrame", "minambiente", "anla\\b", "ecosistema"],
+    "Cultura y artes": ["cultura", "cultural", "festival", "carnaval", "museo", "teatro", "danza", "artesan", "patrimonio",
+        "exposicion", "arte\\b", "artista", "mincultura"],
+    "Música y espectáculos": ["concierto", "music", "cantante", "artista musical", "gira", "album", "cancion", "premios",
+        "grammy", "reggaeton", "vallenato", "salsa\\b", "espectaculo"],
+    "Cine, televisión y libros": ["cine", "pelicula", "serie\\b", "television", "novela", "libro", "feria del libro", "escritor",
+        "filbo", "festival de cine", "netflix", "actor", "actriz", "documental"],
+    "Moda y estilo de vida": ["moda", "colombiamoda", "diseñador", "disenador", "pasarela", "belleza", "gastronom", "restaurante",
+        "chef", "cocina", "viaje", "turismo", "estilo de vida", "tendencia", "influenciador"],
+    "Fútbol": ["futbol", "seleccion colombia", "liga betplay", "gol\\b", "goles", "tecnico", "jugador", "partido de futbol",
+        "millonarios", "atletico nacional", "america de cali", "junior de barranquilla", "dimayor", "eliminatoria", "mundial"],
+    "Otros deportes": ["ciclismo", "ciclista", "tour de francia", "atletismo", "olimpic", "boxeo", "tenis", "patinaje",
+        "levantamiento de pesas", "bmx", "natacion", "deportista", "medalla", "campeon", "juegos", "tour\\b", "vuelta a", "giro de italia", "etapa"],
+    "Relaciones exteriores": ["cancilleri", "canciller", "embajad", "relaciones diplomaticas", "visa", "onu\\b", "oea\\b",
+        "estados unidos", "union europea", "china", "tratado", "cumbre", "diplomati", "extradici"],
+    "Economía global": ["economia mundial", "fed\\b", "reserva federal", "wall street", "aranceles de estados unidos",
+        "precio del petroleo", "petroleo brent", "recesion", "fmi\\b", "banco mundial", "mercados internacionales", "opep"],
+    "Crisis globales": ["guerra", "iran\\b", "israel", "gaza", "rusia", "ucrania", "medio oriente", "otan\\b", "conflicto internacional", "crisis mundial", "ataque de estados unidos"],
+    "Región y vecinos": ["venezuela", "ecuador", "panama", "peru", "brasil", "frontera", "latinoamerica", "america latina",
+        "caribe", "mercosur", "comunidad andina"],
+    "Religión y fe": ["iglesia", "papa\\b", "religios", "catolic", "evangelic", "obispo", "arzobispo", "sacerdote", "pastor",
+        "semana santa", "misa\\b", "fe\\b"],
+    "Celebraciones y fechas": ["navidad", "novena", "ano nuevo", "festivo", "puente festivo", "alumbrado", "velitas",
+        "dia de la madre", "dia del padre", "halloween", "aniversario", "celebracion", "vacaciones de fin de ano"],
+    "Animales y mascotas": ["mascota", "perro", "gato", "maltrato animal", "adopcion de", "veterinari", "animal", "animales"],
+    "Consumo y vida diaria": ["consumidor", "black friday", "compras", "descuentos", "supermercado", "precios en tiendas",
+        "garantia", "superintendencia de industria"],
+    "Historias humanas": ["historia de", "conmovedor", "inspirador", "logro", "sueno de", "le cambio la vida", "hazana", "heroe"],
 }
 _RX_SUBCAT = {sub: _rx(pals) for sub, pals in PALABRAS_SUBCAT.items()}
 
@@ -331,7 +372,7 @@ _NIVEL2 = [
 ]
 _RX_N5, _RX_N4, _RX_N3, _RX_N2 = _rx(_NIVEL5), _rx(_NIVEL4), _rx(_NIVEL3), _rx(_NIVEL2)
 _RX_VICTIMAS = re.compile(r"(\d+)\s+(?:muertos|fallecidos|victimas|asesinados|heridos|personas muertas)")
-PISO_CATEGORIA = {"Seguridad": 2}
+PISO_CATEGORIA = {"Seguridad y orden público": 2, "Paz, conflicto y derechos humanos": 2}
 ETIQUETA_CRITICIDAD = {
     1: "1 Informativa", 2: "2 Baja", 3: "3 Media", 4: "4 Alta", 5: "5 Crítica",
 }
@@ -687,24 +728,56 @@ CONSULTAS_DEPTO = {
 }
 
 _CAT_DE_SUB = {sub: c for c, subs in CONSULTAS.items() for sub in subs}
+_PATS_SUBCAT = {sub: [(p, re.compile(r"\b(?:" + p + ")")) for p in pals] for sub, pals in PALABRAS_SUBCAT.items()}
+
+
+def _puntos_foco(texto):
+    """Puntaje por foco. Una frase pesa el doble que una palabra suelta, y lo que
+    aparece al comienzo del titular, donde suele ir el sujeto, pesa 1,5 veces más."""
+    corte = max(20, int(len(texto) * 0.4))
+    puntos = {}
+    for sub, pats in _PATS_SUBCAT.items():
+        for pat, rx in pats:
+            for m in rx.finditer(texto):
+                w = 2.0 if " " in pat.strip() else 1.0
+                if m.start() < corte:
+                    w *= 2.0
+                c = _CAT_DE_SUB[sub]
+                puntos[c] = puntos.get(c, 0) + w
+    return puntos
+
+
+def decidir_foco(titulo, foco_consulta=None):
+    """Foco principal y, si lo hay, un segundo foco que la noticia también toca.
+    La búsqueda que trajo la noticia manda, salvo que el titular apunte con un 30 % más
+    de fuerza a otro foco: así "Atentado contra el presidente" va a Seguridad."""
+    puntos = _puntos_foco(norm(titulo))
+    orden = sorted(puntos, key=puntos.get, reverse=True)
+    if foco_consulta in CONSULTAS:
+        propio = puntos.get(foco_consulta, 0)
+        if orden and orden[0] != foco_consulta and puntos[orden[0]] >= 1.3 * max(propio, 1):
+            principal = orden[0]
+        else:
+            principal = foco_consulta
+    else:
+        principal = orden[0] if orden else None
+    if not principal:
+        return None, ""
+    otros = [f for f in orden if f != principal and puntos[f] >= 0.5 * puntos.get(principal, 1) and puntos[f] >= 2]
+    return principal, (otros[0] if otros else "")
 
 
 def clasificar_categoria(titulo):
-    """Tema de un titular que llegó por la búsqueda del departamento. None si no encaja en ninguno."""
+    """Foco de un titular que llegó por una búsqueda de departamento o región. None si no encaja."""
     texto = norm(titulo)
-    puntos = {}
-    for sub, rx in _RX_SUBCAT.items():
-        n = len(rx.findall(texto))
-        if n:
-            c = _CAT_DE_SUB[sub]
-            puntos[c] = puntos.get(c, 0) + n
+    puntos = _puntos_foco(texto)
     if puntos:
         return max(puntos, key=puntos.get)
     # Sin palabras de un tema: los hechos violentos o de emergencia van a Seguridad o a Energía y ambiente.
     if _RX_SEGURIDAD_EXTRA.search(texto):
-        return "Seguridad"
+        return "Seguridad y orden público"
     if _RX_DESASTRE.search(texto):
-        return "Energía y ambiente"
+        return "Ambiente y clima"
     return None
 
 

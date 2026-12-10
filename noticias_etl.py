@@ -40,8 +40,11 @@ COL_NOTICIAS = [
     "subcategoria", "titulo", "fuente", "actor", "criticidad", "nivel_criticidad",
     "sentimiento", "puntaje_sentimiento", "ambito", "pais", "pais_iso", "departamento",
     "depto_iso", "ciudad", "lugar", "precision_geo", "lat", "lon", "geo",
-    "palabras_clave", "enlace",
+    "palabras_clave", "enlace", "grupo", "tipo_contenido", "tambien",
 ]
+# Catálogo de grupos, focos y subtemas: el tablero lo lee de esta hoja.
+HOJA_CATALOGO = "CATALOGO"
+COL_CATALOGO = ["grupo", "color", "foco", "subtema", "palabras"]
 # Columnas numéricas. Todas las demás son texto y nunca pueden quedar vacías.
 COL_NUMERICAS = {"hora", "criticidad", "puntaje_sentimiento", "lat", "lon"}
 MIN_CONSULTAS_OK = 0.7
@@ -132,6 +135,9 @@ def enriquecer(id_, publicado, categoria, subcat_consulta, titulo, fuente, enlac
         "puntaje_sentimiento": puntaje,
         "palabras_clave": ", ".join(palabras_clave(titulo)),
         "enlace": enlace,
+        "grupo": cat.GRUPO_DE.get(categoria, "Otros temas"),
+        "tipo_contenido": cat.tipo_contenido(titulo),
+        "tambien": cat.decidir_foco(titulo, categoria)[1] or "Ninguno",
     }
     fila.update(geo)
     return completar(fila)
@@ -156,9 +162,10 @@ def consultas_del_dia():
         for sub, consultas in subs.items():
             for q in consultas:
                 lista.append((categoria, sub, q))
-        tema = cat.TEMAS_REGIONALES[categoria]
+    # Búsquedas regionales por grupo: la categoría lleva "#" y el foco sale del titular.
+    for grupo, tema in cat.TEMAS_REGIONALES.items():
         for ciudades in cat.GRUPOS_CIUDADES:
-            lista.append((categoria, None, f"{tema} {ciudades}"))
+            lista.append(("#" + grupo, None, f"{tema} {ciudades}"))
     # Una búsqueda por departamento: la categoría lleva "@" y el código del departamento.
     for iso, q in cat.CONSULTAS_DEPTO.items():
         lista.append(("@" + iso, None, q))
@@ -175,14 +182,21 @@ def armar(entrada, categoria, subcat, publicado=None):
     if not cat.fuente_confiable(fuente):
         DESCARTES[fuente or "Sin fuente"] += 1
         return None
+    if cat.tipo_contenido(titulo) == "publicidad":
+        DESCARTES["Publicidad o gancho"] += 1
+        return None
     iso = None
-    if categoria.startswith("@"):
-        iso = categoria[1:]
-        categoria = cat.clasificar_categoria(titulo)
-        if not categoria:
-            return None
+    if categoria.startswith("@") or categoria.startswith("#"):
+        iso = categoria[1:] if categoria.startswith("@") else None
+        categoria = None
+    categoria, tambien = cat.decidir_foco(titulo, categoria)
+    if not categoria:
+        return None
+    if subcat and subcat not in cat.CONSULTAS[categoria]:
+        subcat = None
     fila = enriquecer(hashlib.sha1(enlace.encode()).hexdigest()[:16], publicado or fecha_publicacion(entrada),
                       categoria, subcat, titulo, fuente, enlace, [iso] if iso else None)
+    fila["tambien"] = tambien or "Ninguno"
     # Si el titular no nombra un lugar de Colombia, se usa el departamento que se buscó.
     if iso and fila["ambito"] != "Regional":
         nombre, capital, lat, lon = cat.DEPARTAMENTOS[iso]
@@ -299,8 +313,14 @@ def reescribir(hoja, filas, etiqueta):
         id_ = str(valor(fila, "id"))
         titulo = str(valor(fila, "titulo"))
         categoria = str(valor(fila, "categoria"))
+        if categoria not in cat.CONSULTAS:
+            # Fila del esquema anterior: el titular decide el foco nuevo; si no alcanza, se usa el equivalente.
+            categoria = cat.clasificar_categoria(titulo) or cat.MAPEO_VIEJO.get(categoria, "")
         if not id_ or not titulo or categoria not in cat.CONSULTAS:
             continue
+        if cat.tipo_contenido(titulo) == "publicidad":
+            continue
+        categoria = cat.decidir_foco(titulo, categoria)[0] or categoria
         if not cat.fuente_confiable(str(valor(fila, "fuente"))):
             continue
         previa = str(valor(fila, "subcategoria"))
@@ -413,6 +433,20 @@ def actualizar_palabras(hoja_noticias, hoja_palabras):
     print(f"Palabras actualizadas: {len(salida) - 1}")
 
 
+def guardar_catalogo(libro):
+    """Publica la taxonomía para el tablero. Solo escribe si cambió."""
+    filas = [COL_CATALOGO]
+    for grupo, focos in cat.GRUPOS.items():
+        for foco in focos:
+            for sub in cat.CONSULTAS[foco]:
+                filas.append([grupo, cat.COLOR_GRUPO[grupo], foco, sub, ", ".join(p.replace("\\b", "") for p in cat.PALABRAS_SUBCAT[sub][:12])])
+    hoja = obtener_hoja(libro, HOJA_CATALOGO, COL_CATALOGO)
+    if hoja.get_all_values() != filas:
+        hoja.clear()
+        hoja.update(values=filas, range_name="A1")
+        print(f"Catálogo actualizado: {len(filas) - 1} subtemas")
+
+
 def conectar():
     credenciales = json.loads(os.environ["GOOGLE_CREDENTIALS"])
     cliente = gspread.service_account_from_dict(credenciales)
@@ -427,6 +461,7 @@ def main():
     libro = conectar()
     hoja_n = obtener_hoja(libro, HOJA_NOTICIAS, COL_NOTICIAS)
     hoja_p = obtener_hoja(libro, HOJA_PALABRAS, COL_PALABRAS)
+    guardar_catalogo(libro)
     preparar_hoja(hoja_n, os.environ.get("MODO", "normal").strip() or "normal")
     guardar_noticias(hoja_n, noticias)
     ahora = datetime.now(ZONA)

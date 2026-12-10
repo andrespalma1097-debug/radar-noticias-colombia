@@ -3,7 +3,7 @@
 Qué hace, en orden:
 1. Reconstruye día por día las noticias de Google Noticias con las mismas consultas y reglas
    del radar en vivo, y cuenta por tema y por departamento: volumen, tono y noticias graves.
-   La primera vez trae los últimos 90 días; después solo refresca los últimos 3.
+   La primera vez trae los últimos 60 días; después solo refresca los últimos 3.
 2. Guarda las series diarias en la hoja HISTORICO.
 3. Calcula el índice de tensión con una fórmula fija y pública.
 4. Pronostica 7 días por serie. Para cada serie prueba tres modelos sencillos contra los
@@ -30,6 +30,7 @@ from datetime import date, datetime, timedelta, timezone
 import hashlib
 
 import catalogos as cat
+import historias
 import noticias_etl as etl
 
 REINTENTOS = 3
@@ -42,7 +43,9 @@ TEMPORADA = 7
 HOJA_HIST = "HISTORICO"
 HOJA_PRON = "PRONOSTICO"
 HOJA_IND = "INDICADORES"
-COL_HIST = ["fecha", "tipo", "clave", "volumen", "tono", "graves"]
+COL_HIST = ["fecha", "tipo", "clave", "volumen", "tono", "graves", "positivas", "negativas"]
+HOJA_TIT = "TITULARES"
+COL_TIT = ["fecha", "foco", "tipo", "titulo", "fuente", "enlace", "medios", "criticidad", "tono", "departamento"]
 COL_PRON = ["tipo", "clave", "fecha", "real", "pronostico", "minimo", "maximo", "modelo", "error_pct", "acierto_rango", "generado"]
 COL_IND = ["fecha", "tension", "z_seguridad", "z_graves", "z_volumen", "estado", "pico", "detalle"]
 
@@ -78,27 +81,67 @@ def leer_dia(dia, categoria, subcat, consulta):
 
 
 def agregar_dia(dia, noticias):
-    """Convierte las noticias de un día en filas del histórico: volumen, tono y graves por tema y por departamento."""
-    temas, deptos = {}, {}
+    """Filas del histórico de un día: volumen, tono, graves, positivas y negativas por foco,
+    grupo, departamento y municipio. El entretenimiento se ve en el tablero pero no se mide."""
+    acum = {}
+
+    def sumar(tipo, clave, n):
+        a = acum.setdefault((tipo, clave), [0, 0.0, 0, 0, 0])
+        p = float(n["puntaje_sentimiento"] or 0)
+        a[0] += 1
+        a[1] += p
+        a[2] += 1 if int(n["criticidad"] or 1) >= 4 else 0
+        a[3] += 1 if p > 0 else 0
+        a[4] += 1 if p < 0 else 0
+
     for n in noticias:
-        t = temas.setdefault(n["categoria"], [0, 0.0, 0])
-        t[0] += 1
-        t[1] += float(n["puntaje_sentimiento"] or 0)
-        t[2] += 1 if int(n["criticidad"] or 1) >= 4 else 0
+        if n.get("tipo_contenido") == "entretenimiento":
+            continue
+        sumar("tema", n["categoria"], n)
+        sumar("grupo", n.get("grupo") or cat.GRUPO_DE.get(n["categoria"], "Otros temas"), n)
         iso = n.get("depto_iso")
         if n.get("ambito") == "Regional" and iso and iso.startswith("CO-") and iso != cat.SIN_ISO:
-            d = deptos.setdefault(iso, [0, 0.0, 0])
-            d[0] += 1
-            d[1] += float(n["puntaje_sentimiento"] or 0)
-            d[2] += 1 if int(n["criticidad"] or 1) >= 4 else 0
+            sumar("depto", iso, n)
+            if n.get("precision_geo") in ("Municipio", "Ciudad") and n.get("ciudad"):
+                sumar("muni", iso + "|" + n["ciudad"], n)
     f = dia.isoformat()
     filas = {}
     for tema in cat.CONSULTAS:
-        v, t, g = temas.get(tema, [0, 0.0, 0])
-        filas[(f, "tema", tema)] = [f, "tema", tema, v, round(t / v, 3) if v else 0.0, g]
-    for iso, (v, t, g) in deptos.items():
-        filas[(f, "depto", iso)] = [f, "depto", iso, v, round(t / v, 3) if v else 0.0, g]
+        acum.setdefault(("tema", tema), [0, 0.0, 0, 0, 0])
+    for grupo in cat.GRUPOS:
+        acum.setdefault(("grupo", grupo), [0, 0.0, 0, 0, 0])
+    for (tipo, clave), (v, t, g, po, ne) in acum.items():
+        filas[(f, tipo, clave)] = [f, tipo, clave, v, round(t / v, 3) if v else 0.0, g, po, ne]
     return filas
+
+
+def titulares_dia(dia, noticias):
+    """Por foco: la historia más replicada, la más grave y la más positiva del día."""
+    f = dia.isoformat()
+    salida = []
+    por_foco = {}
+    for n in noticias:
+        if n.get("tipo_contenido") != "entretenimiento":
+            por_foco.setdefault(n["categoria"], []).append(n)
+    for foco, ns in por_foco.items():
+        grupos = historias.agrupar(ns)
+        medios = {}
+        for g in grupos:
+            m = len({ns[i]["fuente"] for i in g})
+            for i in g:
+                medios[i] = m
+        rep = max(range(len(ns)), key=lambda i: (medios[i], int(ns[i]["criticidad"])))
+        gra = max(range(len(ns)), key=lambda i: (int(ns[i]["criticidad"]), medios[i], -float(ns[i]["puntaje_sentimiento"] or 0)))
+        pos = max(range(len(ns)), key=lambda i: (float(ns[i]["puntaje_sentimiento"] or 0), medios[i]))
+        for tipo, i in (("replicada", rep), ("grave", gra), ("positiva", pos)):
+            n = ns[i]
+            if tipo == "positiva" and float(n["puntaje_sentimiento"] or 0) <= 0:
+                continue
+            if tipo == "grave" and int(n["criticidad"]) < 3:
+                continue
+            salida.append([f, foco, tipo, n["titulo"], n["fuente"], n["enlace"], medios[i], int(n["criticidad"]),
+                           float(n["puntaje_sentimiento"] or 0), n.get("departamento", "")])
+    return salida
 
 
 def recolectar(dias):
@@ -118,8 +161,12 @@ def recolectar(dias):
                     vistos.add(n["id"])
                     noticias.append(n)
         filas.update(agregar_dia(dia, noticias))
+        TITULARES.extend(titulares_dia(dia, noticias))
         print(f"{dia}: {len(noticias)} noticias · {round(time.time() - inicio)} s", flush=True)
     return filas
+
+
+TITULARES = []
 
 
 # ---------------------------------------------------------------- modelos
@@ -243,7 +290,7 @@ def indice_tension(fechas, temas):
       z graves     cuánto se sale de lo normal la proporción de noticias graves (nivel 4 o 5)
       z volumen    cuánto se sale de lo normal el volumen total
     """
-    seg = temas.get("Seguridad", [(0, 0.0, 0)] * len(fechas))
+    seg = SEGURIDAD or [(0, 0.0, 0)] * len(fechas)
     total = [sum(temas[t][i][0] for t in temas) for i in range(len(fechas))]
     graves = []
     for i in range(len(fechas)):
@@ -256,6 +303,9 @@ def indice_tension(fechas, temas):
         t = max(0.0, min(100.0, 50 + 12.5 * (0.5 * zs + 0.3 * zt + 0.2 * zv)))
         salida.append((f, round(t, 1), round(zs, 2), round(zt, 2), round(zv, 2)))
     return salida
+
+
+SEGURIDAD = None
 
 
 def estado(t):
@@ -299,8 +349,15 @@ def main():
     from gspread.utils import ValueRenderOption
     previas = h_hist.get_all_values(value_render_option=ValueRenderOption.unformatted)[1:]
     num = lambda x: float(str(x).replace(",", ".")) if str(x).strip() not in ("", "-") else 0.0
-    actuales = {(str(f[0]), str(f[1]), str(f[2]).lstrip("'")): [str(f[0]), str(f[1]), str(f[2]).lstrip("'"), int(num(f[3])), num(f[4]), int(num(f[5] if len(f) > 5 else 0))] for f in previas if len(f) >= 5}
-    dias = DIAS_HISTORICO if (modo == "historico" or len(actuales) < 100) else DIAS_REFRESCO
+    def leer(f):
+        return [str(f[0]), str(f[1]), str(f[2]).lstrip("'"), int(num(f[3])), num(f[4])] + [int(num(f[k])) if len(f) > k else 0 for k in (5, 6, 7)]
+    actuales = {(str(f[0]), str(f[1]), str(f[2]).lstrip("'")): leer(f) for f in previas if len(f) >= 5}
+    # Un histórico con focos que ya no existen se reconstruye completo.
+    temas_previos = {k[2] for k in actuales if k[1] == "tema"}
+    viejo = bool(temas_previos - set(cat.CONSULTAS)) or not any(k[1] == "grupo" for k in actuales)
+    if viejo:
+        actuales = {}
+    dias = DIAS_HISTORICO if (modo == "historico" or viejo or len(actuales) < 100) else DIAS_REFRESCO
     print(f"Modo {modo}: se reconstruyen {dias} días desde Google Noticias", flush=True)
     nuevas = recolectar(dias)
     vacios = sum(1 for k, v in nuevas.items() if k[1] == "tema" and v[3] == 0)
@@ -310,16 +367,26 @@ def main():
     actuales.update(nuevas)
     limite = (datetime.now(timezone.utc).date() - timedelta(days=400)).isoformat()
     filas = sorted((v for k, v in actuales.items() if k[0] >= limite), key=lambda f: (f[0], f[1], f[2]))
-    escribir(h_hist, COL_HIST, [[f[0], f[1], texto(f[2]), f[3], f[4], f[5]] for f in filas])
+    escribir(h_hist, COL_HIST, [[f[0], f[1], texto(f[2])] + list(f[3:8]) for f in filas])
     print(f"HISTORICO: {len(filas)} filas")
+
+    # Titulares del día por foco: se reemplazan los días recién reconstruidos.
+    h_tit = hoja(libro, HOJA_TIT, COL_TIT)
+    dias_nuevos = {t[0] for t in TITULARES}
+    previos_t = [] if viejo else [f for f in h_tit.get_all_values()[1:] if len(f) >= 10 and f[0] not in dias_nuevos and f[0] >= limite]
+    tit = sorted(previos_t + [[t[0], t[1], t[2], texto(t[3]), texto(t[4]), t[5], t[6], t[7], t[8], texto(t[9])] for t in TITULARES], key=lambda t: (t[0], t[1], t[2]))
+    escribir(h_tit, COL_TIT, tit)
+    print(f"TITULARES: {len(tit)} filas")
 
     # Series ordenadas por fecha, rellenando días faltantes con 0.
     fechas_todas = sorted({f[0] for f in filas})
     ini, fin = date.fromisoformat(fechas_todas[0]), date.fromisoformat(fechas_todas[-1])
     fechas = [(ini + timedelta(days=i)).isoformat() for i in range((fin - ini).days + 1)]
     idx = {(f[0], f[1], f[2]): (f[3], f[4], f[5]) for f in filas}
-    claves = sorted({(f[1], f[2]) for f in filas})
+    claves = sorted({(f[1], f[2]) for f in filas if f[1] != "muni"})
     series = {c: [idx.get((d, c[0], c[1]), (0, 0.0, 0)) for d in fechas] for c in claves}
+    global SEGURIDAD
+    SEGURIDAD = series.get(("grupo", "Seguridad y paz"))
 
     ahora = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
     pron, picos = [], {}
@@ -352,7 +419,12 @@ def main():
     escribir(hoja(libro, HOJA_PRON, COL_PRON), COL_PRON, pron)
     print(f"PRONOSTICO: {len(pron)} filas")
 
-    detalle = "; ".join(f"{c[1]} {'+' if v >= 0 else ''}{round(v)}%" for c, v in sorted(picos.items(), key=lambda kv: -abs(kv[1]))[:6])
+    vistos, partes = set(), []
+    for c, v in sorted(picos.items(), key=lambda kv: -abs(kv[1])):
+        if c[1] not in vistos:
+            vistos.add(c[1])
+            partes.append(f"{c[1]} {'+' if v >= 0 else ''}{round(v)}%")
+    detalle = "; ".join(partes[:6])
     filas_ind = [[f, t, zs, zt, zv, estado(t), "", ""] for f, t, zs, zt, zv in ind]
     if filas_ind:
         filas_ind[-1][6] = "si" if picos else "no"
