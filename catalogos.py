@@ -478,6 +478,10 @@ CIUDADES = {
     "Santa Marta": ("CO-MAG", 11.2408, -74.1990, ["santa marta"]),
     "Ibagué": ("CO-TOL", 4.4389, -75.2322, ["ibague"]),
     "Manizales": ("CO-CAL", 5.0703, -75.5138, ["manizales"]),
+    "Mitú": ("CO-VAU", 1.2536, -70.2342, ["mitu\\b"]),
+    "Puerto Carreño": ("CO-VID", 6.1890, -67.4859, ["puerto carreno"]),
+    "Inírida": ("CO-GUA", 3.8653, -67.9239, ["inirida"]),
+    "San José del Guaviare": ("CO-GUV", 2.5729, -72.6459, ["san jose del guaviare"]),
     "Villavicencio": ("CO-MET", 4.1420, -73.6266, ["villavicencio"]),
     "Pasto": ("CO-NAR", 1.2136, -77.2811, ["pasto\\b"]),
     "Montería": ("CO-COR", 8.7500, -75.8814, ["monteria"]),
@@ -597,3 +601,91 @@ def detectar_ubicacion(titulo):
             return _geo("Internacional", pais, iso2, "", "", "", pais, lat, lon, "País")
     return ubicacion_nacional()
 
+# ------------------------------------------------- COBERTURA DE LOS 32 DEPARTAMENTOS
+# Una búsqueda por departamento, sin tema, para que ninguno quede por fuera.
+# El tema se deduce del titular. Bogotá ya tiene cobertura de sobra en las búsquedas por tema.
+CONSULTAS_DEPTO = {
+    "CO-AMA": '(Leticia OR "Amazonas Colombia")', "CO-ANT": "(Antioquia OR Medellín)",
+    "CO-ARA": "(Arauca OR Saravena OR Tame)", "CO-ATL": "(Atlántico OR Barranquilla OR Soledad)",
+    "CO-BOL": '("departamento de Bolívar" OR Cartagena OR Magangué)', "CO-BOY": "(Boyacá OR Tunja OR Sogamoso OR Duitama)",
+    "CO-CAL": "(Caldas OR Manizales)", "CO-CAQ": "(Caquetá OR Florencia OR \"San Vicente del Caguán\")",
+    "CO-CAS": "(Casanare OR Yopal)", "CO-CAU": "(Cauca OR Popayán OR \"Santander de Quilichao\")",
+    "CO-CES": '(Valledupar OR "departamento del Cesar" OR Aguachica)', "CO-CHO": "(Chocó OR Quibdó)",
+    "CO-COR": '(Montería OR "Córdoba Colombia" OR Lorica)', "CO-CUN": "(Cundinamarca OR Soacha OR Zipaquirá OR Girardot)",
+    "CO-GUA": "(Guainía OR Inírida)", "CO-GUV": "(Guaviare OR \"San José del Guaviare\")",
+    "CO-HUI": "(Huila OR Neiva OR Pitalito)", "CO-LAG": '("La Guajira" OR Riohacha OR Maicao)',
+    "CO-MAG": '(Magdalena OR "Santa Marta" OR Ciénaga)', "CO-MET": '(Villavicencio OR "departamento del Meta" OR Granada Meta)',
+    "CO-NAR": "(Nariño OR Pasto OR Tumaco OR Ipiales)", "CO-NSA": '("Norte de Santander" OR Cúcuta OR Catatumbo OR Ocaña)',
+    "CO-PUT": "(Putumayo OR Mocoa OR \"Puerto Asís\")", "CO-QUI": "(Quindío OR Armenia)",
+    "CO-RIS": "(Risaralda OR Pereira OR Dosquebradas)", "CO-SAP": '("San Andrés" OR Providencia)',
+    "CO-SAN": "(Santander OR Bucaramanga OR Barrancabermeja OR Floridablanca)", "CO-SUC": '(Sincelejo OR "departamento de Sucre")',
+    "CO-TOL": "(Tolima OR Ibagué OR Espinal)", "CO-VAC": '("Valle del Cauca" OR Cali OR Buenaventura OR Palmira OR Tuluá)',
+    "CO-VAU": "(Vaupés OR Mitú)", "CO-VID": '(Vichada OR "Puerto Carreño")',
+}
+
+_CAT_DE_SUB = {sub: c for c, subs in CONSULTAS.items() for sub in subs}
+
+
+def clasificar_categoria(titulo):
+    """Tema de un titular que llegó por la búsqueda del departamento. None si no encaja en ninguno."""
+    texto = norm(titulo)
+    puntos = {}
+    for sub, rx in _RX_SUBCAT.items():
+        n = len(rx.findall(texto))
+        if n:
+            c = _CAT_DE_SUB[sub]
+            puntos[c] = puntos.get(c, 0) + n
+    return max(puntos, key=puntos.get) if puntos else None
+
+
+# ---------------------------------------------------------------- FUENTES
+# Solo entran noticias de medios reconocidos y de entidades oficiales.
+# Redes sociales, agregadores, páginas sin redacción conocida y medios de
+# propaganda estatal quedan fuera. Para sumar un medio, agrégalo aquí en minúscula y sin tildes.
+FUENTES_VERIFICADAS = {
+    # Nacionales
+    "el tiempo", "el espectador", "revista semana", "semana", "caracol radio", "noticias caracol",
+    "caracol tv", "caracol television", "blu radio", "la fm", "w radio", "rcn radio", "newsroom rcn radio",
+    "noticias rcn", "canal rcn", "canal 1", "canal 1 en vivo", "cm&", "noticias uno", "city tv", "citytv",
+    "rtvc noticias", "rtvc", "radio nacional de colombia", "senal colombia", "el nuevo siglo",
+    "portafolio", "portafolio.co", "la republica", "larepublica.co", "valora analitik", "bloomberg linea",
+    "forbes colombia", "dinero", "cambio colombia", "cambio", "la silla vacia", "las2orillas",
+    "publimetro colombia", "colombia.com", "enter.co", "as colombia", "diario as", "consultorsalud",
+    "contexto ganadero", "el ecosistema startup", "dpl news", "agronegocios", "radio santa fe",
+    "todelar", "colombiacheck",
+    # Regionales
+    "el colombiano", "teleantioquia", "telemedellin", "minuto30", "el heraldo", "elheraldo.co",
+    "zona cero", "seguimiento.co", "emisora atlantico 1070 am", "el universal", "eluniversal.com.co",
+    "vanguardia", "la opinion", "la opinion cucuta", "el pais", "el pais cali", "diario occidente",
+    "telepacifico", "90 minutos", "noticiero 90 minutos", "la patria", "bc noticias manizales",
+    "el nuevo dia", "el nuevo dia (colombia)", "ecos del combeima", "la nacion", "diario del huila",
+    "diario del sur", "diariodelsur.com.co", "diario del cauca", "proclama del cauca", "hoy diario del magdalena",
+    "el informador", "el informador - santa marta, colombia", "seguimiento", "el pilon", "el meridiano",
+    "la libertad", "diario la libertad", "el quindiano", "cronica del quindio", "el diario",
+    "el diario - noticias pereira, colombia y el mundo", "risaraldahoy.com", "el frente", "boyaca 7 dias",
+    "llano 7 dias", "periodico del meta", "choco 7 dias", "diario del norte", "la guajira hoy",
+    "telecaribe", "telecafe", "canal tro", "teleislas", "el isleno", "hsb noticias", "cartagena actualidad",
+    "extra", "q'hubo", "la cronica del quindio", "tolima online", "el olfato", "diario del magdalena",
+    "mioriente", "el oriente", "eloriente.com", "proclama del pacifico", "caracol radio cali",
+    # Internacionales y agencias
+    "infobae", "efe", "agencia efe", "afp", "reuters", "ap", "associated press", "europa press",
+    "bbc", "bbc news mundo", "bbc mundo", "dw", "dw espanol", "cnn", "cnn en espanol", "france 24",
+    "rfi", "voz de america", "voa", "euronews", "bloomberg", "ntn24", "el pais (espana)", "el mundo",
+    "abc", "abc economia", "el nuevo herald", "el comercio peru", "el universo", "notimerica",
+    "cadena ser", "la nacion (argentina)", "clarin", "the new york times", "the washington post",
+    "financial times", "the economist", "el economista", "expansion", "forbes", "yahoo noticias",
+    "el cronista", "tn", "america economia", "radio mitre", "el observador", "kienyke",
+    "hora 13 noticias", "la razon.co", "360 radio",
+}
+# Entidades oficiales: se reconocen por estas palabras en el nombre de la fuente.
+_FUENTE_OFICIAL = re.compile(r"\b(?:alcaldia|gobernacion|gov\.co|ministerio|minsalud|mineducacion|policia nacional|"
+    r"ejercito|armada de colombia|fuerza aerea|fiscalia|procuraduria|contraloria|defensoria|registraduria|"
+    r"presidencia|banco de la republica|dane\b|ideam|ungrd|invima|icbf|sena\b|senado|camara de representantes|"
+    r"corte constitucional|corte suprema|consejo de estado|superintendencia|centro de informacion)")
+
+
+def fuente_confiable(fuente):
+    f = norm(fuente).strip()
+    if not f:
+        return False
+    return f in FUENTES_VERIFICADAS or bool(_FUENTE_OFICIAL.search(f))

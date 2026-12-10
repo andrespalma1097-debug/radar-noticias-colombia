@@ -159,7 +159,38 @@ def consultas_del_dia():
         tema = cat.TEMAS_REGIONALES[categoria]
         for ciudades in cat.GRUPOS_CIUDADES:
             lista.append((categoria, None, f"{tema} {ciudades}"))
+    # Una búsqueda por departamento: la categoría lleva "@" y el código del departamento.
+    for iso, q in cat.CONSULTAS_DEPTO.items():
+        lista.append(("@" + iso, None, q))
     return lista
+
+
+def armar(entrada, categoria, subcat, publicado=None):
+    """Convierte una entrada del RSS en fila. Devuelve None si la fuente no es confiable
+    o si la noticia de un departamento no encaja en ningún tema."""
+    enlace = entrada.get("link", "")
+    titulo, fuente = separar_fuente(entrada)
+    if not enlace or not titulo:
+        return None
+    if not cat.fuente_confiable(fuente):
+        DESCARTES[fuente or "Sin fuente"] += 1
+        return None
+    iso = None
+    if categoria.startswith("@"):
+        iso = categoria[1:]
+        categoria = cat.clasificar_categoria(titulo)
+        if not categoria:
+            return None
+    fila = enriquecer(hashlib.sha1(enlace.encode()).hexdigest()[:16], publicado or fecha_publicacion(entrada),
+                      categoria, subcat, titulo, fuente, enlace)
+    # Si el titular no nombra un lugar de Colombia, se usa el departamento que se buscó.
+    if iso and fila["ambito"] != "Regional":
+        nombre, capital, lat, lon = cat.DEPARTAMENTOS[iso]
+        fila.update(cat._geo("Regional", "Colombia", "CO", nombre, iso, "", nombre, lat, lon, "Departamento"))
+    return fila
+
+
+DESCARTES = Counter()
 
 
 def descargar(consulta):
@@ -182,16 +213,9 @@ def leer_consulta(categoria, subcat, consulta):
     tope = cat.TOPE_REGIONAL if subcat is None else cat.TOPE_CONSULTA
     noticias = []
     for entrada in feed.entries[:tope]:
-        enlace = entrada.get("link", "")
-        if not enlace:
-            continue
-        titulo, fuente = separar_fuente(entrada)
-        if not titulo:
-            continue
-        noticias.append(enriquecer(
-            hashlib.sha1(enlace.encode()).hexdigest()[:16],
-            fecha_publicacion(entrada), categoria, subcat, titulo, fuente, enlace,
-        ))
+        fila = armar(entrada, categoria, subcat)
+        if fila:
+            noticias.append(fila)
     return noticias
 
 
@@ -211,10 +235,14 @@ def recolectar():
                 continue
             vistos.add(noticia["id"])
             todas.append(noticia)
-            por_categoria[categoria] += 1
+            por_categoria[noticia["categoria"]] += 1
     for categoria in cat.CONSULTAS:
         print(f"{categoria}: {por_categoria[categoria]} noticias únicas")
     print(f"Consultas con respuesta: {respondieron} de {len(lista)}")
+    deptos = Counter(n["depto_iso"] for n in todas if n.get("ambito") == "Regional")
+    faltan = [cat.DEPARTAMENTOS[i][0] for i in cat.DEPARTAMENTOS if not deptos.get(i)]
+    print(f"Departamentos con noticias: {len(cat.DEPARTAMENTOS) - len(faltan)} de {len(cat.DEPARTAMENTOS)}" + (f" · sin noticias: {', '.join(faltan)}" if faltan else ""))
+    print(f"Descartadas por fuente no verificada: {sum(DESCARTES.values())} · más frecuentes: " + ", ".join(f"{f} ({n})" for f, n in DESCARTES.most_common(15)))
     if respondieron < MIN_CONSULTAS_OK * len(lista):
         # Una carga incompleta sesga los totales. Se prefiere fallar y reintentar en la próxima ejecución.
         print("Muy pocas consultas respondieron. No se escribe nada para no dejar datos incompletos.")
@@ -271,12 +299,18 @@ def reescribir(hoja, filas, etiqueta):
         categoria = str(valor(fila, "categoria"))
         if not id_ or not titulo or categoria not in cat.CONSULTAS:
             continue
+        if not cat.fuente_confiable(str(valor(fila, "fuente"))):
+            continue
         previa = str(valor(fila, "subcategoria"))
         pista = previa if previa in cat.CONSULTAS[categoria] else None
         reg = enriquecer(
             id_, a_datetime(valor(fila, "publicado")), categoria, pista, titulo,
             str(valor(fila, "fuente")), str(valor(fila, "enlace")),
         )
+        # Conserva el departamento que vino de la búsqueda regional si el titular no nombra lugar.
+        if reg["ambito"] != "Regional" and str(valor(fila, "ambito")) == "Regional":
+            for c in ("ambito", "pais", "pais_iso", "departamento", "depto_iso", "ciudad", "lugar", "precision_geo", "lat", "lon", "geo"):
+                reg[c] = valor(fila, c)
         nuevas.append([reg[c] for c in COL_NOTICIAS])
     hoja.clear()
     hoja.resize(rows=max(1000, len(nuevas) + 500), cols=len(COL_NOTICIAS))

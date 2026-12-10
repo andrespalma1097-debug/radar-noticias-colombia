@@ -68,14 +68,12 @@ def leer_dia(dia, categoria, subcat, consulta):
         time.sleep(2 * intento)
     filas = []
     for e in feed.entries[:100]:
-        enlace = e.get("link", "")
-        titulo, fuente = etl.separar_fuente(e)
-        if not enlace or not titulo:
-            continue
         pub = etl.fecha_publicacion(e)
         if pub.date() != dia:
             continue
-        filas.append(etl.enriquecer(hashlib.sha1(enlace.encode()).hexdigest()[:16], pub, categoria, subcat, titulo, fuente, enlace))
+        fila = etl.armar(e, categoria, subcat, pub)
+        if fila:
+            filas.append(fila)
     return filas
 
 
