@@ -554,7 +554,7 @@ PAISES = {
 }
 
 # Frases que se retiran antes de buscar ubicación para no confundir.
-_RUIDO_GEO = re.compile(r"simon bolivar|ciudad bolivar|de sucre\b|meta platforms|\bmeta ai\b|\bmeta y\b")
+_RUIDO_GEO = re.compile(r"simon bolivar|ciudad bolivar|de sucre\b|meta platforms|\bmeta ai\b|\bmeta y\b|rio cauca|rio magdalena|banco santander|once caldas|oceano atlantico|atletico nacional|real cartagena|real madrid|real santander")
 
 _RX_CIUDADES = [(c, _rx(d[3])) for c, d in CIUDADES.items()]
 _RX_DEPTOS = [(iso, _rx(p)) for iso, p in _ALIAS_DEPTO.items()]
@@ -584,15 +584,77 @@ def ubicacion_nacional():
     return _geo("Nacional", "Colombia", "CO", "", "", "", "Nacional", lat, lon, "Nacional")
 
 
-def detectar_ubicacion(titulo):
-    """Busca ciudad, luego departamento y por último país en el titular."""
+# ---------------------------------------------------------------- MUNICIPIOS
+# Se buscan con mayúscula inicial, como se escriben en un titular, para no
+# confundirlos con palabras comunes. Los marcados como ambiguos solo cuentan si
+# el titular nombra su departamento o si la noticia vino de la búsqueda de ese departamento.
+from municipios import MUNICIPIOS
+
+
+def _sin_tildes(texto):
+    t = unicodedata.normalize("NFKD", texto or "")
+    return "".join(ch for ch in t if not unicodedata.combining(ch))
+
+
+_MUN = {}
+for _m, _iso, _amb in MUNICIPIOS:
+    if norm(_m) in {norm(c) for c in CIUDADES}:
+        continue
+    _MUN.setdefault(_sin_tildes(_m), []).append((_m, _iso, _amb))
+# Los nombres largos primero: "San José del Guaviare" antes que "Guaviare".
+_RX_MUN = re.compile(r"(?<![\w])(" + "|".join(re.escape(k) for k in sorted(_MUN, key=len, reverse=True)) + r")(?![\w])")
+
+
+def detectar_municipio(titulo, contexto=None):
+    """Municipio nombrado en el titular, o None. contexto: códigos de departamento ya conocidos."""
+    contexto = set(contexto or ())
+    t = _sin_tildes(_RUIDO_GEO.sub(" ", titulo or ""))
+    tn = norm(titulo)
+    for iso, rx in _RX_DEPTOS:
+        if rx.search(tn):
+            contexto.add(iso)
+    for m in _RX_MUN.finditer(t):
+        opciones = _MUN[m.group(1)]
+        # Mayúscula inicial obligatoria y que no sea la primera palabra de una cita en minúscula.
+        if not m.group(1)[:1].isupper():
+            continue
+        # "Granada, Meta" o "Granada (Meta)": el departamento escrito justo después decide.
+        cola = norm(t[m.end():m.end() + 40])
+        for o in opciones:
+            dn = norm(DEPARTAMENTOS[o[1]][0])
+            if re.match(r"\s*[,(]\s*" + re.escape(dn) + r"\b", cola):
+                return o
+        claras = [o for o in opciones if not o[2]]
+        if len(opciones) == 1 and claras:
+            return claras[0]
+        con_contexto = [o for o in opciones if o[1] in contexto]
+        if len(con_contexto) == 1:
+            return con_contexto[0]
+    return None
+
+
+_DEPTO_AMBIGUO = {"CO-COR", "CO-BOL", "CO-SUC", "CO-MAG", "CO-AMA", "CO-CES"}
+_PISTA_CO = re.compile(r"\b(?:gobernacion|gobernador|gobernadora|departamento|colombia|colombian|municipio|alcald)")
+
+
+def detectar_ubicacion(titulo, contexto=None):
+    """Busca ciudad principal, luego municipio, luego departamento y por último país en el titular."""
     t = _RUIDO_GEO.sub(" ", norm(titulo))
     for ciudad, rx in _RX_CIUDADES:
         if rx.search(t):
             iso, lat, lon, _ = CIUDADES[ciudad]
             return _geo("Regional", "Colombia", "CO", DEPARTAMENTOS[iso][0], iso, ciudad, ciudad, lat, lon, "Ciudad")
+    mun = detectar_municipio(titulo, contexto)
+    if mun:
+        nombre_m, iso, _ = mun
+        nombre, _, lat, lon = DEPARTAMENTOS[iso]
+        return _geo("Regional", "Colombia", "CO", nombre, iso, nombre_m, nombre_m, lat, lon, "Municipio")
+    extranjero = any(rx.search(t) for _, rx in _RX_PAISES)
     for iso, rx in _RX_DEPTOS:
         if rx.search(t):
+            # Nombres que también son personas, ríos, océanos o lugares de otros países.
+            if iso in _DEPTO_AMBIGUO and (extranjero or not (iso in (contexto or ()) or _PISTA_CO.search(t))):
+                continue
             nombre, _, lat, lon = DEPARTAMENTOS[iso]
             return _geo("Regional", "Colombia", "CO", nombre, iso, "", nombre, lat, lon, "Departamento")
     for pais, rx in _RX_PAISES:
@@ -635,7 +697,19 @@ def clasificar_categoria(titulo):
         if n:
             c = _CAT_DE_SUB[sub]
             puntos[c] = puntos.get(c, 0) + n
-    return max(puntos, key=puntos.get) if puntos else None
+    if puntos:
+        return max(puntos, key=puntos.get)
+    # Sin palabras de un tema: los hechos violentos o de emergencia van a Seguridad o a Energía y ambiente.
+    if _RX_SEGURIDAD_EXTRA.search(texto):
+        return "Seguridad"
+    if _RX_DESASTRE.search(texto):
+        return "Energía y ambiente"
+    return None
+
+
+_RX_SEGURIDAD_EXTRA = _rx(["asesin", "homicid", "cuerpo", "cadaver", "muert", "ataque", "captur", "disidencia", "eln\\b",
+    "clan del golfo", "explosiv", "dron", "sicari", "secuestr", "extorsi", "hostigamiento", "combate", "masacre", "policia", "ejercito"])
+_RX_DESASTRE = _rx(["inundaci", "lluvia", "deslizamiento", "derrumbe", "incendio forestal", "sismo", "temblor", "creciente", "desbordamiento", "sequia"])
 
 
 # ---------------------------------------------------------------- FUENTES

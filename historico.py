@@ -333,8 +333,9 @@ def main():
         f, real, p, lo, hi = r["ayer"]
         pron.append([tipo, texto(clave), f, real, round(p, 1), round(lo, 1), round(hi, 1), r["modelo"], err, dentro, ahora])
         cambio = (real - p) / p * 100 if p else 0
-        # Pico inusual: fuera del rango esperado y al menos 25 % lejos de lo pronosticado.
-        if (real > hi or real < lo) and abs(cambio) >= 25:
+        # Pico inusual: fuera del rango esperado, al menos 25 % lejos de lo pronosticado y con volumen suficiente
+        # para que no salten departamentos con dos o tres noticias al día.
+        if (real > hi or real < lo) and abs(cambio) >= 25 and max(p, real) >= 8:
             picos[(tipo, clave)] = cambio
         for f, p, lo, hi in r["futuro"]:
             pron.append([tipo, texto(clave), f, "", round(p, 1), round(lo, 1), round(hi, 1), r["modelo"], err, dentro, ahora])

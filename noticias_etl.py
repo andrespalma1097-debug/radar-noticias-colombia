@@ -109,11 +109,11 @@ def franja(hora):
     return "Noche"
 
 
-def enriquecer(id_, publicado, categoria, subcat_consulta, titulo, fuente, enlace):
+def enriquecer(id_, publicado, categoria, subcat_consulta, titulo, fuente, enlace, contexto=None):
     """Arma la fila completa. Todo lo derivado sale del titular y la fecha."""
     sentimiento, puntaje = cat.calcular_sentimiento(titulo)
     criticidad = cat.calcular_criticidad(titulo, categoria)
-    geo = cat.detectar_ubicacion(titulo)
+    geo = cat.detectar_ubicacion(titulo, contexto)
     fila = {
         "id": id_,
         "publicado": publicado.strftime("%Y-%m-%d %H:%M:%S"),
@@ -182,7 +182,7 @@ def armar(entrada, categoria, subcat, publicado=None):
         if not categoria:
             return None
     fila = enriquecer(hashlib.sha1(enlace.encode()).hexdigest()[:16], publicado or fecha_publicacion(entrada),
-                      categoria, subcat, titulo, fuente, enlace)
+                      categoria, subcat, titulo, fuente, enlace, [iso] if iso else None)
     # Si el titular no nombra un lugar de Colombia, se usa el departamento que se buscó.
     if iso and fila["ambito"] != "Regional":
         nombre, capital, lat, lon = cat.DEPARTAMENTOS[iso]
@@ -242,6 +242,8 @@ def recolectar():
     deptos = Counter(n["depto_iso"] for n in todas if n.get("ambito") == "Regional")
     faltan = [cat.DEPARTAMENTOS[i][0] for i in cat.DEPARTAMENTOS if not deptos.get(i)]
     print(f"Departamentos con noticias: {len(cat.DEPARTAMENTOS) - len(faltan)} de {len(cat.DEPARTAMENTOS)}" + (f" · sin noticias: {', '.join(faltan)}" if faltan else ""))
+    muni = Counter(f'{n["ciudad"]} ({n["departamento"]})' for n in todas if n.get("precision_geo") == "Municipio")
+    print(f"Municipios detectados: {len(muni)} · más nombrados: " + ", ".join(f"{m} {k}" for m, k in muni.most_common(15)))
     print(f"Descartadas por fuente no verificada: {sum(DESCARTES.values())} · más frecuentes: " + ", ".join(f"{f} ({n})" for f, n in DESCARTES.most_common(15)))
     if respondieron < MIN_CONSULTAS_OK * len(lista):
         # Una carga incompleta sesga los totales. Se prefiere fallar y reintentar en la próxima ejecución.
