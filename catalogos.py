@@ -627,7 +627,8 @@ def detectar_municipio(titulo, contexto=None):
         claras = [o for o in opciones if not o[2]]
         if len(opciones) == 1 and claras:
             return claras[0]
-        con_contexto = [o for o in opciones if o[1] in contexto]
+        # Nivel 2: palabras muy comunes. Solo valen con el departamento escrito al lado, ya revisado arriba.
+        con_contexto = [o for o in opciones if o[1] in contexto and o[2] < 2]
         if len(con_contexto) == 1:
             return con_contexto[0]
     return None
