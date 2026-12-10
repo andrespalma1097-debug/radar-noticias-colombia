@@ -837,3 +837,17 @@ def fuente_confiable(fuente):
     if not f:
         return False
     return f in FUENTES_VERIFICADAS or bool(_FUENTE_OFICIAL.search(f))
+
+
+# Canales de YouTube de medios verificados. Su RSS público trae los últimos 15 videos.
+# Cada video pasa por las mismas reglas que un titular: tema, gravedad, lugar y fuente.
+CANALES_VIDEO = {
+    "UC2Xq2PK-got3Rtz9ZJ32hLQ": "Noticias Caracol",
+    "UCnr6pbeXJmkNQJ9PSYle7QQ": "Noticias RCN",
+    "UCe5-b0fCK3eQCpwS6MT0aNw": "EL TIEMPO",
+    "UCFYdMS-M4mRdbxPuErz1CVw": "El Espectador",
+    "UCykAfJIwT4VSQDFdRrZ1DXA": "RTVC Noticias",
+    "UCUYokk2dJxFZf7NgxTL-ROg": "Blu Radio",
+    "UCNAJlRrXYFi8jo889TbxPiw": "Caracol Radio",
+    "UCFL53cSDsmpEinezLSleHBA": "Canal 1",
+}

@@ -233,6 +233,34 @@ def leer_consulta(categoria, subcat, consulta):
     return noticias
 
 
+URL_VIDEO = "https://www.youtube.com/feeds/videos.xml?channel_id={}"
+_RX_COLA_VIDEO = re.compile(r"\s*(?:\||#|-\s*(?:noticias|canal|el tiempo|el espectador|blu|caracol|rtvc)).*$", re.I)
+
+
+def leer_videos():
+    """Videos recientes de canales de YouTube de medios verificados."""
+    filas, limite = [], datetime.now(ZONA) - timedelta(hours=36)
+    for canal, medio in cat.CANALES_VIDEO.items():
+        try:
+            feed = feedparser.parse(URL_VIDEO.format(canal))
+        except Exception:
+            continue
+        for e in feed.entries[:15]:
+            titulo = _RX_COLA_VIDEO.sub("", e.get("title", "")).strip()
+            if len(titulo) < 25:
+                continue
+            entrada = {"title": titulo, "link": e.get("link", ""), "source": {"title": medio},
+                       "published_parsed": e.get("published_parsed")}
+            if fecha_publicacion(entrada) < limite:
+                continue
+            fila = armar(entrada, "#video", None)
+            if fila:
+                filas.append(fila)
+        time.sleep(0.3)
+    print(f"Videos de medios verificados: {len(filas)} de {len(cat.CANALES_VIDEO)} canales")
+    return filas
+
+
 def recolectar():
     vistos, todas = set(), []
     por_categoria = Counter()
@@ -250,6 +278,14 @@ def recolectar():
             vistos.add(noticia["id"])
             todas.append(noticia)
             por_categoria[noticia["categoria"]] += 1
+    try:
+        for noticia in leer_videos():
+            if noticia["id"] not in vistos:
+                vistos.add(noticia["id"])
+                todas.append(noticia)
+                por_categoria[noticia["categoria"]] += 1
+    except Exception as e:  # los videos nunca deben tumbar la carga de noticias
+        print(f"Videos no disponibles: {e}")
     for categoria in cat.CONSULTAS:
         print(f"{categoria}: {por_categoria[categoria]} noticias únicas")
     print(f"Consultas con respuesta: {respondieron} de {len(lista)}")
