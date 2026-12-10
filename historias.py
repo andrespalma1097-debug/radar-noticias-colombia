@@ -28,28 +28,26 @@ def palabras(titulo):
 
 
 def agrupar(items, clave_titulo="titulo"):
-    """items: lista de dicts. Devuelve lista de grupos (listas de índices), del más grande al más chico."""
+    """items: lista de dicts. Devuelve grupos (listas de índices), del más grande al más chico.
+    Cada titular se compara con el que abrió la historia, no con cualquiera del grupo, para que
+    historias vecinas (el ataque, la reacción, la visita) no se encadenen en una sola."""
     toks = [palabras(x[clave_titulo]) for x in items]
-    indice, padre = {}, list(range(len(items)))
-
-    def raiz(i):
-        while padre[i] != i:
-            padre[i] = padre[padre[i]]
-            i = padre[i]
-        return i
-
+    indice, grupos, reps = {}, [], []
     for i, ts in enumerate(toks):
-        candidatos = {}
+        cand = {}
         for w in ts:
-            for j in indice.get(w, ()):
-                candidatos[j] = candidatos.get(j, 0) + 1
-        for j, comunes in candidatos.items():
-            union = len(ts | toks[j]) or 1
-            if comunes >= 4 or comunes / union >= 0.4:
-                padre[raiz(i)] = raiz(j)
-        for w in ts:
-            indice.setdefault(w, []).append(i)
-    grupos = {}
-    for i in range(len(items)):
-        grupos.setdefault(raiz(i), []).append(i)
-    return sorted(grupos.values(), key=len, reverse=True)
+            for g in indice.get(w, ()):
+                cand[g] = cand.get(g, 0) + 1
+        mejor, pm = -1, 0.0
+        for g, c in cand.items():
+            p = c / (len(ts | reps[g]) or 1)
+            if (c >= 5 or (c >= 3 and p >= 0.35)) and p > pm:
+                mejor, pm = g, p
+        if mejor < 0:
+            mejor = len(grupos)
+            grupos.append([])
+            reps.append(ts)
+            for w in ts:
+                indice.setdefault(w, []).append(mejor)
+        grupos[mejor].append(i)
+    return sorted(grupos, key=len, reverse=True)
