@@ -38,7 +38,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Histórico, índice de tensión y pronóstico
-        run: python historico.py
+        run: python -u historico.py
         env:
           GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
           SHEET_ID: ${{ secrets.SHEET_ID }}
