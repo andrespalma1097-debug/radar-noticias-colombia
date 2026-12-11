@@ -754,7 +754,7 @@ def og_image(url):
     return img[:900]
 
 
-def fotos_por_sitemap(cols, max_por_medio=40):
+def fotos_por_sitemap(cols, max_por_medio=60):
     """Notas de medios sin RSS (llegan por Google Noticias, sin foto): se busca su dirección en el mapa del
     sitio del medio por el titular y se lee la foto de la nota. Se guarda también el enlace directo."""
     hoy = datetime.now(ZONA).date()
@@ -766,10 +766,13 @@ def fotos_por_sitemap(cols, max_por_medio=40):
                 if "/noticias/" in loc:
                     mapa[loc.rstrip("/").rsplit("/", 1)[-1]] = loc
             canon, hechas = medio_canon(medio), 0
-            for i, (t, f) in enumerate(zip(cols["titulo"], cols["fuente"])):
+            dominio = re.sub(r"^https?://(www\.)?", "", sitemap).split("/")[0]
+            # Primero las más recientes. Una nota ya revisada tiene el enlace directo del medio y no se vuelve a pedir.
+            for i in range(len(cols["titulo"]) - 1, -1, -1):
+                t, f = cols["titulo"][i], cols["fuente"][i]
                 if hechas >= max_por_medio:
                     break
-                if medio_canon(f) != canon or str(cols["imagen"][i]).startswith("https://"):
+                if medio_canon(f) != canon or str(cols["imagen"][i]).startswith("https://") or dominio in str(cols["enlace"][i]):
                     continue
                 dia = a_fecha(cols["fecha"][i])
                 if dia is None or (hoy - dia).days > 2:
