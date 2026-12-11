@@ -2,16 +2,18 @@ name: Historico y pronostico
 
 on:
   schedule:
-    - cron: "17 11 * * *"   # 6:17 a. m. hora de Bogotá, cuando GDELT ya cerró el día anterior
+    - cron: "17 11 * * *"   # 6:17 a. m. hora de Bogotá: refresca los últimos 3 días
+    - cron: "47 12 1 * *"   # 7:47 a. m. del día 1 de cada mes: control del retraso de captura
   workflow_dispatch:
     inputs:
       modo:
-        description: "diario refresca 7 días. historico recarga 90 días."
+        description: "diario refresca 3 días. historico recarga 60 días. control vuelve a pedir 7 días viejos y publica la diferencia en CONTROL."
         type: choice
         default: diario
         options:
           - diario
           - historico
+          - control
 
 permissions:
   contents: read
@@ -42,4 +44,4 @@ jobs:
         env:
           GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
           SHEET_ID: ${{ secrets.SHEET_ID }}
-          MODO: ${{ inputs.modo == 'historico' && 'historico' || 'diario' }}
+          MODO: ${{ github.event.schedule == '47 12 1 * *' && 'control' || inputs.modo || 'diario' }}
