@@ -854,3 +854,21 @@ CANALES_VIDEO = {
     "UCNAJlRrXYFi8jo889TbxPiw": "Caracol Radio",
     "UCFL53cSDsmpEinezLSleHBA": "Canal 1",
 }
+
+
+# Canales RSS propios de medios verificados. Traen la nota directa y su foto de portada.
+# Solo secciones nacionales: lo internacional entra por las búsquedas con impacto en Colombia.
+MEDIOS_RSS = [
+    ("El Tiempo", "https://www.eltiempo.com/rss/colombia.xml"),
+    ("El Tiempo", "https://www.eltiempo.com/rss/justicia.xml"),
+    ("El Tiempo", "https://www.eltiempo.com/rss/politica.xml"),
+    ("El Tiempo", "https://www.eltiempo.com/rss/economia.xml"),
+    ("El Tiempo", "https://www.eltiempo.com/rss/deportes.xml"),
+    ("El Tiempo", "https://www.eltiempo.com/rss/cultura.xml"),
+    ("El Tiempo", "https://www.eltiempo.com/rss/salud.xml"),
+    ("Infobae", "https://www.infobae.com/arc/outboundfeeds/rss/category/colombia/?outputType=xml"),
+    ("Semana", "https://www.semana.com/arc/outboundfeeds/rss/category/nacion/?outputType=xml"),
+    ("Semana", "https://www.semana.com/arc/outboundfeeds/rss/?outputType=xml"),
+    ("Caracol Radio", "https://caracol.com.co/arc/outboundfeeds/rss/?outputType=xml"),
+    ("El Colombiano", "https://www.elcolombiano.com/rss/colombia.xml"),
+]

@@ -18,6 +18,7 @@ import os
 import re
 import sys
 import time
+import unicodedata
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from urllib.parse import quote_plus
@@ -40,8 +41,9 @@ COL_NOTICIAS = [
     "subcategoria", "titulo", "fuente", "actor", "criticidad", "nivel_criticidad",
     "sentimiento", "puntaje_sentimiento", "ambito", "pais", "pais_iso", "departamento",
     "depto_iso", "ciudad", "lugar", "precision_geo", "lat", "lon", "geo",
-    "palabras_clave", "enlace", "grupo", "tipo_contenido", "tambien",
+    "palabras_clave", "enlace", "grupo", "tipo_contenido", "tambien", "imagen",
 ]
+SIN_IMAGEN = "ninguna"
 # Catálogo de grupos, focos y subtemas: el tablero lo lee de esta hoja.
 HOJA_CATALOGO = "CATALOGO"
 COL_CATALOGO = ["grupo", "color", "foco", "subtema", "palabras"]
@@ -138,6 +140,7 @@ def enriquecer(id_, publicado, categoria, subcat_consulta, titulo, fuente, enlac
         "grupo": cat.GRUPO_DE.get(categoria, "Otros temas"),
         "tipo_contenido": cat.tipo_contenido(titulo),
         "tambien": cat.decidir_foco(titulo, categoria)[1] or "Ninguno",
+        "imagen": miniatura_youtube(enlace) or SIN_IMAGEN,
     }
     fila.update(geo)
     return completar(fila)
@@ -261,6 +264,82 @@ def leer_videos():
     return filas
 
 
+_RX_YT = re.compile(r"(?:youtube\.com/watch\?v=|youtu\.be/|youtube\.com/shorts/)([\w-]{11})")
+_RX_IMG = re.compile(r"<img[^>]+src=[\"']([^\"']+)", re.I)
+UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+
+
+def miniatura_youtube(enlace):
+    m = _RX_YT.search(enlace or "")
+    return f"https://i.ytimg.com/vi/{m.group(1)}/hqdefault.jpg" if m else ""
+
+
+def imagen_de_entrada(e):
+    """Foto de portada que el medio publica en su RSS."""
+    candidatos = []
+    for m in e.get("media_content", []) or []:
+        if m.get("url") and (m.get("medium") in (None, "image") or str(m.get("type", "")).startswith("image")):
+            candidatos.append(m["url"])
+    for m in e.get("media_thumbnail", []) or []:
+        if m.get("url"):
+            candidatos.append(m["url"])
+    for l in e.get("links", []) or []:
+        if l.get("rel") == "enclosure" and str(l.get("type", "")).startswith("image"):
+            candidatos.append(l.get("href"))
+    for campo in ("summary", "content"):
+        v = e.get(campo)
+        texto = v[0].get("value", "") if isinstance(v, list) and v else str(v or "")
+        m = _RX_IMG.search(texto)
+        if m:
+            candidatos.append(m.group(1))
+    for c in candidatos:
+        c = (c or "").replace("&amp;", "&").strip()
+        if c.startswith("http://"):
+            c = "https://" + c[7:]
+        if c.startswith("https://") and not re.search(r"logo|placeholder|default", c, re.I):
+            return c[:900]
+    return ""
+
+
+def norm_titulo(t):
+    t = unicodedata.normalize("NFKD", str(t).lower())
+    t = "".join(ch for ch in t if not unicodedata.combining(ch))
+    return re.sub(r"[^a-z0-9 ]", "", re.sub(r"\s+", " ", t)).strip()[:90]
+
+
+def leer_medios():
+    """Notas de los canales RSS de medios verificados, con enlace directo y foto."""
+    filas, limite, con_foto = [], datetime.now(ZONA) - timedelta(hours=36), 0
+    for medio, url in cat.MEDIOS_RSS:
+        try:
+            feed = feedparser.parse(url, agent=UA)
+        except Exception as ex:
+            print(f"RSS {medio}: {ex}")
+            continue
+        for e in feed.entries[:100]:
+            titulo = re.sub(r"\s+", " ", e.get("title", "")).strip()
+            if len(titulo) < 25 or not e.get("link"):
+                continue
+            entrada = {"title": titulo, "link": e.get("link"), "source": {"title": medio},
+                       "published_parsed": e.get("published_parsed") or e.get("updated_parsed")}
+            if fecha_publicacion(entrada) < limite:
+                continue
+            fila = armar(entrada, "#medio", None)
+            if fila:
+                fila["_directa"] = True
+                img = imagen_de_entrada(e)
+                if img:
+                    fila["imagen"] = img
+                    con_foto += 1
+                filas.append(fila)
+        time.sleep(0.3)
+    print(f"Notas de RSS de medios: {len(filas)} · con foto: {con_foto}")
+    return filas
+
+
+MEDIOS_DIRECTOS = {}
+
+
 def recolectar():
     vistos, todas = set(), []
     por_categoria = Counter()
@@ -278,6 +357,26 @@ def recolectar():
             vistos.add(noticia["id"])
             todas.append(noticia)
             por_categoria[noticia["categoria"]] += 1
+    # Notas directas de los medios: si el titular ya llegó por Google Noticias, se le pone la foto
+    # y el enlace directo a esa fila; si no, entra como nota nueva.
+    try:
+        por_titulo = {norm_titulo(n["titulo"]): n for n in todas}
+        for nota in leer_medios():
+            k = norm_titulo(nota["titulo"])
+            previa = por_titulo.get(k)
+            if previa:
+                if nota["imagen"] != SIN_IMAGEN:
+                    previa["imagen"] = nota["imagen"]
+                previa["enlace"] = nota["enlace"]
+                MEDIOS_DIRECTOS[k] = (nota["imagen"], nota["enlace"])
+            elif nota["id"] not in vistos:
+                vistos.add(nota["id"])
+                todas.append(nota)
+                por_titulo[k] = nota
+                por_categoria[nota["categoria"]] += 1
+                MEDIOS_DIRECTOS[k] = (nota["imagen"], nota["enlace"])
+    except Exception as e:  # los medios directos nunca deben tumbar la carga
+        print(f"RSS de medios no disponibles: {e}")
     try:
         for noticia in leer_videos():
             if noticia["id"] not in vistos:
@@ -369,6 +468,9 @@ def reescribir(hoja, filas, etiqueta):
         if reg["ambito"] != "Regional" and str(valor(fila, "ambito")) == "Regional":
             for c in ("ambito", "pais", "pais_iso", "departamento", "depto_iso", "ciudad", "lugar", "precision_geo", "lat", "lon", "geo"):
                 reg[c] = valor(fila, c)
+        previa_img = str(valor(fila, "imagen"))
+        if previa_img.startswith("https://"):
+            reg["imagen"] = previa_img
         nuevas.append([reg[c] for c in COL_NOTICIAS])
     hoja.clear()
     hoja.resize(rows=max(1000, len(nuevas) + 500), cols=len(COL_NOTICIAS))
@@ -431,12 +533,44 @@ def depurar(hoja, dias=DIAS_RETENCION):
 
 def guardar_noticias(hoja, noticias):
     existentes = set(hoja.col_values(1)[1:])
-    nuevas = [n for n in noticias if n["id"] not in existentes]
+    titulos = {norm_titulo(t) for t in hoja.col_values(COL_NOTICIAS.index("titulo") + 1)[1:]}
+    # Una nota directa del medio cuyo titular ya está en la hoja no se repite: solo aporta foto y enlace.
+    nuevas = [n for n in noticias if n["id"] not in existentes and not (n.get("_directa") and norm_titulo(n["titulo"]) in titulos)]
     if nuevas:
         filas = [[n[c] for c in COL_NOTICIAS] for n in nuevas]
         hoja.append_rows(filas, value_input_option=ValueInputOption.user_entered)
     print(f"Filas nuevas guardadas: {len(nuevas)}")
     return len(nuevas)
+
+
+def poner_fotos_existentes(hoja):
+    """Filas que ya estaban en la hoja: si su titular llegó hoy por el RSS del medio,
+    se les pone la foto y el enlace directo."""
+    if not MEDIOS_DIRECTOS:
+        return
+    filas = hoja.get_all_values(value_render_option=ValueRenderOption.unformatted)
+    if len(filas) < 2 or filas[0] != COL_NOTICIAS:
+        return
+    i_t, i_e, i_i = COL_NOTICIAS.index("titulo"), COL_NOTICIAS.index("enlace"), COL_NOTICIAS.index("imagen")
+    enl, img, cambios = [], [], 0
+    for f in filas[1:]:
+        f = f + [""] * (len(COL_NOTICIAS) - len(f))
+        e, i = f[i_e], f[i_i] or SIN_IMAGEN
+        d = MEDIOS_DIRECTOS.get(norm_titulo(f[i_t]))
+        if d and (not str(i).startswith("https://") and d[0] != SIN_IMAGEN or e != d[1]):
+            if d[0] != SIN_IMAGEN:
+                i = d[0]
+            e = d[1]
+            cambios += 1
+        enl.append([e])
+        img.append([i])
+    if cambios:
+        col = lambda n: gspread.utils.rowcol_to_a1(1, n + 1).rstrip("1")
+        hoja.batch_update([
+            {"range": f"{col(i_e)}2:{col(i_e)}{len(filas)}", "values": enl},
+            {"range": f"{col(i_i)}2:{col(i_i)}{len(filas)}", "values": img},
+        ], value_input_option=ValueInputOption.raw)
+    print(f"Fotos y enlaces directos en filas existentes: {cambios}")
 
 
 def actualizar_palabras(hoja_noticias, hoja_palabras):
@@ -500,6 +634,7 @@ def main():
     guardar_catalogo(libro)
     preparar_hoja(hoja_n, os.environ.get("MODO", "normal").strip() or "normal")
     guardar_noticias(hoja_n, noticias)
+    poner_fotos_existentes(hoja_n)
     ahora = datetime.now(ZONA)
     if ahora.hour == 3 and ahora.minute < 30:
         depurar(hoja_n)
