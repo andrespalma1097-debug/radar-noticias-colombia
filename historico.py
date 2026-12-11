@@ -330,9 +330,15 @@ def hoja(libro, nombre, cab):
 
 
 def escribir(h, cab, filas):
-    from gspread.utils import ValueInputOption
-    h.clear()
+    """Sobrescribe y después limpia lo que sobró: la hoja nunca queda vacía, ni siquiera si algo falla a mitad."""
+    from gspread.utils import ValueInputOption, rowcol_to_a1
+    total = len(filas) + 1
+    if h.row_count < total + 10:
+        h.add_rows(total + 500 - h.row_count)
     h.update(values=[cab] + filas, range_name="A1", value_input_option=ValueInputOption.raw)
+    if h.row_count > total:
+        ultima = rowcol_to_a1(1, max(len(cab), h.col_count))[:-1]
+        h.batch_clear([f"A{total + 1}:{ultima}{h.row_count}"])
 
 
 def texto(v):
@@ -431,6 +437,7 @@ def main():
         filas_ind[-1][7] = texto(detalle)
     escribir(hoja(libro, HOJA_IND, COL_IND), COL_IND, filas_ind)
     print(f"INDICADORES: {len(filas_ind)} días · picos: {detalle or 'ninguno'}")
+    etl.marcar_estado(libro, 3, "historico", f"{len(filas)} filas · {len(tit)} titulares · {len(pron)} pronósticos")
 
 
 if __name__ == "__main__":

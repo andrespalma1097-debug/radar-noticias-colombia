@@ -16,6 +16,7 @@ import hashlib
 import json
 import os
 import re
+import socket
 import sys
 import time
 import unicodedata
@@ -31,6 +32,8 @@ from gspread.utils import ValueInputOption, ValueRenderOption
 import catalogos as cat
 
 ZONA = ZoneInfo("America/Bogota")
+# feedparser usa urllib sin tiempo límite: una fuente colgada no debe frenar toda la corrida.
+socket.setdefaulttimeout(30)
 URL_RSS = "https://news.google.com/rss/search?q={q}+when:2d&hl=es-419&gl=CO&ceid=CO:es-419"
 DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
 
@@ -50,7 +53,11 @@ COL_CATALOGO = ["grupo", "color", "foco", "subtema", "palabras"]
 # Columnas numéricas. Todas las demás son texto y nunca pueden quedar vacías.
 COL_NUMERICAS = {"hora", "criticidad", "puntaje_sentimiento", "lat", "lon"}
 MIN_CONSULTAS_OK = 0.7
-DIAS_RETENCION = 60
+# El tablero pide hasta 14 días; 21 dejan margen sin que la hoja crezca hasta volverse lenta.
+DIAS_RETENCION = 21
+HOJA_ESTADO = "ESTADO"
+COL_ESTADO = ["proceso", "ultima_corrida", "detalle"]
+ID_OK = re.compile(r"^[0-9a-f]{16}$")
 REINTENTOS = 3
 COL_PALABRAS = ["categoria", "palabra", "conteo"]
 DIAS_PALABRAS = 7
@@ -81,8 +88,7 @@ _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 def texto_seguro(texto):
     """Evita que Sheets interprete un texto externo como fórmula y quita caracteres de control."""
     texto = _CONTROL.sub("", str(texto or "")).strip()
-    if texto.startswith(("=", "+", "-", "@", "\t", "\r")):
-        return "'" + texto
+    # El apóstrofo que lo protege de volverse fórmula se pone al escribir en la hoja (función celda).
     return texto
 
 
@@ -181,6 +187,8 @@ def armar(entrada, categoria, subcat, publicado=None):
     enlace = entrada.get("link", "")
     titulo, fuente = separar_fuente(entrada)
     if not enlace or not titulo:
+        return None
+    if not str(enlace).startswith(("https://", "http://")):
         return None
     if not cat.fuente_confiable(fuente):
         DESCARTES[fuente or "Sin fuente"] += 1
@@ -360,9 +368,10 @@ def recolectar():
     # Notas directas de los medios: si el titular ya llegó por Google Noticias, se le pone la foto
     # y el enlace directo a esa fila; si no, entra como nota nueva.
     try:
-        por_titulo = {norm_titulo(n["titulo"]): n for n in todas}
+        # La foto y el enlace directo solo se pasan a la nota del mismo titular y del mismo medio.
+        por_titulo = {clave_nota(n["titulo"], n["fuente"]): n for n in todas}
         for nota in leer_medios():
-            k = norm_titulo(nota["titulo"])
+            k = clave_nota(nota["titulo"], nota["fuente"])
             previa = por_titulo.get(k)
             if previa:
                 if nota["imagen"] != SIN_IMAGEN:
@@ -443,9 +452,12 @@ def reescribir(hoja, filas, etiqueta):
         i = pos.get(nombre)
         return fila[i] if i is not None and i < len(fila) else ""
 
-    nuevas = []
+    nuevas, vistos, claves = [], set(), set()
     for fila in filas[1:]:
         id_ = str(valor(fila, "id"))
+        if not ID_OK.match(id_) and str(valor(fila, "enlace")).startswith("http"):
+            # Id que la hoja convirtió en número (por ejemplo 0e12...): se recalcula desde el enlace.
+            id_ = hashlib.sha1(str(valor(fila, "enlace")).encode()).hexdigest()[:16]
         titulo = str(valor(fila, "titulo"))
         categoria = str(valor(fila, "categoria"))
         if categoria not in cat.CONSULTAS:
@@ -471,15 +483,94 @@ def reescribir(hoja, filas, etiqueta):
         previa_img = str(valor(fila, "imagen"))
         if previa_img.startswith("https://"):
             reg["imagen"] = previa_img
-        nuevas.append([reg[c] for c in COL_NOTICIAS])
-    hoja.clear()
-    hoja.resize(rows=max(1000, len(nuevas) + 500), cols=len(COL_NOTICIAS))
-    hoja.update(
-        values=[COL_NOTICIAS] + nuevas, range_name="A1",
-        value_input_option=ValueInputOption.user_entered,
-    )
-    hoja.freeze(rows=1)
+        clave = (norm_titulo(titulo), str(reg["fuente"]).strip().lower())
+        if reg["id"] in vistos or clave in claves:
+            continue
+        vistos.add(reg["id"])
+        claves.add(clave)
+        nuevas.append(fila_hoja(reg))
+    escribir_todo(hoja, [COL_NOTICIAS] + nuevas, len(filas))
     print(f"{etiqueta}: {len(nuevas)} filas")
+
+
+# ---------------------------------------------------------------- escritura segura
+
+# Textos que se guardan siempre como texto literal. Con USER_ENTERED, un titular que empiece con
+# = + - @ se volvería fórmula y un id como 0e12345... se volvería el número 0. El apóstrofo inicial
+# le dice a Sheets "esto es texto" y no queda guardado en la celda.
+COL_TEXTO = set(COL_NOTICIAS) - COL_NUMERICAS - {"publicado", "fecha"}
+
+
+def celda(nombre, v):
+    if nombre in COL_TEXTO and isinstance(v, str) and v != "":
+        return "'" + v
+    return v
+
+
+def fila_hoja(reg):
+    return [celda(c, reg[c]) for c in COL_NOTICIAS]
+
+
+def escribir_todo(hoja, salida, filas_previas):
+    """Reescribe la hoja sin dejarla vacía ni un instante: primero sobrescribe, luego quita lo que sobró.
+    Si la escritura falla a mitad de camino, los datos anteriores siguen ahí."""
+    if hoja.row_count < len(salida) + 50:
+        hoja.add_rows(len(salida) + 500 - hoja.row_count)
+    hoja.update(values=salida, range_name="A1", value_input_option=ValueInputOption.user_entered)
+    if filas_previas > len(salida):
+        hoja.delete_rows(len(salida) + 1, filas_previas)
+    if hoja.col_count > len(COL_NOTICIAS):
+        hoja.delete_columns(len(COL_NOTICIAS) + 1, hoja.col_count)
+    hoja.freeze(rows=1)
+
+
+def borrar_filas(hoja, numeros):
+    """Borra filas de la hoja (numeración de Sheets) con pocas llamadas, de abajo hacia arriba."""
+    numeros = sorted(set(numeros))
+    if not numeros:
+        return 0
+    tramos, ini, prev = [], numeros[0], numeros[0]
+    for f in numeros[1:]:
+        if f == prev + 1:
+            prev = f
+            continue
+        tramos.append((ini, prev))
+        ini = prev = f
+    tramos.append((ini, prev))
+    pedidos = [{"deleteDimension": {"range": {"sheetId": hoja.id, "dimension": "ROWS", "startIndex": a - 1, "endIndex": b}}}
+               for a, b in reversed(tramos)]
+    for i in range(0, len(pedidos), 400):
+        hoja.spreadsheet.batch_update({"requests": pedidos[i:i + 400]})
+    return len(numeros)
+
+
+# ---------------------------------------------------------------- lectura por columnas
+
+COL_LEIDAS = ["id", "fecha", "titulo", "fuente", "enlace", "imagen", "categoria", "palabras_clave"]
+
+
+def letra(nombre):
+    return gspread.utils.rowcol_to_a1(1, COL_NOTICIAS.index(nombre) + 1)[:-1]
+
+
+def leer_columnas(hoja):
+    """Lee solo las columnas que el ETL necesita. Mucho más liviano que traer la hoja entera."""
+    res = hoja.batch_get([f"{letra(n)}2:{letra(n)}" for n in COL_LEIDAS],
+                         value_render_option=ValueRenderOption.unformatted)
+    cols = {n: [f[0] if f else "" for f in vr] for n, vr in zip(COL_LEIDAS, res)}
+    largo = max((len(v) for v in cols.values()), default=0)
+    for n in COL_LEIDAS:
+        cols[n] += [""] * (largo - len(cols[n]))
+    return cols
+
+
+def quitar_indices(cols, indices):
+    fuera = set(indices)
+    return {n: [v for i, v in enumerate(vals) if i not in fuera] for n, vals in cols.items()}
+
+
+def clave_nota(titulo, fuente):
+    return (norm_titulo(titulo), str(fuente).strip().lower())
 
 
 def preparar_hoja(hoja, modo):
@@ -491,116 +582,148 @@ def preparar_hoja(hoja, modo):
         hoja.freeze(rows=1)
         print("Hoja reiniciada")
         return
-    filas = hoja.get_all_values(value_render_option=ValueRenderOption.unformatted)
-    if not filas:
+    cab = hoja.row_values(1)
+    if not cab:
         hoja.update(values=[COL_NOTICIAS], range_name="A1")
-    elif filas[0] != COL_NOTICIAS:
-        reescribir(hoja, filas, "Migración al esquema nuevo")
-    elif modo == "reprocesar":
-        reescribir(hoja, filas, "Reproceso con las reglas actuales")
+    elif cab != COL_NOTICIAS or modo == "reprocesar":
+        filas = hoja.get_all_values(value_render_option=ValueRenderOption.unformatted)
+        reescribir(hoja, filas, "Migración al esquema nuevo" if cab != COL_NOTICIAS else "Reproceso con las reglas actuales")
 
 
-def auditar(hoja):
-    """Cuenta celdas vacías. Si hay alguna, recalcula toda la hoja para repararla."""
-    filas = hoja.get_all_values(value_render_option=ValueRenderOption.unformatted)
+def reparar(hoja, cols):
+    """Arregla ids que la hoja volvió números y quita notas repetidas (mismo id, o mismo titular del mismo medio)."""
+    arreglos, borrar, ids, claves = [], [], set(), set()
+    for i in range(len(cols["id"])):
+        id_ = str(cols["id"][i])
+        enlace = str(cols["enlace"][i])
+        if not ID_OK.match(id_) and enlace.startswith("http"):
+            id_ = hashlib.sha1(enlace.encode()).hexdigest()[:16]
+            arreglos.append((i, id_))
+        k = clave_nota(cols["titulo"][i], cols["fuente"][i])
+        if id_ in ids or (k[0] and k in claves):
+            borrar.append(i)
+            continue
+        ids.add(id_)
+        claves.add(k)
+    vivos = [(i, v) for i, v in arreglos if i not in set(borrar)]
+    if vivos:
+        hoja.batch_update([{"range": f"A{i + 2}", "values": [["'" + v]]} for i, v in vivos],
+                          value_input_option=ValueInputOption.user_entered)
+        for i, v in vivos:
+            cols["id"][i] = v
+    if borrar:
+        borrar_filas(hoja, [i + 2 for i in borrar])
+        cols = quitar_indices(cols, borrar)
+    print(f"Reparación: {len(vivos)} ids arreglados · {len(borrar)} filas repetidas quitadas")
+    return cols
+
+
+def auditar(hoja, total):
+    """Revisa las filas recientes. Si alguna quedó con celdas vacías, recalcula la hoja para repararla."""
+    if total < 1:
+        return
+    ini = max(2, total + 1 - 3000)
+    filas = hoja.get(f"A{ini}:{letra(COL_NOTICIAS[-1])}{total + 1}", value_render_option=ValueRenderOption.unformatted)
     vacias = sum(
-        1 for fila in filas[1:]
+        1 for fila in filas
         for i in range(len(COL_NOTICIAS))
         if i >= len(fila) or fila[i] == "" or fila[i] is None
     )
-    print(f"Auditoría: {len(filas) - 1} filas, {vacias} celdas vacías")
-    if vacias and filas[0] == COL_NOTICIAS:
-        reescribir(hoja, filas, "Reparación de celdas vacías")
+    print(f"Auditoría: {total} filas · {vacias} celdas vacías en las últimas {len(filas)}")
+    if vacias:
+        todas = hoja.get_all_values(value_render_option=ValueRenderOption.unformatted)
+        if todas and todas[0] == COL_NOTICIAS:
+            reescribir(hoja, todas, "Reparación de celdas vacías")
 
 
-def depurar(hoja, dias=DIAS_RETENCION):
-    """Quita noticias de más de `dias` días para que la hoja no crezca sin límite."""
-    filas = hoja.get_all_values(value_render_option=ValueRenderOption.unformatted)
-    if len(filas) < 2 or filas[0] != COL_NOTICIAS:
-        return
-    i_fecha = COL_NOTICIAS.index("fecha")
+def depurar(hoja, cols, dias=DIAS_RETENCION):
+    """Quita noticias de más de `dias` días para que la hoja no crezca sin límite.
+    Borra solo esas filas: el resto de la hoja no se toca."""
     hoy = datetime.now(ZONA).date()
     limite = hoy - timedelta(days=dias)
-    conservar = [filas[0]] + [
-        f for f in filas[1:]
-        if (a_fecha(f[i_fecha] if i_fecha < len(f) else "") or hoy) >= limite
-    ]
-    if len(conservar) < len(filas):
-        reescribir(hoja, conservar, f"Depuración de noticias de más de {dias} días")
-    else:
+    viejas = [i for i, f in enumerate(cols["fecha"]) if (a_fecha(f) or hoy) < limite]
+    if not viejas:
         print("Depuración: nada que quitar")
+        return cols
+    borrar_filas(hoja, [i + 2 for i in viejas])
+    print(f"Depuración de noticias de más de {dias} días: {len(viejas)} filas")
+    return quitar_indices(cols, viejas)
 
 
-def guardar_noticias(hoja, noticias):
-    existentes = set(hoja.col_values(1)[1:])
-    titulos = {norm_titulo(t) for t in hoja.col_values(COL_NOTICIAS.index("titulo") + 1)[1:]}
-    # Una nota directa del medio cuyo titular ya está en la hoja no se repite: solo aporta foto y enlace.
-    nuevas = [n for n in noticias if n["id"] not in existentes and not (n.get("_directa") and norm_titulo(n["titulo"]) in titulos)]
+def guardar_noticias(hoja, noticias, cols):
+    existentes = set(str(x) for x in cols["id"])
+    titulos = {norm_titulo(t) for t in cols["titulo"]}
+    claves = {clave_nota(t, f) for t, f in zip(cols["titulo"], cols["fuente"])}
+    nuevas = []
+    for n in noticias:
+        k = clave_nota(n["titulo"], n["fuente"])
+        if n["id"] in existentes or k in claves:
+            continue
+        # Una nota directa del medio cuyo titular ya está en la hoja no se repite: solo aporta foto y enlace.
+        if n.get("_directa") and k[0] in titulos:
+            continue
+        existentes.add(n["id"])
+        claves.add(k)
+        nuevas.append(n)
     if nuevas:
-        filas = [[n[c] for c in COL_NOTICIAS] for n in nuevas]
-        hoja.append_rows(filas, value_input_option=ValueInputOption.user_entered)
+        hoja.append_rows([fila_hoja(n) for n in nuevas], value_input_option=ValueInputOption.user_entered,
+                         table_range="A1")
+        for n in nuevas:
+            for c in COL_LEIDAS:
+                cols[c].append(n[c])
     print(f"Filas nuevas guardadas: {len(nuevas)}")
-    return len(nuevas)
+    return cols
 
 
-def poner_fotos_existentes(hoja):
+def poner_fotos_existentes(hoja, cols):
     """Filas que ya estaban en la hoja: si su titular llegó hoy por el RSS del medio,
-    se les pone la foto y el enlace directo."""
+    se les pone la foto y el enlace directo. Solo se escriben las celdas que cambian."""
     if not MEDIOS_DIRECTOS:
         return
-    filas = hoja.get_all_values(value_render_option=ValueRenderOption.unformatted)
-    if len(filas) < 2 or filas[0] != COL_NOTICIAS:
-        return
-    i_t, i_e, i_i = COL_NOTICIAS.index("titulo"), COL_NOTICIAS.index("enlace"), COL_NOTICIAS.index("imagen")
-    enl, img, cambios = [], [], 0
-    for f in filas[1:]:
-        f = f + [""] * (len(COL_NOTICIAS) - len(f))
-        e, i = f[i_e], f[i_i] or SIN_IMAGEN
-        d = MEDIOS_DIRECTOS.get(norm_titulo(f[i_t]))
-        if d and (not str(i).startswith("https://") and d[0] != SIN_IMAGEN or e != d[1]):
-            if d[0] != SIN_IMAGEN:
-                i = d[0]
-            e = d[1]
-            cambios += 1
-        enl.append([e])
-        img.append([i])
-    if cambios:
-        col = lambda n: gspread.utils.rowcol_to_a1(1, n + 1).rstrip("1")
-        hoja.batch_update([
-            {"range": f"{col(i_e)}2:{col(i_e)}{len(filas)}", "values": enl},
-            {"range": f"{col(i_i)}2:{col(i_i)}{len(filas)}", "values": img},
-        ], value_input_option=ValueInputOption.raw)
-    print(f"Fotos y enlaces directos en filas existentes: {cambios}")
-
-
-def actualizar_palabras(hoja_noticias, hoja_palabras):
-    filas = hoja_noticias.get_all_values(value_render_option=ValueRenderOption.unformatted)
-    if len(filas) < 2:
-        return
-    cab = filas[0]
-    i_fecha = cab.index("fecha")
-    i_cat = cab.index("categoria")
-    i_pal = cab.index("palabras_clave")
-    limite = datetime.now(ZONA).date() - timedelta(days=DIAS_PALABRAS - 1)
-
-    conteo = {}
-    for fila in filas[1:]:
-        if len(fila) <= i_pal:
+    le, li = letra("enlace"), letra("imagen")
+    cambios = []
+    for i, (t, f) in enumerate(zip(cols["titulo"], cols["fuente"])):
+        d = MEDIOS_DIRECTOS.get(clave_nota(t, f))
+        if not d:
             continue
-        dia = a_fecha(fila[i_fecha])
+        img_actual = str(cols["imagen"][i] or SIN_IMAGEN)
+        nueva_img = d[0] if (d[0] != SIN_IMAGEN and not img_actual.startswith("https://")) else img_actual
+        if cols["enlace"][i] == d[1] and nueva_img == img_actual:
+            continue
+        cambios.append({"range": f"{le}{i + 2}", "values": [[d[1]]]})
+        cambios.append({"range": f"{li}{i + 2}", "values": [[nueva_img]]})
+        cols["enlace"][i], cols["imagen"][i] = d[1], nueva_img
+    for k in range(0, len(cambios), 1000):
+        hoja.batch_update(cambios[k:k + 1000], value_input_option=ValueInputOption.raw)
+    print(f"Fotos y enlaces directos en filas existentes: {len(cambios) // 2}")
+
+
+def actualizar_palabras(cols, hoja_palabras):
+    limite = datetime.now(ZONA).date() - timedelta(days=DIAS_PALABRAS - 1)
+    conteo = {}
+    for dia_v, categoria, pal in zip(cols["fecha"], cols["categoria"], cols["palabras_clave"]):
+        dia = a_fecha(dia_v)
         if dia is None or dia < limite:
             continue
-        for palabra in str(fila[i_pal]).split(", "):
+        for palabra in str(pal).split(", "):
             if palabra:
-                conteo.setdefault(fila[i_cat], Counter())[palabra] += 1
-
+                conteo.setdefault(categoria, Counter())[palabra] += 1
     salida = [COL_PALABRAS]
     for categoria in cat.CONSULTAS:
         for palabra, n in conteo.get(categoria, Counter()).most_common(TOP_PALABRAS):
             salida.append([categoria, palabra, n])
-    hoja_palabras.clear()
-    hoja_palabras.update(values=salida, range_name="A1")
+    # Primero se escribe y después se limpia lo que sobró: la hoja nunca queda vacía.
+    hoja_palabras.update(values=salida, range_name="A1", value_input_option=ValueInputOption.raw)
+    hoja_palabras.batch_clear([f"A{len(salida) + 1}:C{len(salida) + 3000}"])
     print(f"Palabras actualizadas: {len(salida) - 1}")
+
+
+def marcar_estado(libro, fila, proceso, detalle):
+    """Latido para el tablero y para el vigilante de Apps Script: cuándo corrió por última vez cada proceso."""
+    hoja = obtener_hoja(libro, HOJA_ESTADO, COL_ESTADO)
+    ahora = datetime.now(ZONA).strftime("%Y-%m-%d %H:%M:%S")
+    hoja.update(values=[[proceso, ahora, str(detalle)[:250]]], range_name=f"A{fila}:C{fila}",
+                value_input_option=ValueInputOption.raw)
 
 
 def guardar_catalogo(libro):
@@ -612,8 +735,8 @@ def guardar_catalogo(libro):
                 filas.append([grupo, cat.COLOR_GRUPO[grupo], foco, sub, ", ".join(p.replace("\\b", "") for p in cat.PALABRAS_SUBCAT[sub][:12])])
     hoja = obtener_hoja(libro, HOJA_CATALOGO, COL_CATALOGO)
     if hoja.get_all_values() != filas:
-        hoja.clear()
         hoja.update(values=filas, range_name="A1")
+        hoja.batch_clear([f"A{len(filas) + 1}:E{len(filas) + 2000}"])
         print(f"Catálogo actualizado: {len(filas) - 1} subtemas")
 
 
@@ -633,13 +756,20 @@ def main():
     hoja_p = obtener_hoja(libro, HOJA_PALABRAS, COL_PALABRAS)
     guardar_catalogo(libro)
     preparar_hoja(hoja_n, os.environ.get("MODO", "normal").strip() or "normal")
-    guardar_noticias(hoja_n, noticias)
-    poner_fotos_existentes(hoja_n)
+    cols = leer_columnas(hoja_n)
+    cols = reparar(hoja_n, cols)
     ahora = datetime.now(ZONA)
-    if ahora.hour == 3 and ahora.minute < 30:
-        depurar(hoja_n)
-    auditar(hoja_n)
-    actualizar_palabras(hoja_n, hoja_p)
+    hoy = ahora.date()
+    vencidas = sum(1 for f in cols["fecha"] if (a_fecha(f) or hoy) < hoy - timedelta(days=DIAS_RETENCION))
+    # De madrugada, o antes si se acumuló mucho, para no mover filas a cada rato mientras la gente consulta.
+    if (ahora.hour == 3 and ahora.minute < 30) or vencidas > 4000:
+        cols = depurar(hoja_n, cols)
+    antes = len(cols["id"])
+    cols = guardar_noticias(hoja_n, noticias, cols)
+    poner_fotos_existentes(hoja_n, cols)
+    auditar(hoja_n, len(cols["id"]))
+    actualizar_palabras(cols, hoja_p)
+    marcar_estado(libro, 2, "noticias", f"{len(cols['id']) - antes} nuevas · {len(cols['id'])} en la hoja")
 
 
 if __name__ == "__main__":

@@ -29,14 +29,15 @@ GRUPOS = {
     "Seguridad y paz": ["Seguridad y orden público", "Paz, conflicto y derechos humanos"],
     "Economía": ["Economía y finanzas", "Empleo y trabajo", "Agro y campo", "Energía y minería"],
     "Bienestar": ["Salud", "Educación", "Sociedad y comunidades", "Movilidad, vivienda e infraestructura"],
-    "Ciencia y ambiente": ["Ciencia y tecnología", "Ambiente y clima"],
     "Cultura y vida": ["Cultura, entretenimiento y moda", "Deporte"],
+    "Ciencia y ambiente": ["Ciencia y tecnología", "Ambiente y clima"],
     "Mundo": ["Mundo con impacto en Colombia"],
     "Otros temas": ["Otros temas"],
 }
+# Orden y tonos validados para daltonismo (el tablero usa pasos propios para modo claro y oscuro).
 COLOR_GRUPO = {
-    "Estado y poder": "#60A5FA", "Seguridad y paz": "#F472B6", "Economía": "#2DD4BF", "Bienestar": "#FBBF24",
-    "Ciencia y ambiente": "#A3E635", "Cultura y vida": "#C084FC", "Mundo": "#94A3B8", "Otros temas": "#64748B",
+    "Estado y poder": "#257de0", "Seguridad y paz": "#f47230", "Economía": "#00b894", "Bienestar": "#f2a600",
+    "Cultura y vida": "#ee7fac", "Ciencia y ambiente": "#008a17", "Mundo": "#6a4ce2", "Otros temas": "#8c8c8c",
 }
 GRUPO_DE = {f: g for g, fs in GRUPOS.items() for f in fs}
 
