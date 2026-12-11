@@ -364,7 +364,10 @@ def control(libro, actuales):
     if not viejos:
         print("Control: no hay días viejos para comparar.")
         return
+    # Un paso que no sea múltiplo de 7, para no elegir siempre el mismo día de la semana.
     paso = max(1, len(viejos) // DIAS_CONTROL)
+    if paso % 7 == 0:
+        paso += 1
     elegidos = viejos[::paso][:DIAS_CONTROL]
     nuevas, fallas = recolectar(0, hasta=[date.fromisoformat(f) for f in elegidos], guardar_titulares=False)
     filas = []
