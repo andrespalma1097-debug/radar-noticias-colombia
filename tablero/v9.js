@@ -180,10 +180,9 @@ VISTAS.territorio=function(X){
     var gv=orden.filter(function(k){return ag[k].n>=8}).sort(function(a,b){return ag[b].g/ag[b].n-ag[a].g/ag[a].n})[0];
     if(gv&&ag[gv].g)fr+=' La mayor proporción de noticias graves está en <b>'+esc(nomDep(gv))+'</b> ('+fN(Math.round(ag[gv].g/ag[gv].n*100))+' %).';
     var bu=orden.filter(function(k){return ag[k].n>=8}).sort(function(a,b){return(ag[b].p-ag[b].m)/ag[b].n-(ag[a].p-ag[a].m)/ag[a].n})[0];
-    if(bu&&ag[bu].p>ag[bu].m)fr+=' El mejor balance, <b>'+esc(nomDep(bu))+'</b>.';
   }else fr='No hay noticias regionales en el periodo y los filtros elegidos.';
   var selMet='<span class="seg v3seg" role="group" aria-label="Colorear el mapa por">'+MET9.map(function(m){return'<button type="button" data-t9m="'+m[0]+'" class="'+(m[0]===met?'on':'')+'">'+m[1]+'</button>'}).join('')+'</span>';
-  var fmtV=function(x){if(x.v==null)return x.a?'pocas':'sin noticias';return met==='n'?fN(x.v):met==='g'?fN(Math.round(x.v))+' %':balTxt(Math.round(x.v))};
+  var fmtV=function(x){if(x.v==null)return x.a?'pocas':'0';return met==='n'?fN(x.v):met==='g'?fN(Math.round(x.v))+' %':balTxt(Math.round(x.v))};
   var mxv=Math.max.apply(null,lista.map(function(x){return x.v==null?0:Math.abs(x.v)}).concat([1]));
   var filasDep=lista.map(function(x){var w=x.v==null?0:Math.abs(x.v)/mxv*100,col=met==='b'?(x.v>=0?'var(--pos)':'var(--neg)'):met==='g'?EST9.serio:'var(--acc)';
     return'<button type="button" class="d9'+(x.iso===sel?' on':'')+(x.a?'':' cero')+'" data-v3d="'+x.iso+'"><span class="n">'+esc(nomDep(x.iso))+'</span><span class="b"><i style="width:'+w.toFixed(1)+'%;background:'+col+'"></i></span><span class="v">'+fmtV(x)+'</span></button>'}).join('');
@@ -202,15 +201,15 @@ VISTAS.territorio=function(X){
   var ficha='<div class="p t9ficha"><h3>'+esc(nomDep(sel))+'<span class="sub">'+fN(a.n)+' noticias en el periodo</span></h3>'+
     '<div class="k9s">'+miniK9('Noticias',fN(a.n),todosN?fN(Math.round(a.n/todosN*1000)/10)+' % del país':'—')+
       miniK9('Graves',fN(Math.round(pg))+' %','país '+fN(Math.round(pgP))+' %')+
-      miniK9('Balance',balTxt(b),'país '+balTxt(bP))+
+      miniK9('Medios',fN(Object.keys(cnt(rs,function(r){return r.src})).length),'que reportan aquí')+
       (cs&&isFinite(cs.pct)?miniK9('Semana',flecha(cs.pct)+' '+pctTxt(cs.pct),'frente a la anterior'):miniK9('Graves',fN(a.g),'nivel 4 o 5'))+'</div>'+
     (ct.length?'<h4 class="v3h4">'+(uno?'Subtemas de '+esc(corto(S.f.cats[0])):'Temas')+'</h4>'+barras(ct.map(function(x){return{l:uno?x[0]:corto(x[0]),v:x[1],c:uno?COL[S.f.cats[0]]:COL[x[0]]}})):'')+
     (s&&pr?'<h4 class="v3h4">Noticias por día · últimos '+fN(rangoN())+' y próximos 7 '+selRango()+'</h4>'+reg('tdp9',0,150,function(c,w,hh,T){var N=rangoN();return dPron(c,w,hh,T,{real:ult(s.v,N),fechas:ult(P().fechas,N),fut:pr.futuro})}):'')+'</div>';
   var mu=top(cnt(rs.filter(function(r){return r.ciu&&r.ciu!=='Sin ciudad'&&r.ciu!=='Sin dato'}),function(r){return r.ciu}),8);
   var munis=mu.length?'<div class="p t9muni"><h3>Municipios con más noticias<span class="sub">toca uno para ver sus noticias</span></h3>'+
     barras(mu.map(function(x){var gr=rs.filter(function(r){return r.ciu===x[0]&&r.crit>=4}).length;return{l:x[0],v:x[1],c:'var(--acc)',attr:'data-v5m="'+esc(x[0])+'" data-v5d="'+sel+'"',extra:'<span class="t">'+(gr?fN(gr)+' graves':'')+'</span>'}}))+'</div>':'';
-  var ls=titulares(rs,mu.length?7:6);
-  var noticias='<div class="p t9not"><h3>Noticias de '+esc(nomDep(sel))+'<span class="sub">primero las más graves</span></h3>'+titularesHTML(ls,true)+
+  var ls=titulares(rs,mu.length?10:8);
+  var noticias='<div class="p t9not"><h3>Noticias de '+esc(nomDep(sel))+'<span class="sub">una fila por historia, primero las más graves</span></h3>'+titularesHTML(ls,true)+
     (rs.length>ls.length?'<a href="#" class="v3mas" data-v5dep="'+sel+'">Ver las '+fN(rs.length)+' noticias de '+esc(nomDep(sel))+' →</a>':'')+'</div>';
   return html+'<div class="grid t9fila"><div class="c5 t9col">'+ficha+munis+'</div><div class="c7 t9col">'+noticias+'</div></div>';
 };

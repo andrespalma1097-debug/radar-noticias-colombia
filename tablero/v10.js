@@ -96,3 +96,102 @@ tarjetaFoto = (function (prev) {
     return html.replace('data-quitar="1">', 'data-quitar="1"><span class="foto10">' + (f.video ? 'Video: ' : 'Foto: ') + esc(f.r.src) + '</span>');
   };
 })(tarjetaFoto);
+
+/* ---------- Diseño: la frase ocupa todo el ancho; en Territorio la lista llega hasta abajo ---------- */
+(function () {
+  var css = '.v3frase .t{max-width:none}' +
+    '@media (min-width:1000px){.t9fila{align-items:stretch}.t9fila>.c7.t9col{position:relative}' +
+    '.t9fila>.c7.t9col>.t9not{position:absolute;inset:0;overflow:auto}}' +
+    '.his10{margin:3px 0 2px;font:600 11.5px var(--sans);color:var(--acc)}' +
+    '.inv10 table{width:100%;border-collapse:collapse;font-size:12.5px}' +
+    '.inv10 th{text-align:left;font:700 10.5px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:6px 8px;border-bottom:1px solid var(--line2)}' +
+    '.inv10 td{padding:6px 8px;border-bottom:1px solid var(--line2);color:var(--dim)}.inv10 td:first-child{color:var(--ink);font-weight:600}' +
+    '.inv10 td.n{text-align:right;font-variant-numeric:tabular-nums}.inv10 th.n{text-align:right}' +
+    '.inv10{margin-bottom:16px}.inv10>summary{cursor:pointer;font:700 12px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}.inv10 details summary{cursor:pointer;color:var(--acc);font-weight:600;margin-top:10px}.inv10 p{margin:6px 0 10px;color:var(--dim);font-size:12.5px}';
+  try { var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); } catch (e) { /* sin estilos */ }
+})();
+
+/* ---------- Historias: una fila por historia en todas las listas ----------
+   Primero se agrupa como siempre, contra el titular que abrió la historia. Después se unen historias
+   del mismo lugar y de las mismas 36 horas que comparten varias palabras con todo el grupo: así
+   «20 muertos en bombardeo» contado por siete medios queda en una sola fila. */
+function agrupar10(rs) {
+  var gs = historias(rs).map(function (h) {
+    var tk = {}; h.rs.forEach(function (r) { (r._tk || (r._tk = fichas(r.t))).forEach(function (w) { tk[w] = 1; }); });
+    var nu = {}; h.rs.forEach(function (r) { (String(r.t).match(/\b\d{1,3}\b/g) || []).forEach(function (x) { if (+x >= 2) nu[x] = 1; }); });
+    return { h: h, tk: tk, nu: nu, n: Object.keys(tk).length, iso: h.r.iso || '', t: Math.max.apply(null, h.rs.map(function (r) { return r.ts; })) };
+  });
+  // Palabras raras en este conjunto: las que salen en pocos titulares. Dos historias del mismo lugar
+  // que comparten una cifra y una palabra rara, como «20» y «bombardeo», casi siempre son la misma.
+  var df = {}, N = rs.length;
+  rs.forEach(function (r) { (r._tk || (r._tk = fichas(r.t))).forEach(function (w) { df[w] = (df[w] || 0) + 1; }); });
+  var rara = function (w) { return df[w] <= Math.max(3, 0.15 * N); };
+  for (var i = 0; i < gs.length; i++) {
+    if (!gs[i]) continue;
+    for (var j = i + 1; j < gs.length; j++) {
+      var a = gs[i], b = gs[j];
+      if (!b || a.iso !== b.iso || Math.abs(a.t - b.t) > 36 * H) continue;
+      var c = 0, cr = 0; for (var w in b.tk) if (a.tk[w]) { c++; if (rara(w)) cr++; }
+      var u = a.n + b.n - c, min = a.iso ? 3 : 4;
+      var cifra = false; for (var x in b.nu) if (a.nu[x]) cifra = true;
+      if ((c >= min && c / u >= 0.2) || (a.iso && cifra && cr >= 1)) {
+        a.h.rs = a.h.rs.concat(b.h.rs);
+        for (var w2 in b.tk) a.tk[w2] = 1;
+        for (var x2 in b.nu) a.nu[x2] = 1;
+        a.n = Object.keys(a.tk).length; a.t = Math.max(a.t, b.t); gs[j] = null;
+      }
+    }
+  }
+  return gs.filter(Boolean).map(function (g) {
+    var h = g.h, m = {}, cr = 0;
+    h.rs.forEach(function (r) { m[r.src] = 1; if (r.crit > cr) cr = r.crit; });
+    h.medios = Object.keys(m).length; h.n = h.rs.length; h.crit = cr; h.tu = g.t;
+    h.r = h.rs.slice().sort(function (x, y) { return y.crit - x.crit || y.ts - x.ts; })[0];
+    return h;
+  });
+}
+titulares = function (rs, n) {
+  return agrupar10(rs).sort(function (a, b) { return b.crit - a.crit || b.medios - a.medios || b.tu - a.tu; })
+    .slice(0, n).map(function (h) { var r = Object.assign({}, h.r); r._med = h.medios; r._n = h.n; return r; });
+};
+titularesHTML = (function (prev) {
+  return function (lista, verLink) {
+    if (!lista || !lista.length) return prev(lista || [], verLink);
+    return lista.map(function (r) {
+      var h = prev([r], verLink);
+      if (!(r._n > 1)) return h;
+      var txt = r._med > 1 ? 'Contada por <b>' + fN(r._med) + '</b> medios · ' + fN(r._n) + ' notas' : fN(r._n) + ' notas del mismo medio';
+      return h.replace('<div class="pq">', '<div class="his10">' + txt + '</div><div class="pq">');
+    }).join('');
+  };
+})(titularesHTML);
+
+/* ---------- Inventario de medios: quién reporta, cuánto y desde dónde ---------- */
+function inventario10() {
+  var rs = ventana(S.f.h).filter(function (r) { return r.tipo !== 'entretenimiento'; });
+  if (!rs.length) return '';
+  var o = {};
+  rs.forEach(function (r) {
+    var a = o[r.src] || (o[r.src] = { n: 0, g: 0, f: 0, d: {}, u: 0, c: {} });
+    a.n++; if (r.crit >= 4) a.g++; if (r.img) a.f++; if (r.ts > a.u) a.u = r.ts;
+    if (r.amb === 'Regional' && DEPTO[r.iso]) a.d[r.iso] = 1;
+    a.c[r.cat] = (a.c[r.cat] || 0) + 1;
+  });
+  var lista = Object.keys(o).map(function (k) { return { m: k, a: o[k] }; }).sort(function (x, y) { return y.a.n - x.a.n; });
+  var fila = function (x) {
+    var a = x.a, top = Object.keys(a.c).sort(function (p, q) { return a.c[q] - a.c[p]; })[0];
+    return '<tr><td>' + esc(x.m) + '</td><td class="n">' + fN(a.n) + '</td><td class="n">' + fN(Math.round(a.g / a.n * 100)) + ' %</td><td class="n">' + fN(Math.round(a.f / a.n * 100)) + ' %</td><td class="n">' + fN(Object.keys(a.d).length) + '</td><td>' + esc(corto(top)) + '</td><td>' + esc(hora10(a.u)) + '</td></tr>';
+  };
+  var cab = '<tr><th>Medio</th><th class="n">Notas</th><th class="n">Graves</th><th class="n">Con foto</th><th class="n">Departamentos</th><th>Tema principal</th><th>Última nota</th></tr>';
+  var top12 = lista.slice(0, 12), resto = lista.slice(12);
+  var horas = S.f.h >= 24 ? fN(Math.round(S.f.h / 24)) + (S.f.h >= 48 ? ' días' : ' día') : fN(S.f.h) + ' horas';
+  return '<details class="p inv10" id="inv10"><summary>Inventario de medios · ' + fN(lista.length) + ' medios con notas en ' + horas + '</summary>' +
+    '<p>Solo entran medios de una lista verificada que es pública en el código del radar. Un medio con muchas notas pesa más en las cifras: esta tabla muestra quién está detrás de cada conteo. Graves son notas de nivel 4 o 5; con foto, las que traen la foto del medio.</p>' +
+    '<div style="overflow:auto"><table>' + cab + top12.map(fila).join('') + '</table></div>' +
+    (resto.length ? '<details><summary>Ver los otros ' + fN(resto.length) + ' medios</summary><div style="overflow:auto"><table>' + cab + resto.map(fila).join('') + '</table></div></details>' : '') + '</details>';
+}
+(function () {
+  var prev = VISTAS.noticias;
+  // Arriba de la lista: abajo nunca se llega, porque la lista sigue cargando al bajar.
+  VISTAS.noticias = function () { var h = prev.apply(this, arguments); try { return inventario10() + h; } catch (e) { reportarError('inventario', e); return h; } };
+})();
