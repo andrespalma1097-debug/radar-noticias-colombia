@@ -1,0 +1,113 @@
+"""Pruebas del recolector de noticias con un RSS simulado. Ninguna sale a internet."""
+from datetime import datetime, timedelta
+
+import feedparser
+import pytest
+
+import noticias_etl as e
+
+XML = """<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>Prueba</title>
+<item><title>Sube el dólar en Colombia por la inflación - La República</title>
+<link>https://news.google.com/rss/articles/AAA</link>
+<pubDate>Wed, 09 Dec 2026 15:30:00 GMT</pubDate>
+<source url="https://www.larepublica.co">La República</source></item>
+<item><title>=SUMA(1,1) titular raro - Semana</title>
+<link>https://news.google.com/rss/articles/BBB</link>
+<pubDate>Wed, 09 Dec 2026 02:10:00 GMT</pubDate>
+<source url="https://www.semana.com">Semana</source></item>
+<item><title>Sin fuente separada pero con guion - El Tiempo</title>
+<link>https://news.google.com/rss/articles/CCC</link>
+<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate></item>
+</channel></rss>"""
+
+_parse = feedparser.parse
+
+
+@pytest.fixture(autouse=True)
+def sin_red(monkeypatch):
+    monkeypatch.setattr(e.time, "sleep", lambda *_: None)
+    monkeypatch.setattr(e, "leer_medios", lambda: [])
+    monkeypatch.setattr(e, "leer_videos", lambda: [])
+
+
+@pytest.fixture
+def noticias(monkeypatch):
+    monkeypatch.setattr(e.feedparser, "parse", lambda url, **kw: _parse(XML))
+    return e.recolectar()
+
+
+def test_recolecta_sin_repetir(noticias):
+    assert len(noticias) == 3
+
+
+def test_fuente_fecha_y_hora(noticias):
+    n = {x["enlace"][-3:]: x for x in noticias}
+    assert n["AAA"]["fuente"] == "La República" and n["AAA"]["titulo"].startswith("Sube el dólar")
+    assert n["AAA"]["fecha"] == "2026-12-09" and n["AAA"]["hora"] == 10
+    assert n["BBB"]["fecha"] == "2026-12-08" and n["BBB"]["hora"] == 21
+    assert n["CCC"]["fuente"] == "El Tiempo" and n["CCC"]["titulo"].endswith("guion")
+
+
+def test_texto_externo_nunca_es_formula(noticias):
+    n = {x["enlace"][-3:]: x for x in noticias}
+    fila = e.fila_hoja(n["BBB"])
+    titulo = fila[e.COL_NOTICIAS.index("titulo")]
+    assert titulo.startswith("'="), titulo
+    assert fila[e.COL_NOTICIAS.index("id")].startswith("'")
+
+
+def test_no_escribe_si_responden_pocas_busquedas(monkeypatch):
+    # Solo responde una de cada cuatro búsquedas: el ETL debe salir sin escribir nada.
+    contador = {"n": 0}
+
+    def parse(url, **kw):
+        contador["n"] += 1
+        return _parse(XML) if contador["n"] % 4 == 0 else _parse("<rss></rss>")
+
+    monkeypatch.setattr(e.feedparser, "parse", parse)
+    with pytest.raises(SystemExit) as fin:
+        e.recolectar()
+    assert fin.value.code == 1
+
+
+class HojaFalsa:
+    def __init__(self):
+        self.filas = []
+
+    def append_rows(self, filas, **kw):
+        self.filas += [list(f) for f in filas]
+
+
+def cols_vacias():
+    return {c: [] for c in e.COL_LEIDAS}
+
+
+def test_guardar_no_duplica(noticias):
+    hoja = HojaFalsa()
+    cols = e.guardar_noticias(hoja, noticias, cols_vacias())
+    assert len(hoja.filas) == 3 and len(cols["id"]) == 3
+    e.guardar_noticias(hoja, noticias, cols)
+    assert len(hoja.filas) == 3, "una segunda corrida no debe repetir filas"
+
+
+def test_palabras_solo_de_la_ultima_semana(noticias):
+    class HojaPalabras:
+        def update(self, values, **kw):
+            self.valores = values
+
+        def batch_clear(self, *a, **kw):
+            pass
+
+    cols = cols_vacias()
+    for n in noticias:
+        for c in e.COL_LEIDAS:
+            cols[c].append(n[c])
+    hoy = datetime.now(e.ZONA).strftime("%Y-%m-%d")
+    cols["fecha"] = [hoy] * len(noticias)
+    hp = HojaPalabras()
+    e.actualizar_palabras(cols, hp)
+    assert hp.valores[0] == e.COL_PALABRAS and len(hp.valores) > 1
+    cols["fecha"] = [(datetime.now(e.ZONA) - timedelta(days=30)).strftime("%Y-%m-%d")] * len(noticias)
+    e.actualizar_palabras(cols, hp)
+    assert len(hp.valores) == 1

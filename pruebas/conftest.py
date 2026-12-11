@@ -1,0 +1,7 @@
+"""Las pruebas importan los módulos del ETL desde la raíz del repositorio y nunca salen a internet."""
+import os
+import sys
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if RAIZ not in sys.path:
+    sys.path.insert(0, RAIZ)
