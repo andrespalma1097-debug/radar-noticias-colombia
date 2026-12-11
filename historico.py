@@ -3,9 +3,13 @@
 Qué hace, en orden:
 1. Reconstruye día por día las noticias de Google Noticias con las mismas consultas y reglas
    del radar en vivo, y cuenta por tema y por departamento: volumen, tono y noticias graves.
-   La primera vez trae los últimos 60 días; después solo refresca los últimos 3.
+   La primera vez trae los últimos 60 días; después solo refresca los últimos 3. Así cada día queda
+   guardado con el mismo retraso de captura, tres días, y la fecha de captura va en cada fila.
+   Una búsqueda que falla no cuenta como cero: el día se descarta y se conserva lo que había.
 2. Guarda las series diarias en la hoja HISTORICO.
-3. Calcula el índice de tensión con una fórmula fija y pública.
+3. Calcula el índice de tensión con una fórmula fija y pública. Usa proporciones, que no dependen de
+   cuándo se pidió cada día; el volumen total solo entra cuando los 28 días de comparación se
+   capturaron con el mismo retraso.
 4. Pronostica 7 días por serie. Para cada serie prueba tres modelos sencillos contra los
    últimos 28 días ya conocidos y se queda con el que menos se equivocó. El rango del
    pronóstico sale de los errores reales de ese ensayo, no de un supuesto.
@@ -14,7 +18,9 @@ Qué hace, en orden:
 
 Fuente única: Google Noticias, igual que el radar en vivo. Así lo predicho y lo que se ve son comparables.
 
-Variables de entorno: GOOGLE_CREDENTIALS, SHEET_ID, MODO (diario o historico).
+Variables de entorno: GOOGLE_CREDENTIALS, SHEET_ID, MODO (diario, historico o control).
+En modo control vuelve a pedir 7 días viejos, los compara con lo guardado y escribe la diferencia
+en la hoja CONTROL, sin tocar el histórico.
 """
 
 import json
@@ -43,11 +49,18 @@ TEMPORADA = 7
 HOJA_HIST = "HISTORICO"
 HOJA_PRON = "PRONOSTICO"
 HOJA_IND = "INDICADORES"
-COL_HIST = ["fecha", "tipo", "clave", "volumen", "tono", "graves", "positivas", "negativas"]
+COL_HIST = ["fecha", "tipo", "clave", "volumen", "tono", "graves", "positivas", "negativas", "capturado"]
+# Una búsqueda que falla no es un cero. Si en un día falla más de esta proporción, el día no se guarda.
+MAX_FALLAS_DIA = 0.3
+# Retraso máximo de captura, en días, para que un día sea comparable con otro.
+RETRASO_COMPARABLE = DIAS_REFRESCO
+HOJA_CONTROL = "CONTROL"
+COL_CONTROL = ["fecha", "guardado", "recapturado", "diferencia_pct", "capturado_antes", "controlado", "busquedas_fallidas"]
+DIAS_CONTROL = 7
 HOJA_TIT = "TITULARES"
 COL_TIT = ["fecha", "foco", "tipo", "titulo", "fuente", "enlace", "medios", "criticidad", "tono", "departamento"]
 COL_PRON = ["tipo", "clave", "fecha", "real", "pronostico", "minimo", "maximo", "modelo", "error_pct", "acierto_rango", "generado"]
-COL_IND = ["fecha", "tension", "z_seguridad", "z_graves", "z_volumen", "estado", "pico", "detalle"]
+COL_IND = ["fecha", "tension", "z_seguridad", "z_graves", "z_volumen", "estado", "pico", "detalle", "base"]
 
 
 # ---------------------------------------------------------------- Google Noticias por día
@@ -64,11 +77,19 @@ def leer_dia(dia, categoria, subcat, consulta):
     a = (dia - timedelta(days=1)).isoformat()
     b = (dia + timedelta(days=1)).isoformat()
     url = URL_DIA.format(q=urllib.parse.quote_plus(consulta), a=a, b=b)
+    feed = None
     for intento in range(1, REINTENTOS + 1):
-        feed = feedparser.parse(url)
-        if feed.entries or getattr(feed, "status", 200) == 200:
+        try:
+            feed = feedparser.parse(url)
+        except Exception:  # noqa: BLE001 - cualquier error de red cuenta como búsqueda fallida
+            feed = None
+        # Solo una respuesta 200 cuenta como respuesta. Un error de red no trae estado y antes pasaba por cero.
+        if feed is not None and (feed.entries or getattr(feed, "status", None) == 200):
             break
+        feed = None
         time.sleep(2 * intento)
+    if feed is None:
+        return None
     filas = []
     for e in feed.entries[:100]:
         pub = etl.fecha_publicacion(e)
@@ -80,7 +101,7 @@ def leer_dia(dia, categoria, subcat, consulta):
     return filas
 
 
-def agregar_dia(dia, noticias):
+def agregar_dia(dia, noticias, capturado=""):
     """Filas del histórico de un día: volumen, tono, graves, positivas y negativas por foco,
     grupo, departamento y municipio. El entretenimiento se ve en el tablero pero no se mide."""
     acum = {}
@@ -111,7 +132,7 @@ def agregar_dia(dia, noticias):
     for grupo in cat.GRUPOS:
         acum.setdefault(("grupo", grupo), [0, 0.0, 0, 0, 0])
     for (tipo, clave), (v, t, g, po, ne) in acum.items():
-        filas[(f, tipo, clave)] = [f, tipo, clave, v, round(t / v, 3) if v else 0.0, g, po, ne]
+        filas[(f, tipo, clave)] = [f, tipo, clave, v, round(t / v, 3) if v else 0.0, g, po, ne, capturado]
     return filas
 
 
@@ -144,26 +165,35 @@ def titulares_dia(dia, noticias):
     return salida
 
 
-def recolectar(dias):
+def recolectar(dias, hasta=None, guardar_titulares=True):
+    """Reconstruye los días pedidos. Devuelve (filas, fallas): fallas[dia] = (fallidas, total).
+    Un día con demasiadas búsquedas fallidas no entra en filas: se conserva lo que ya había."""
     from concurrent.futures import ThreadPoolExecutor
     hoy = datetime.now(etl.ZONA).date()
+    capturado = hoy.isoformat()
     lista = etl.consultas_del_dia()
-    filas = {}
+    filas, fallas = {}, {}
     inicio = time.time()
-    for k in range(dias, 0, -1):
-        dia = hoy - timedelta(days=k)
+    dias_a_pedir = hasta if hasta is not None else [hoy - timedelta(days=k) for k in range(dias, 0, -1)]
+    for dia in dias_a_pedir:
         with ThreadPoolExecutor(max_workers=HILOS) as ex:
             partes = list(ex.map(lambda c: leer_dia(dia, *c), lista))
+        fallidas = sum(1 for p in partes if p is None)
+        fallas[dia.isoformat()] = (fallidas, len(lista))
+        if fallidas > MAX_FALLAS_DIA * len(lista):
+            print(f"{dia}: {fallidas} de {len(lista)} búsquedas fallaron. El día no se guarda.", flush=True)
+            continue
         vistos, noticias = set(), []
         for parte in partes:
-            for n in parte:
+            for n in parte or []:
                 if n["id"] not in vistos:
                     vistos.add(n["id"])
                     noticias.append(n)
-        filas.update(agregar_dia(dia, noticias))
-        TITULARES.extend(titulares_dia(dia, noticias))
-        print(f"{dia}: {len(noticias)} noticias · {round(time.time() - inicio)} s", flush=True)
-    return filas
+        filas.update(agregar_dia(dia, noticias, capturado))
+        if guardar_titulares:
+            TITULARES.extend(titulares_dia(dia, noticias))
+        print(f"{dia}: {len(noticias)} noticias · {fallidas} búsquedas fallidas · {round(time.time() - inicio)} s", flush=True)
+    return filas, fallas
 
 
 TITULARES = []
@@ -282,27 +312,75 @@ def zscore(serie, i, ventana=VENTANA_PRUEBA):
     return (serie[i] - media(base)) / s if s > 0 and len(base) >= TEMPORADA else 0.0
 
 
-def indice_tension(fechas, temas):
+def indice_tension(fechas, temas, comparable=None):
     """
     Tensión de 0 a 100. 50 es un día normal frente a las 4 semanas anteriores.
-    Fórmula fija:  50 + 12,5 × (0,5·z seguridad + 0,3·z graves + 0,2·z volumen total)
-      z seguridad  cuánto se sale de lo normal el volumen de noticias de Seguridad
+    Fórmula fija y pública:
+      sin base comparable:  50 + 12,5 × (0,6·z seguridad + 0,4·z graves)
+      con base comparable:  50 + 12,5 × (0,5·z seguridad + 0,3·z graves + 0,2·z volumen)
+      z seguridad  cuánto se sale de lo normal la proporción de noticias de Seguridad y paz
       z graves     cuánto se sale de lo normal la proporción de noticias graves (nivel 4 o 5)
       z volumen    cuánto se sale de lo normal el volumen total
+    Las proporciones no dependen de cuándo se pidió cada día a Google Noticias; el volumen sí.
+    Por eso el volumen solo entra cuando ese día y los 28 anteriores se capturaron con el mismo retraso.
+    Devuelve (fecha, tensión, z seguridad, z graves, z volumen, base).
     """
-    seg = SEGURIDAD or [(0, 0.0, 0)] * len(fechas)
-    total = [sum(temas[t][i][0] for t in temas) for i in range(len(fechas))]
-    graves = []
-    for i in range(len(fechas)):
-        peso = sum(temas[t][i][0] for t in temas)
-        graves.append(sum(temas[t][i][2] for t in temas) / peso if peso else 0.0)
-    seg_v = [x[0] for x in seg]
+    n = len(fechas)
+    seg = SEGURIDAD or [(0, 0.0, 0)] * n
+    total = [sum(temas[t][i][0] for t in temas) for i in range(n)]
+    graves = [(sum(temas[t][i][2] for t in temas) / total[i]) if total[i] else 0.0 for i in range(n)]
+    seg_p = [(seg[i][0] / total[i]) if total[i] else 0.0 for i in range(n)]
+    comparable = comparable or [False] * n
     salida = []
     for i, f in enumerate(fechas):
-        zs, zt, zv = zscore(seg_v, i), zscore(graves, i), zscore(total, i)
-        t = max(0.0, min(100.0, 50 + 12.5 * (0.5 * zs + 0.3 * zt + 0.2 * zv)))
-        salida.append((f, round(t, 1), round(zs, 2), round(zt, 2), round(zv, 2)))
+        zs, zt, zv = zscore(seg_p, i), zscore(graves, i), zscore(total, i)
+        base_ok = all(comparable[max(0, i - VENTANA_PRUEBA):i + 1]) and i >= VENTANA_PRUEBA
+        if base_ok:
+            t, base = 50 + 12.5 * (0.5 * zs + 0.3 * zt + 0.2 * zv), "con volumen"
+        else:
+            t, base = 50 + 12.5 * (0.6 * zs + 0.4 * zt), "proporciones"
+        t = max(0.0, min(100.0, t))
+        salida.append((f, round(t, 1), round(zs, 2), round(zt, 2), round(zv, 2), base))
     return salida
+
+
+def retraso(fecha, capturado):
+    """Días entre el día de las noticias y el día en que se pidieron. None si no se sabe."""
+    try:
+        return (date.fromisoformat(str(capturado)[:10]) - date.fromisoformat(str(fecha)[:10])).days
+    except ValueError:
+        return None
+
+
+def control(libro, actuales):
+    """Vuelve a pedir días viejos y compara su volumen con lo guardado. No toca el histórico."""
+    hoy = datetime.now(etl.ZONA).date()
+    por_dia = {}
+    for (f, tipo, _), v in actuales.items():
+        if tipo == "tema":
+            a = por_dia.setdefault(f, [0, v[8] if len(v) > 8 else ""])
+            a[0] += v[3]
+    viejos = sorted(f for f in por_dia if f <= (hoy - timedelta(days=DIAS_REFRESCO + 4)).isoformat())
+    if not viejos:
+        print("Control: no hay días viejos para comparar.")
+        return
+    paso = max(1, len(viejos) // DIAS_CONTROL)
+    elegidos = viejos[::paso][:DIAS_CONTROL]
+    nuevas, fallas = recolectar(0, hasta=[date.fromisoformat(f) for f in elegidos], guardar_titulares=False)
+    filas = []
+    for f in elegidos:
+        rec = sum(v[3] for k, v in nuevas.items() if k[0] == f and k[1] == "tema")
+        guardado, cap = por_dia[f]
+        fal = fallas.get(f, (0, 0))
+        dif = round((rec - guardado) / guardado * 100, 1) if guardado and (f, "tema", next(iter(cat.CONSULTAS))) in nuevas else ""
+        filas.append([f, guardado, rec if dif != "" else "", dif, cap or "sin dato", hoy.isoformat(), f"{fal[0]} de {fal[1]}"])
+        print(f"Control {f}: guardado {guardado} · recapturado {rec} · diferencia {dif} %", flush=True)
+    h = hoja(libro, HOJA_CONTROL, COL_CONTROL)
+    previas = [x for x in h.get_all_values()[1:] if x and x[0]]
+    escribir(h, COL_CONTROL, previas + filas)
+    difs = [x[3] for x in filas if x[3] != ""]
+    resumen = f"{len(difs)} días · diferencia media {round(sum(difs) / len(difs), 1)} %" if difs else "sin días comparables"
+    etl.marcar_estado(libro, 5, "control", resumen)
 
 
 SEGURIDAD = None
@@ -356,24 +434,30 @@ def main():
     previas = h_hist.get_all_values(value_render_option=ValueRenderOption.unformatted)[1:]
     num = lambda x: float(str(x).replace(",", ".")) if str(x).strip() not in ("", "-") else 0.0
     def leer(f):
-        return [str(f[0]), str(f[1]), str(f[2]).lstrip("'"), int(num(f[3])), num(f[4])] + [int(num(f[k])) if len(f) > k else 0 for k in (5, 6, 7)]
+        return ([str(f[0]), str(f[1]), str(f[2]).lstrip("'"), int(num(f[3])), num(f[4])] + [int(num(f[k])) if len(f) > k else 0 for k in (5, 6, 7)]
+                + [str(f[8]) if len(f) > 8 else ""])
     actuales = {(str(f[0]), str(f[1]), str(f[2]).lstrip("'")): leer(f) for f in previas if len(f) >= 5}
     # Un histórico con focos que ya no existen se reconstruye completo.
     temas_previos = {k[2] for k in actuales if k[1] == "tema"}
     viejo = bool(temas_previos - set(cat.CONSULTAS)) or not any(k[1] == "grupo" for k in actuales)
+    if modo == "control":
+        control(libro, actuales)
+        return
     if viejo:
         actuales = {}
     dias = DIAS_HISTORICO if (modo == "historico" or viejo or len(actuales) < 100) else DIAS_REFRESCO
     print(f"Modo {modo}: se reconstruyen {dias} días desde Google Noticias", flush=True)
-    nuevas = recolectar(dias)
-    vacios = sum(1 for k, v in nuevas.items() if k[1] == "tema" and v[3] == 0)
-    if not nuevas or vacios > len(nuevas) * 0.5:
-        print("Google Noticias respondió muy poco. No se escribe nada para no dañar el histórico.")
+    nuevas, fallas = recolectar(dias)
+    fallidas = sum(x[0] for x in fallas.values())
+    pedidas = sum(x[1] for x in fallas.values()) or 1
+    # Una búsqueda fallida no es un cero: si fallaron muchas, no se escribe nada y se reintenta mañana.
+    if not nuevas or fallidas > MAX_FALLAS_DIA * pedidas:
+        print(f"Fallaron {fallidas} de {pedidas} búsquedas. No se escribe nada para no dañar el histórico.")
         sys.exit(1)
     actuales.update(nuevas)
     limite = (datetime.now(timezone.utc).date() - timedelta(days=400)).isoformat()
     filas = sorted((v for k, v in actuales.items() if k[0] >= limite), key=lambda f: (f[0], f[1], f[2]))
-    escribir(h_hist, COL_HIST, [[f[0], f[1], texto(f[2])] + list(f[3:8]) for f in filas])
+    escribir(h_hist, COL_HIST, [[f[0], f[1], texto(f[2])] + list(f[3:9]) for f in filas])
     print(f"HISTORICO: {len(filas)} filas")
 
     # Titulares del día por foco: se reemplazan los días recién reconstruidos.
@@ -414,7 +498,10 @@ def main():
             pron.append([tipo, texto(clave), f, "", round(p, 1), round(lo, 1), round(hi, 1), r["modelo"], err, dentro, ahora])
 
     temas = {c[1]: s for c, s in series.items() if c[0] == "tema"}
-    ind = indice_tension(fechas, temas)
+    captura = {f[0]: f[8] for f in filas if f[1] == "tema" and len(f) > 8 and f[8]}
+    comparable = [(retraso(d, captura[d]) is not None and retraso(d, captura[d]) <= RETRASO_COMPARABLE) if d in captura else False
+                  for d in fechas]
+    ind = indice_tension(fechas, temas, comparable)
     # La tensión también se pronostica con el mismo método.
     rt = pronosticar(fechas, [x[1] for x in ind])
     if rt:
@@ -431,7 +518,7 @@ def main():
             vistos.add(c[1])
             partes.append(f"{c[1]} {'+' if v >= 0 else ''}{round(v)}%")
     detalle = "; ".join(partes[:6])
-    filas_ind = [[f, t, zs, zt, zv, estado(t), "", ""] for f, t, zs, zt, zv in ind]
+    filas_ind = [[f, t, zs, zt, zv, estado(t), "", "", base] for f, t, zs, zt, zv, base in ind]
     if filas_ind:
         filas_ind[-1][6] = "si" if picos else "no"
         filas_ind[-1][7] = texto(detalle)

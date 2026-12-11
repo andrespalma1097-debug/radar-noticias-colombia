@@ -76,3 +76,23 @@ Esta página compara todo el tablero.
 Con datos reales ya puedes escribir viñetas con cifras verificables, sin tocar información de tu empleo. Por ejemplo: cuántas noticias por día procesa el flujo y cuántas fuentes distintas aparecen. Mira esos números en el tablero antes de escribirlos en el CV.
 
 Nota técnica: el flujo guarda titulares, enlaces y fuentes que entrega Google Noticias. No copia el contenido de los artículos.
+
+## Backend, tablero y pruebas en este repositorio
+
+Desde la etapa 1 todo el código del radar vive aquí, sin secretos:
+
+- `apps_script/`: el backend (`Codigo.gs`, `Correo.gs`) y el tablero ya armado (`Tablero.html`), tal como se pegan en Apps Script.
+- `tablero/`: las fuentes del tablero. `python tablero/construir.py` arma `apps_script/Tablero.html`; la versión que muestra el tablero es una huella de las fuentes.
+- `pruebas/`: pruebas del ETL, del histórico y del backend. El flujo `pruebas.yml` las corre en cada cambio y también comprueba que el tablero publicado salga de las fuentes y que no haya secretos en el código.
+
+Propiedades del proyecto de Apps Script: `SHEET_ID` (id de la hoja), `GITHUB_TOKEN` (token de grano fino con permiso de Actions solo en este repositorio), `ADMIN_USER` y, si se quiere, `ADMIN_CORREO`.
+
+### Respaldo y restauración
+
+Cada madrugada, entre las 2 y las 5, Apps Script reescribe una de 30 copias fijas de la hoja en el Drive del dueño, así quedan 30 días de historia. Después de copiar vuelve a abrir la copia y comprueba que trae las mismas filas y los mismos totales por foco; el resultado queda en la fila 4 de ESTADO y el vigilante avisa por correo si falla o si pasan 30 horas sin copia. `respaldarAhora()` hace una copia de inmediato desde el editor.
+
+Para restaurar: abre la copia más reciente, haz una copia de ella con el nombre que quieras, y pon su id en la propiedad `SHEET_ID` de Apps Script y en el secreto `SHEET_ID` de GitHub. Comparte la hoja nueva con la cuenta de servicio como editor.
+
+### Histórico comparable
+
+Cada fila del histórico guarda el día en que se pidió a Google Noticias (`capturado`). Una búsqueda que falla no cuenta como cero: si en un día falla más del 30 % de las búsquedas, ese día no se guarda. La tensión usa proporciones y solo suma el volumen total cuando los 28 días de comparación se capturaron con el mismo retraso. El día 1 de cada mes el flujo corre en modo `control`: vuelve a pedir 7 días viejos y publica la diferencia en la hoja CONTROL.
