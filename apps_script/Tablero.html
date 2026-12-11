@@ -1054,7 +1054,7 @@ body.light .ticker .mov{color:#0F172A}body.light .v6nav button{color:#0F172A}
     <nav class="tabs" id="tabs"></nav>
     <section class="barra" id="barra"></section>
     <main id="vista"><div class="cargando"><div><i></i>Cargando el radar…</div></div></main>
-    <footer style="padding:24px 0 40px;color:var(--dim);font-size:12px;line-height:1.7">Noticias en vivo: Google Noticias, cada 30 minutos. Tendencias, tensión y pronóstico: histórico diario de Google Noticias con las mismas reglas, recalculado cada mañana. El tema, la gravedad y el lugar de cada titular se asignan con reglas automáticas; son una orientación y no un juicio editorial. Los signos ? explican cada cifra.<br><span id="verTab">Versión del tablero: 405a841</span></footer>
+    <footer style="padding:24px 0 40px;color:var(--dim);font-size:12px;line-height:1.7">Noticias en vivo: Google Noticias, cada 30 minutos. Tendencias, tensión y pronóstico: histórico diario de Google Noticias con las mismas reglas, recalculado cada mañana. El tema, la gravedad y el lugar de cada titular se asignan con reglas automáticas; son una orientación y no un juicio editorial. Los signos ? explican cada cifra.<br><span id="verTab">Versión del tablero: ebbf269</span></footer>
   </div>
 </div>
 <div id="tip"></div><div id="velo" role="dialog" aria-modal="true" aria-labelledby="veloT"><div class="cajam"><div class="ico">⤓</div><h3 id="veloT">Descarga disponible con cuenta completa</h3><p>Puedes ver el boletín completo con tus filtros. Para descargarlo en PDF o PNG, pide una cuenta completa y te la activamos.</p><div class="acc"><a class="btn pri" id="veloPedir" href="#">Pedir cuenta completa</a><button class="btn" id="veloVer" type="button">Ver el boletín</button></div></div></div>
@@ -3802,10 +3802,9 @@ VISTAS.territorio=function(X){
     var gv=orden.filter(function(k){return ag[k].n>=8}).sort(function(a,b){return ag[b].g/ag[b].n-ag[a].g/ag[a].n})[0];
     if(gv&&ag[gv].g)fr+=' La mayor proporción de noticias graves está en <b>'+esc(nomDep(gv))+'</b> ('+fN(Math.round(ag[gv].g/ag[gv].n*100))+' %).';
     var bu=orden.filter(function(k){return ag[k].n>=8}).sort(function(a,b){return(ag[b].p-ag[b].m)/ag[b].n-(ag[a].p-ag[a].m)/ag[a].n})[0];
-    if(bu&&ag[bu].p>ag[bu].m)fr+=' El mejor balance, <b>'+esc(nomDep(bu))+'</b>.';
   }else fr='No hay noticias regionales en el periodo y los filtros elegidos.';
   var selMet='<span class="seg v3seg" role="group" aria-label="Colorear el mapa por">'+MET9.map(function(m){return'<button type="button" data-t9m="'+m[0]+'" class="'+(m[0]===met?'on':'')+'">'+m[1]+'</button>'}).join('')+'</span>';
-  var fmtV=function(x){if(x.v==null)return x.a?'pocas':'sin noticias';return met==='n'?fN(x.v):met==='g'?fN(Math.round(x.v))+' %':balTxt(Math.round(x.v))};
+  var fmtV=function(x){if(x.v==null)return x.a?'pocas':'0';return met==='n'?fN(x.v):met==='g'?fN(Math.round(x.v))+' %':balTxt(Math.round(x.v))};
   var mxv=Math.max.apply(null,lista.map(function(x){return x.v==null?0:Math.abs(x.v)}).concat([1]));
   var filasDep=lista.map(function(x){var w=x.v==null?0:Math.abs(x.v)/mxv*100,col=met==='b'?(x.v>=0?'var(--pos)':'var(--neg)'):met==='g'?EST9.serio:'var(--acc)';
     return'<button type="button" class="d9'+(x.iso===sel?' on':'')+(x.a?'':' cero')+'" data-v3d="'+x.iso+'"><span class="n">'+esc(nomDep(x.iso))+'</span><span class="b"><i style="width:'+w.toFixed(1)+'%;background:'+col+'"></i></span><span class="v">'+fmtV(x)+'</span></button>'}).join('');
@@ -3824,15 +3823,15 @@ VISTAS.territorio=function(X){
   var ficha='<div class="p t9ficha"><h3>'+esc(nomDep(sel))+'<span class="sub">'+fN(a.n)+' noticias en el periodo</span></h3>'+
     '<div class="k9s">'+miniK9('Noticias',fN(a.n),todosN?fN(Math.round(a.n/todosN*1000)/10)+' % del país':'—')+
       miniK9('Graves',fN(Math.round(pg))+' %','país '+fN(Math.round(pgP))+' %')+
-      miniK9('Balance',balTxt(b),'país '+balTxt(bP))+
+      miniK9('Medios',fN(Object.keys(cnt(rs,function(r){return r.src})).length),'que reportan aquí')+
       (cs&&isFinite(cs.pct)?miniK9('Semana',flecha(cs.pct)+' '+pctTxt(cs.pct),'frente a la anterior'):miniK9('Graves',fN(a.g),'nivel 4 o 5'))+'</div>'+
     (ct.length?'<h4 class="v3h4">'+(uno?'Subtemas de '+esc(corto(S.f.cats[0])):'Temas')+'</h4>'+barras(ct.map(function(x){return{l:uno?x[0]:corto(x[0]),v:x[1],c:uno?COL[S.f.cats[0]]:COL[x[0]]}})):'')+
     (s&&pr?'<h4 class="v3h4">Noticias por día · últimos '+fN(rangoN())+' y próximos 7 '+selRango()+'</h4>'+reg('tdp9',0,150,function(c,w,hh,T){var N=rangoN();return dPron(c,w,hh,T,{real:ult(s.v,N),fechas:ult(P().fechas,N),fut:pr.futuro})}):'')+'</div>';
   var mu=top(cnt(rs.filter(function(r){return r.ciu&&r.ciu!=='Sin ciudad'&&r.ciu!=='Sin dato'}),function(r){return r.ciu}),8);
   var munis=mu.length?'<div class="p t9muni"><h3>Municipios con más noticias<span class="sub">toca uno para ver sus noticias</span></h3>'+
     barras(mu.map(function(x){var gr=rs.filter(function(r){return r.ciu===x[0]&&r.crit>=4}).length;return{l:x[0],v:x[1],c:'var(--acc)',attr:'data-v5m="'+esc(x[0])+'" data-v5d="'+sel+'"',extra:'<span class="t">'+(gr?fN(gr)+' graves':'')+'</span>'}}))+'</div>':'';
-  var ls=titulares(rs,mu.length?7:6);
-  var noticias='<div class="p t9not"><h3>Noticias de '+esc(nomDep(sel))+'<span class="sub">primero las más graves</span></h3>'+titularesHTML(ls,true)+
+  var ls=titulares(rs,mu.length?10:8);
+  var noticias='<div class="p t9not"><h3>Noticias de '+esc(nomDep(sel))+'<span class="sub">una fila por historia, primero las más graves</span></h3>'+titularesHTML(ls,true)+
     (rs.length>ls.length?'<a href="#" class="v3mas" data-v5dep="'+sel+'">Ver las '+fN(rs.length)+' noticias de '+esc(nomDep(sel))+' →</a>':'')+'</div>';
   return html+'<div class="grid t9fila"><div class="c5 t9col">'+ficha+munis+'</div><div class="c7 t9col">'+noticias+'</div></div>';
 };
@@ -3958,6 +3957,105 @@ tarjetaFoto = (function (prev) {
     return html.replace('data-quitar="1">', 'data-quitar="1"><span class="foto10">' + (f.video ? 'Video: ' : 'Foto: ') + esc(f.r.src) + '</span>');
   };
 })(tarjetaFoto);
+
+/* ---------- Diseño: la frase ocupa todo el ancho; en Territorio la lista llega hasta abajo ---------- */
+(function () {
+  var css = '.v3frase .t{max-width:none}' +
+    '@media (min-width:1000px){.t9fila{align-items:stretch}.t9fila>.c7.t9col{position:relative}' +
+    '.t9fila>.c7.t9col>.t9not{position:absolute;inset:0;overflow:auto}}' +
+    '.his10{margin:3px 0 2px;font:600 11.5px var(--sans);color:var(--acc)}' +
+    '.inv10 table{width:100%;border-collapse:collapse;font-size:12.5px}' +
+    '.inv10 th{text-align:left;font:700 10.5px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:6px 8px;border-bottom:1px solid var(--line2)}' +
+    '.inv10 td{padding:6px 8px;border-bottom:1px solid var(--line2);color:var(--dim)}.inv10 td:first-child{color:var(--ink);font-weight:600}' +
+    '.inv10 td.n{text-align:right;font-variant-numeric:tabular-nums}.inv10 th.n{text-align:right}' +
+    '.inv10{margin-bottom:16px}.inv10>summary{cursor:pointer;font:700 12px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}.inv10 details summary{cursor:pointer;color:var(--acc);font-weight:600;margin-top:10px}.inv10 p{margin:6px 0 10px;color:var(--dim);font-size:12.5px}';
+  try { var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); } catch (e) { /* sin estilos */ }
+})();
+
+/* ---------- Historias: una fila por historia en todas las listas ----------
+   Primero se agrupa como siempre, contra el titular que abrió la historia. Después se unen historias
+   del mismo lugar y de las mismas 36 horas que comparten varias palabras con todo el grupo: así
+   «20 muertos en bombardeo» contado por siete medios queda en una sola fila. */
+function agrupar10(rs) {
+  var gs = historias(rs).map(function (h) {
+    var tk = {}; h.rs.forEach(function (r) { (r._tk || (r._tk = fichas(r.t))).forEach(function (w) { tk[w] = 1; }); });
+    var nu = {}; h.rs.forEach(function (r) { (String(r.t).match(/\b\d{1,3}\b/g) || []).forEach(function (x) { if (+x >= 2) nu[x] = 1; }); });
+    return { h: h, tk: tk, nu: nu, n: Object.keys(tk).length, iso: h.r.iso || '', t: Math.max.apply(null, h.rs.map(function (r) { return r.ts; })) };
+  });
+  // Palabras raras en este conjunto: las que salen en pocos titulares. Dos historias del mismo lugar
+  // que comparten una cifra y una palabra rara, como «20» y «bombardeo», casi siempre son la misma.
+  var df = {}, N = rs.length;
+  rs.forEach(function (r) { (r._tk || (r._tk = fichas(r.t))).forEach(function (w) { df[w] = (df[w] || 0) + 1; }); });
+  var rara = function (w) { return df[w] <= Math.max(3, 0.15 * N); };
+  for (var i = 0; i < gs.length; i++) {
+    if (!gs[i]) continue;
+    for (var j = i + 1; j < gs.length; j++) {
+      var a = gs[i], b = gs[j];
+      if (!b || a.iso !== b.iso || Math.abs(a.t - b.t) > 36 * H) continue;
+      var c = 0, cr = 0; for (var w in b.tk) if (a.tk[w]) { c++; if (rara(w)) cr++; }
+      var u = a.n + b.n - c, min = a.iso ? 3 : 4;
+      var cifra = false; for (var x in b.nu) if (a.nu[x]) cifra = true;
+      if ((c >= min && c / u >= 0.2) || (a.iso && cifra && cr >= 1)) {
+        a.h.rs = a.h.rs.concat(b.h.rs);
+        for (var w2 in b.tk) a.tk[w2] = 1;
+        for (var x2 in b.nu) a.nu[x2] = 1;
+        a.n = Object.keys(a.tk).length; a.t = Math.max(a.t, b.t); gs[j] = null;
+      }
+    }
+  }
+  return gs.filter(Boolean).map(function (g) {
+    var h = g.h, m = {}, cr = 0;
+    h.rs.forEach(function (r) { m[r.src] = 1; if (r.crit > cr) cr = r.crit; });
+    h.medios = Object.keys(m).length; h.n = h.rs.length; h.crit = cr; h.tu = g.t;
+    h.r = h.rs.slice().sort(function (x, y) { return y.crit - x.crit || y.ts - x.ts; })[0];
+    return h;
+  });
+}
+titulares = function (rs, n) {
+  return agrupar10(rs).sort(function (a, b) { return b.crit - a.crit || b.medios - a.medios || b.tu - a.tu; })
+    .slice(0, n).map(function (h) { var r = Object.assign({}, h.r); r._med = h.medios; r._n = h.n; return r; });
+};
+titularesHTML = (function (prev) {
+  return function (lista, verLink) {
+    if (!lista || !lista.length) return prev(lista || [], verLink);
+    return lista.map(function (r) {
+      var h = prev([r], verLink);
+      if (!(r._n > 1)) return h;
+      var txt = r._med > 1 ? 'Contada por <b>' + fN(r._med) + '</b> medios · ' + fN(r._n) + ' notas' : fN(r._n) + ' notas del mismo medio';
+      return h.replace('<div class="pq">', '<div class="his10">' + txt + '</div><div class="pq">');
+    }).join('');
+  };
+})(titularesHTML);
+
+/* ---------- Inventario de medios: quién reporta, cuánto y desde dónde ---------- */
+function inventario10() {
+  var rs = ventana(S.f.h).filter(function (r) { return r.tipo !== 'entretenimiento'; });
+  if (!rs.length) return '';
+  var o = {};
+  rs.forEach(function (r) {
+    var a = o[r.src] || (o[r.src] = { n: 0, g: 0, f: 0, d: {}, u: 0, c: {} });
+    a.n++; if (r.crit >= 4) a.g++; if (r.img) a.f++; if (r.ts > a.u) a.u = r.ts;
+    if (r.amb === 'Regional' && DEPTO[r.iso]) a.d[r.iso] = 1;
+    a.c[r.cat] = (a.c[r.cat] || 0) + 1;
+  });
+  var lista = Object.keys(o).map(function (k) { return { m: k, a: o[k] }; }).sort(function (x, y) { return y.a.n - x.a.n; });
+  var fila = function (x) {
+    var a = x.a, top = Object.keys(a.c).sort(function (p, q) { return a.c[q] - a.c[p]; })[0];
+    return '<tr><td>' + esc(x.m) + '</td><td class="n">' + fN(a.n) + '</td><td class="n">' + fN(Math.round(a.g / a.n * 100)) + ' %</td><td class="n">' + fN(Math.round(a.f / a.n * 100)) + ' %</td><td class="n">' + fN(Object.keys(a.d).length) + '</td><td>' + esc(corto(top)) + '</td><td>' + esc(hora10(a.u)) + '</td></tr>';
+  };
+  var cab = '<tr><th>Medio</th><th class="n">Notas</th><th class="n">Graves</th><th class="n">Con foto</th><th class="n">Departamentos</th><th>Tema principal</th><th>Última nota</th></tr>';
+  var top12 = lista.slice(0, 12), resto = lista.slice(12);
+  var horas = S.f.h >= 24 ? fN(Math.round(S.f.h / 24)) + (S.f.h >= 48 ? ' días' : ' día') : fN(S.f.h) + ' horas';
+  return '<details class="p inv10" id="inv10"><summary>Inventario de medios · ' + fN(lista.length) + ' medios con notas en ' + horas + '</summary>' +
+    '<p>Solo entran medios de una lista verificada que es pública en el código del radar. Un medio con muchas notas pesa más en las cifras: esta tabla muestra quién está detrás de cada conteo. Graves son notas de nivel 4 o 5; con foto, las que traen la foto del medio.</p>' +
+    '<div style="overflow:auto"><table>' + cab + top12.map(fila).join('') + '</table></div>' +
+    (resto.length ? '<details><summary>Ver los otros ' + fN(resto.length) + ' medios</summary><div style="overflow:auto"><table>' + cab + resto.map(fila).join('') + '</table></div></details>' : '') + '</details>';
+}
+(function () {
+  var prev = VISTAS.noticias;
+  // Arriba de la lista: abajo nunca se llega, porque la lista sigue cargando al bajar.
+  VISTAS.noticias = function () { var h = prev.apply(this, arguments); try { return inventario10() + h; } catch (e) { reportarError('inventario', e); return h; } };
+})();
 
 })();
 </script>
