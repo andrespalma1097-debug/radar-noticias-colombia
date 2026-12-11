@@ -872,4 +872,13 @@ MEDIOS_RSS = [
     ("Semana", "https://www.semana.com/arc/outboundfeeds/rss/?outputType=xml"),
     ("Caracol Radio", "https://caracol.com.co/arc/outboundfeeds/rss/?outputType=xml"),
     ("El Colombiano", "https://www.elcolombiano.com/rss/colombia.xml"),
+    ("El Heraldo", "https://www.elheraldo.co/arc/outboundfeeds/rss/?outputType=xml"),
+    ("Minuto30", "https://www.minuto30.com/feed/"),
+]
+
+# Medios sin RSS: su mapa del sitio lista las notas recientes. La foto sale de la etiqueta og:image de cada nota
+# (la misma que usan las redes sociales). Sus robots.txt permiten este uso: search=yes, use=reference.
+FUENTES_SITEMAP = [
+    ("Diario del Cauca", "https://www.diariodelcauca.com.co/sitemap.xml"),
+    ("Diario del Sur", "https://www.diariodelsur.com.co/sitemap.xml"),
 ]

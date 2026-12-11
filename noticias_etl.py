@@ -13,6 +13,7 @@ Variables de entorno:
 """
 
 import hashlib
+import html
 import json
 import os
 import re
@@ -22,6 +23,7 @@ import time
 import unicodedata
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
+import urllib.request
 from urllib.parse import quote_plus
 from zoneinfo import ZoneInfo
 
@@ -569,8 +571,17 @@ def quitar_indices(cols, indices):
     return {n: [v for i, v in enumerate(vals) if i not in fuera] for n, vals in cols.items()}
 
 
+def medio_canon(fuente):
+    """Nombre del medio comparable entre Google Noticias y el RSS del medio."""
+    f = unicodedata.normalize("NFKD", str(fuente).lower())
+    f = "".join(ch for ch in f if not unicodedata.combining(ch))
+    f = re.sub(r"^www\.|\.(com\.co|gov\.co|org\.co|com|co|net|org)$", "", f.strip())
+    f = re.sub(r"^revista\s+", "", f)
+    return re.sub(r"[^a-z0-9]", "", f)
+
+
 def clave_nota(titulo, fuente):
-    return (norm_titulo(titulo), str(fuente).strip().lower())
+    return (norm_titulo(titulo), medio_canon(fuente))
 
 
 def preparar_hoja(hoja, modo):
@@ -718,6 +729,68 @@ def actualizar_palabras(cols, hoja_palabras):
     print(f"Palabras actualizadas: {len(salida) - 1}")
 
 
+UA_RADAR = "RadarNoticias/1.0 (+https://andrespalma1097-debug.github.io/radar/)"
+
+
+def slug(texto):
+    t = unicodedata.normalize("NFKD", str(texto).lower())
+    t = "".join(ch for ch in t if not unicodedata.combining(ch))
+    return re.sub(r"[^a-z0-9]+", "-", t).strip("-")
+
+
+def pedir(url, limite=600000):
+    req = urllib.request.Request(url, headers={"User-Agent": UA_RADAR})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return r.read(limite).decode("utf-8", "replace")
+
+
+def og_image(url):
+    pagina = pedir(url, 400000)
+    m = (re.search(r"""<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']""", pagina)
+         or re.search(r"""<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']""", pagina))
+    img = html.unescape(m.group(1)).strip() if m else ""
+    if not img.startswith("https://") or re.search(r"logo|placeholder|default", img, re.I):
+        return ""
+    return img[:900]
+
+
+def fotos_por_sitemap(cols, max_por_medio=40):
+    """Notas de medios sin RSS (llegan por Google Noticias, sin foto): se busca su dirección en el mapa del
+    sitio del medio por el titular y se lee la foto de la nota. Se guarda también el enlace directo."""
+    hoy = datetime.now(ZONA).date()
+    total = 0
+    for medio, sitemap in getattr(cat, "FUENTES_SITEMAP", []):
+        try:
+            mapa = {}
+            for loc in re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", pedir(sitemap, 3000000)):
+                if "/noticias/" in loc:
+                    mapa[loc.rstrip("/").rsplit("/", 1)[-1]] = loc
+            canon, hechas = medio_canon(medio), 0
+            for i, (t, f) in enumerate(zip(cols["titulo"], cols["fuente"])):
+                if hechas >= max_por_medio:
+                    break
+                if medio_canon(f) != canon or str(cols["imagen"][i]).startswith("https://"):
+                    continue
+                dia = a_fecha(cols["fecha"][i])
+                if dia is None or (hoy - dia).days > 2:
+                    continue
+                s = slug(t)
+                url = mapa.get(s) or next((u for k, u in mapa.items() if len(s) >= 30 and (k.startswith(s[:60]) or s.startswith(k[:60]))), None)
+                if not url:
+                    continue
+                hechas += 1
+                try:
+                    img = og_image(url)
+                except Exception:
+                    continue
+                MEDIOS_DIRECTOS[clave_nota(t, f)] = (img or SIN_IMAGEN, url)
+                total += 1 if img else 0
+                time.sleep(0.4)
+        except Exception as e:  # un medio caído nunca tumba la carga
+            print(f"Mapa del sitio de {medio} no disponible: {e}")
+    print(f"Fotos encontradas en mapas del sitio: {total}")
+
+
 def marcar_estado(libro, fila, proceso, detalle):
     """Latido para el tablero y para el vigilante de Apps Script: cuándo corrió por última vez cada proceso."""
     hoja = obtener_hoja(libro, HOJA_ESTADO, COL_ESTADO)
@@ -766,6 +839,7 @@ def main():
         cols = depurar(hoja_n, cols)
     antes = len(cols["id"])
     cols = guardar_noticias(hoja_n, noticias, cols)
+    fotos_por_sitemap(cols)
     poner_fotos_existentes(hoja_n, cols)
     auditar(hoja_n, len(cols["id"]))
     actualizar_palabras(cols, hoja_p)
