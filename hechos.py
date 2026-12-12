@@ -76,9 +76,10 @@ TIPOS = [
     dict(id="homicidio", foco="Seguridad y orden público", nombre="Homicidio", efecto="desfavorable", unidad="víctimas",
          si=_r(r"asesin(?:an|ado|ada|ados|adas|ato|o\b|aron)", r"homicidi", r"mat(?:an|aron|o) a", r"sicari",
                r"(?:muert[oa]|muere) (?:a bala|a tiros|baleado|apunalad)", r"balead[oa]"),
-         no=_r(r"intento de homicidio", r"tentativa de homicidio", r"homicidio culposo"), cifra=VICTIMAS),
+         no=_r(r"intento de homicidio", r"tentativa de homicidio", r"homicidio culposo", r"por poco", r"sobreviv", r"intent\w+ (?:de )?(?:asesinar|matar)",
+               r"captur", r"judicializ", r"condena", r"aseguramiento", r"imputa", r"juicio", r"fiscalia acusa", r"cayo alias", r"cae alias"), cifra=VICTIMAS),
     dict(id="secuestro", foco="Seguridad y orden público", nombre="Secuestro", efecto="desfavorable", unidad="personas",
-         si=_r(r"secuestr(?:an|ado|ada|ados|adas|o\b|aron)"), no=_r(r"liberad", r"liberan", r"rescat"),
+         si=_r(r"secuestr(?:an|ado|ada|ados|adas|o\b|aron)"), no=_r(r"liberad", r"liberan", r"rescat", r"captur", r"condena", r"judicializ"),
          cifra=r"(?:personas|secuestrad[oa]s|soldados|policias|militares|menores|ninos)"),
     dict(id="extorsion", foco="Seguridad y orden público", nombre="Extorsión", efecto="desfavorable", unidad="eventos",
          si=_r(r"extorsion(?!ista)", r"extorsionan", r"vacuna(?:s)? (?:a|en) comerciantes"), no=_r(r"captur", r"desarticul"),
@@ -88,10 +89,11 @@ TIPOS = [
          no=_r(r"captur", r"recuper", r"desarticul"), cifra=r"(?:casos|hurtos|robos)"),
     dict(id="atentado", foco="Seguridad y orden público", nombre="Atentado", efecto="desfavorable", unidad="víctimas",
          si=_r(r"atentado", r"explosivo", r"carro bomba", r"moto bomba", r"granada", r"dron(?:es)? (?:con )?explosiv",
-               r"hostigamiento", r"bombardeo"), no=_r(r"frustr", r"desactiv"), cifra=VICTIMAS + "|" + HERIDOS),
+               r"hostigamiento", r"bombardeo"), no=_r(r"frustr", r"desactiv", r"destru", r"neutraliz", r"hallan artefacto", r"encuentran artefacto"),
+         cifra=VICTIMAS + "|" + HERIDOS),
     dict(id="ataque_fuerza_publica", foco="Seguridad y orden público", nombre="Ataque a la fuerza pública",
          efecto="desfavorable", unidad="víctimas",
-         si=_r(r"(?:atacan|ataque|emboscada|asesinan|asesinado|matan|hieren) (?:a |contra )?(?:una? )?(?:patrulla|policias?|soldados?|militares?|estacion de policia|batallon|uniformados?)",
+         si=_r(r"(?:atacan|ataque|emboscada|asesinan|asesinado|matan|hieren) (?:a |contra )?(?:una? |\d+ )?(?:patrulla|policias?|soldados?|militares?|estacion de policia|batallon|uniformados?)",
                r"policias? (?:asesinad|herid|muert)", r"soldados? (?:asesinad|herid|muert)"),
          cifra=r"(?:policias|soldados|militares|uniformados|muert[oa]s|herid[oa]s)"),
     dict(id="desaparicion", foco="Seguridad y orden público", nombre="Desaparición", efecto="desfavorable", unidad="personas",
@@ -149,7 +151,8 @@ TIPOS = [
 ]
 TIPO = {t["id"]: t for t in TIPOS}
 # Orden de prioridad cuando un titular activa varios tipos del mismo foco: lo más específico primero.
-PRIORIDAD = [t["id"] for t in TIPOS]
+PRIORIDAD = ["masacre", "feminicidio", "ataque_fuerza_publica"] + [t["id"] for t in TIPOS
+                                                                    if t["id"] not in ("masacre", "feminicidio", "ataque_fuerza_publica")]
 
 # ---------------------------------------------------------------- 3. casos difíciles
 
@@ -161,6 +164,10 @@ RX_VIEJO = _r(r"hace \d+ anos", r"aniversario", r"se cumplen \d+ anos", r"\d+ an
               r"memoria de", r"conmemor")
 RX_METAFORA = _r(r"goleada", r"gol(?:es)?\b", r"partido", r"liga betplay", r"seleccion colombia", r"millonarios", r"nacional\b",
                  r"america de cali", r"junior\b", r"taquilla", r"pelicula", r"serie\b", r"novela", r"concierto", r"cancion")
+# Seguimiento: recompensas, perfiles, investigaciones y reacciones. Se unen a un hecho que ya existe, pero no crean uno nuevo.
+RX_SEGUIMIENTO = _r(r"recompensa", r"ofrecen \$?\d+", r"quien (?:es|era)", r"perfil de", r"responsables de", r"investigan", r"investigacion por",
+                    r"rechaz\w+ (?:el|la|los)", r"condena\w* (?:el|la) (?:ataque|atentado|asesinato|masacre)", r"homenaje", r"sepelio", r"velorio",
+                    r"marcha por", r"plantonn?", r"lo que se sabe")
 RX_ACTUALIZA = _r(r"(?:sube|aumenta|asciende|ascienden|suben|aumentan|ya son|van|llega|llegan) a \d+", r"cifra de")
 RX_ANUNCIO = _r(r"anuncia", r"anuncian", r"promete", r"prometen", r"proyecta", r"planea", r"buscara")
 
@@ -263,9 +270,14 @@ ciudad municipio departamento asesinan asesinado asesinada asesinados matan mata
 ataque hechos caso""".split())
 
 
+def raiz(w):
+    """Raíz corta para comparar: «explosivo» y «explosivos», «pública» y «públicas» cuentan como la misma palabra."""
+    return w[:6]
+
+
 def palabras(tn):
-    """Palabras distintivas y cifras de un titular normalizado: lo que comparan las reglas de unión."""
-    return {w for w in re.findall(r"[a-z0-9ñ]{4,}", tn) if w not in VACIAS} | set(re.findall(r"\b\d{1,4}\b", tn))
+    """Raíces de las palabras distintivas y cifras de un titular normalizado: lo que comparan las reglas de unión."""
+    return {raiz(w) for w in re.findall(r"[a-z0-9ñ]{4,}", tn) if w not in VACIAS} | set(re.findall(r"\b\d{1,4}\b", tn))
 
 
 def similitud(a, b):
@@ -293,6 +305,11 @@ def decidir_union(h, n):
         if misma_cifra and c >= 2:
             return "segura"
         return "dudosa" if s >= 0.25 and c >= 2 else None
+    if tipo in ("atentado", "ataque_fuerza_publica") and lugar_exacto and horas <= 24 and c >= 1:
+        # Ataques en el mismo municipio el mismo día: casi siempre son el mismo hecho contado distinto.
+        return "segura"
+    if n.get("seguimiento") and c >= 1 and (lugar_exacto or not h["municipio"]):
+        return "segura"
     if tipo in ("incendio_forestal", "inundacion", "deslizamiento", "racionamiento", "sismo") and lugar_exacto:
         # Un desastre dura días: mismo municipio y fechas que se solapan es el mismo hecho.
         return "segura"
@@ -360,8 +377,8 @@ def armar(noticias):
         for t, valor, clase, frag, estado in hallados:
             muni = n["ciudad"] if n.get("precision") in ("Municipio", "Ciudad") and n.get("ciudad") not in (None, "", "Sin ciudad", "Sin dato") else ""
             depto = n["departamento"] if n.get("iso", "").startswith("CO-") and n.get("departamento") not in ("Sin departamento", "Sin dato") else ""
-            lugar = set(re.findall(r"[a-z0-9ñ]{4,}", cat.norm(f"{muni} {depto} {n.get('ciudad', '')}")))
-            cand = dict(n, palabras=palabras(tn) - lugar, valor=valor, clase=clase, frag=frag, estado=estado, municipio=muni, departamento=depto)
+            lugar = {raiz(w) for w in re.findall(r"[a-z0-9ñ]{4,}", cat.norm(f"{muni} {depto} {n.get('ciudad', '')}"))}
+            cand = dict(n, seguimiento=bool(RX_SEGUIMIENTO.search(tn)), palabras=palabras(tn) - lugar, valor=valor, clase=clase, frag=frag, estado=estado, municipio=muni, departamento=depto)
             clave = (t["id"], n.get("iso") or "nacional")
             mejor, union = None, None
             for h in abiertos.get(clave, []):
@@ -371,6 +388,9 @@ def armar(noticias):
                     break
                 if u == "dudosa" and mejor is None:
                     mejor, union = h, u
+            if mejor is None and cand.get("seguimiento"):
+                descartes["seguimiento sin hecho previo"] = descartes.get("seguimiento sin hecho previo", 0) + 1
+                continue
             if mejor is None:
                 h = dict(tipo=t["id"], foco=t["foco"], efecto=t["efecto"], unidad=t["unidad"], estado=estado,
                          municipio=muni, departamento=depto, iso=n.get("iso", ""), ts=n["ts"], ts_ultimo=n["ts"],
