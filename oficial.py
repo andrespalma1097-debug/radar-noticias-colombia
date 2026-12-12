@@ -68,8 +68,10 @@ def desde_mes(hoy, meses=MESES):
     return date(a, m, 1)
 
 
-def resumir(clave, filas_api, corte, nombre, conjunto, medida, extraido):
-    """filas_api: [{mes, cod_depto, n}] → filas de la hoja, con el total nacional por mes."""
+def resumir(clave, filas_api, corte, nombre, conjunto, medida, extraido, corte_ref=None):
+    """filas_api: [{mes, cod_depto, n}] → filas de la hoja, con el total nacional por mes.
+    corte_ref: la fecha de corte de la extracción. En conjuntos con pocos casos, como masacres, la fecha más
+    reciente no es el corte: el último caso pudo ser el 26 y el mes estar completo."""
     por = {}
     nombres = {}
     for f in filas_api:
@@ -82,8 +84,9 @@ def resumir(clave, filas_api, corte, nombre, conjunto, medida, extraido):
         por[(mes, "CO")] = por.get((mes, "CO"), 0) + v
         nombres[iso] = f.get("departamento", "")
     nombres["CO"] = "Colombia"
-    corte_d = datetime.strptime(corte[:10], "%Y-%m-%d").date() if corte else None
-    mes_corte = corte[:7] if corte else ""
+    ref = corte_ref or corte
+    corte_d = datetime.strptime(ref[:10], "%Y-%m-%d").date() if ref else None
+    mes_corte = ref[:7] if ref else ""
     parcial = bool(corte_d) and corte_d.day < monthrange(corte_d.year, corte_d.month)[1]
     filas = []
     for (mes, iso), v in sorted(por.items()):
@@ -97,19 +100,22 @@ def recolectar(hoy=None):
     desde = desde_mes(hoy).isoformat()
     extraido = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
     filas, cortes = [], {}
+    for clave, conjunto, *_ in DELITOS:
+        cortes[clave] = consultar(conjunto, {"$select": "max(fecha_hecho) as m"})[0].get("m", "")
+    # El corte de la extracción es el más reciente entre los conjuntos: todos salen del mismo SIEDCO el mismo día.
+    corte_ref = max(cortes.values())
     for clave, conjunto, medida, nombre, _ in DELITOS:
-        corte = consultar(conjunto, {"$select": "max(fecha_hecho) as m"})[0].get("m", "")
+        corte = cortes[clave]
         datos = consultar(conjunto, {
             "$select": f"date_trunc_ym(fecha_hecho) as mes, cod_depto, max(departamento) as departamento, sum({medida}) as n",
             "$where": f"fecha_hecho >= '{desde}'",
             "$group": "mes, cod_depto",
             "$limit": "50000",
         })
-        f = resumir(clave, datos, corte, nombre, conjunto, medida, extraido)
-        print(f"{nombre}: {len(f)} filas · corte {corte[:10]}")
+        f = resumir(clave, datos, corte, nombre, conjunto, medida, extraido, corte_ref=corte_ref)
+        print(f"{nombre}: {len(f)} filas · último caso {corte[:10]} · corte {corte_ref[:10]}")
         filas += f
-        cortes[clave] = corte[:10]
-    return filas, cortes
+    return filas, {k: v[:10] for k, v in cortes.items()}
 
 
 def main():
@@ -130,7 +136,7 @@ def main():
     hoja.update(values=salida, range_name="A1", value_input_option=ValueInputOption.raw)
     if hoja.row_count > len(salida):
         hoja.batch_clear([f"A{len(salida) + 1}:K{hoja.row_count}"])
-    corte = min(cortes.values())
+    corte = max(cortes.values())
     etl.marcar_estado(libro, 7, "oficial", f"{len(DELITOS)} delitos · {len(filas)} filas · corte {corte}")
     return 0
 
