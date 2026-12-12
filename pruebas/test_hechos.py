@@ -189,3 +189,16 @@ def test_heridos_no_se_mezclan_con_muertos_y_nota_departamental_se_une():
           noticia(2, "Atentado terrorista en El Paujil, Caquetá, deja al menos 30 heridos", "B", t0 + timedelta(hours=3), iso="CO-CAQ", depto="Caquetá", ciudad="", prec="Departamento")]
     at = [x for x in h.armar(ns)[0] if x["tipo"] == "atentado"]
     assert len(at) == 1 and at[0]["valor"] == 2 and at[0]["unidad"] == "víctimas"
+
+
+def test_historia_larga_no_absorbe_hecho_nuevo_y_sismos_distintos():
+    t0 = datetime(2026, 12, 9, 15, 0)
+    kw = dict(iso="CO-NAR", depto="Nariño", ciudad="Pasto", prec="Municipio")
+    ns = [noticia(1, "Atentado con dron en Pasto durante visita presidencial", "A", t0, **kw),
+          noticia(2, "Procurador rechaza el atentado con dron en Pasto", "B", t0 + timedelta(hours=40), **kw),
+          noticia(3, "Nuevo atentado con explosivos contra estación de Policía en Pasto", "C", t0 + timedelta(hours=70), **kw)]
+    assert len([x for x in h.armar(ns)[0] if x["tipo"] == "atentado"]) == 2
+    kc = dict(iso="CO-VAC", depto="Valle del Cauca", ciudad="Cali", prec="Municipio")
+    ss = [noticia(4, "Sismo de magnitud 4,6 sacudió Cali", "A", t0, **kc),
+          noticia(5, "Temblor de magnitud 3,9 se sintió en Cali", "B", t0 + timedelta(hours=30), **kc)]
+    assert len([x for x in h.armar(ss)[0] if x["tipo"] == "sismo"]) == 2
