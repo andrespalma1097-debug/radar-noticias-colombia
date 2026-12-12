@@ -176,3 +176,16 @@ def test_hecho_que_ya_no_se_detecta_queda_retirado(tmp_path):
     con = sqlite3.connect(ruta)
     assert con.execute("SELECT estado FROM hechos").fetchone()[0] == "retirado"
     assert con.execute("SELECT motivo FROM historial WHERE campo='estado'").fetchone()[0].startswith("las reglas")
+
+
+def test_sismo_no_toma_el_anio():
+    r, _ = tipos("¡El sismo que sacudió al Tolima este 12 de diciembre de 2026!")
+    assert r[0][0] == "sismo" and r[0][1] is None
+
+
+def test_heridos_no_se_mezclan_con_muertos_y_nota_departamental_se_une():
+    t0 = datetime(2026, 12, 11, 4, 0)
+    ns = [noticia(1, "Atentado con motobomba en El Paujil deja 2 personas fallecidas", "A", t0, iso="CO-CAQ", depto="Caquetá", ciudad="El Paujil", prec="Municipio"),
+          noticia(2, "Atentado terrorista en El Paujil, Caquetá, deja al menos 30 heridos", "B", t0 + timedelta(hours=3), iso="CO-CAQ", depto="Caquetá", ciudad="", prec="Departamento")]
+    at = [x for x in h.armar(ns)[0] if x["tipo"] == "atentado"]
+    assert len(at) == 1 and at[0]["valor"] == 2 and at[0]["unidad"] == "víctimas"
