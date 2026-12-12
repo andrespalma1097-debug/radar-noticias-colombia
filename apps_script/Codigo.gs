@@ -135,6 +135,9 @@ function despachar_(req) {
     case 'prediccion':
       sesion_(req.t);
       return prediccion_();
+    case 'hechos':
+      sesion_(req.t);
+      return hechos_();
     case 'alertas_listar':
       return alertasListar_(sesion_(req.t));
     case 'alerta_crear':
@@ -1070,6 +1073,50 @@ function titulares_(req) {
     const o = {}; o[clave + '_N'] = String(trozos.length);
     trozos.forEach(function (t, i) { o[clave + '_' + i] = t; });
     try { cache.putAll(o, 1800); } catch (e) { /* sin caché */ }
+  }
+  return res;
+}
+
+/* ------------------------------------------------------ hechos (etapa 2, en prueba) */
+
+/**
+ * Hechos de Seguridad y Ambiente que arma hechos.py en la hoja HECHOS. Cada hecho trae su cifra, su lugar,
+ * sus noticias y su historial. Se guarda en caché 10 minutos.
+ */
+function hechos_() {
+  const cache = CacheService.getScriptCache(), n = cache.get('HECH1_N');
+  if (n) {
+    let txt = '';
+    for (let i = 0; i < Number(n); i++) { const c = cache.get('HECH1_' + i); if (c === null) { txt = ''; break; } txt += c; }
+    if (txt) return JSON.parse(txt);
+  }
+  const h = SpreadsheetApp.openById(CFG.SHEET_ID).getSheetByName('HECHOS');
+  if (!h || h.getLastRow() < 2) return { ok: true, listo: false, hechos: [] };
+  const v = h.getRange(1, 1, h.getLastRow(), h.getLastColumn()).getValues();
+  const cab = v[0], pos = {};
+  cab.forEach(function (c, i) { pos[c] = i; });
+  const limpio = function (x, m) { return String(x == null ? '' : x).replace(/^'/, '').replace(/[<>]/g, '').slice(0, m || 200); };
+  const json = function (x) { try { return JSON.parse(String(x || '[]')); } catch (e) { return []; } };
+  const hechos = v.slice(1).filter(function (f) { return f[pos.id]; }).slice(0, 1500).map(function (f) {
+    return {
+      id: limpio(f[pos.id], 20), tipo: limpio(f[pos.tipo], 40), nombre: limpio(f[pos.nombre], 60), foco: limpio(f[pos.foco], 60),
+      efecto: limpio(f[pos.efecto], 20), nivel: Number(f[pos.nivel_efecto]) || 0, estado: limpio(f[pos.estado], 20),
+      desc: limpio(f[pos.descripcion], 200), valor: f[pos.valor] === '' ? null : Number(f[pos.valor]), clase: limpio(f[pos.clase], 10),
+      unidad: limpio(f[pos.unidad], 20), frag: limpio(f[pos.fragmento], 120), dep: limpio(f[pos.departamento], 60), iso: limpio(f[pos.iso], 8),
+      mun: limpio(f[pos.municipio], 60), fecha: limpio(f[pos.fecha_suceso], 10), primera: limpio(f[pos.primera_publicacion], 16),
+      ultima: limpio(f[pos.ultima_publicacion], 16), medios: Number(f[pos.n_medios]) || 0, notas: Number(f[pos.n_noticias]) || 0,
+      corr: limpio(f[pos.corroboracion], 30), calidad: limpio(f[pos.calidad], 12), union: limpio(f[pos.union], 10),
+      ev: json(f[pos.noticias]).slice(0, 12).map(function (e) { return [limpio(e[0], 80), /^https?:\/\//i.test(String(e[1])) ? String(e[1]).slice(0, 2000) : '', limpio(e[2], 16), limpio(e[3], 200), e[4] == null ? null : Number(e[4])]; }),
+      hist: json(f[pos.historial]).slice(0, 10).map(function (x) { return { fecha: limpio(x.fecha, 16), antes: x.antes, despues: x.despues, medio: limpio(x.medio, 80), motivo: limpio(x.motivo, 60) }; })
+    };
+  });
+  const res = { ok: true, listo: true, hechos: hechos, generado: Date.now() };
+  const txt = JSON.stringify(res), trozos = [];
+  for (let i = 0; i < txt.length; i += 90000) trozos.push(txt.slice(i, i + 90000));
+  if (trozos.length <= 20) {
+    const o = { HECH1_N: String(trozos.length) };
+    trozos.forEach(function (t, i) { o['HECH1_' + i] = t; });
+    try { cache.putAll(o, 600); } catch (e) { /* sin caché */ }
   }
   return res;
 }
