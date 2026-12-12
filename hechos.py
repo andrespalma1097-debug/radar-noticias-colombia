@@ -34,7 +34,7 @@ import catalogos as cat
 
 ZONA_TXT = "America/Bogota"
 FOCOS = ("Seguridad y orden público", "Ambiente y clima")
-VERSION_REGLAS = "2026-12-12.1"
+VERSION_REGLAS = "2026-12-12.2"
 
 # ---------------------------------------------------------------- 1. normalizar
 
@@ -513,6 +513,13 @@ def guardar_sqlite(ruta, hechos, ahora=None):
             ya = con.execute("SELECT 1 FROM historial WHERE hecho=? AND fecha=? AND campo='valor'", (h["id"], x["fecha"])).fetchone()
             if not ya:
                 con.execute("INSERT INTO historial VALUES (?,?,?,?,?,?,?)", (h["id"], x["fecha"], "valor", str(x["antes"]), str(x["despues"]), x["medio"], x["motivo"]))
+    # Un hecho de los últimos 20 días que las reglas ya no detectan no se borra: queda retirado, con su motivo.
+    ventana = (datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=20)).strftime("%Y-%m-%d")
+    vivos = {h["id"] for h in hechos}
+    for (hid, est) in con.execute("SELECT id, estado FROM hechos WHERE fecha_suceso >= ? AND estado != 'retirado'", (ventana,)).fetchall():
+        if hid not in vivos:
+            con.execute("UPDATE hechos SET estado='retirado', actualizado=? WHERE id=?", (ahora, hid))
+            con.execute("INSERT INTO historial VALUES (?,?,?,?,?,?,?)", (hid, ahora, "estado", est, "retirado", "", "las reglas " + VERSION_REGLAS + " ya no lo detectan"))
     limite = (datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=400)).strftime("%Y-%m-%d")
     con.execute("DELETE FROM evidencia WHERE hecho IN (SELECT id FROM hechos WHERE fecha_suceso < ?)", (limite,))
     con.execute("DELETE FROM hechos WHERE fecha_suceso < ?", (limite,))
