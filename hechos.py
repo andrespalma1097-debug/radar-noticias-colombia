@@ -34,7 +34,7 @@ import catalogos as cat
 
 ZONA_TXT = "America/Bogota"
 FOCOS = ("Seguridad y orden público", "Ambiente y clima")
-VERSION_REGLAS = "2026-12-12.6"
+VERSION_REGLAS = "2026-12-12.7"
 
 # ---------------------------------------------------------------- 1. normalizar
 
@@ -76,7 +76,8 @@ TIPOS = [
     dict(id="feminicidio", foco="Seguridad y orden público", nombre="Feminicidio", efecto="desfavorable", unidad="víctimas",
          si=_r(r"feminicidi"), cifra=VICTIMAS),
     dict(id="homicidio", foco="Seguridad y orden público", nombre="Homicidio", efecto="desfavorable", unidad="víctimas",
-         si=_r(r"asesin(?:an|ado|ada|ados|adas|ato|o\b|aron)", r"homicidi", r"mat(?:an|aron|o) a", r"\bmataron\b",
+         si=_r(r"asesin(?:an|ado|ada|ados|adas|ato|o\b|aron)", r"homicidi", r"mat(?:an|aron|o) a", r"\bmataron\b", r"sicariato (?:en|deja|dejo)",
+               r"termino con (?:un|una|\d+) muert", r"rina .*muert",
                r"(?:muert[oa]s?|muere|murio) (?:a bala|a tiros|baleado|apunalad)", r"muertos? a tiros",
                r"(?:deja|dejo|dejaron) (?:un|una|\d+) (?:muert|persona fallecid|personas? (?:muert|fallecid))",
                r"(?:muere|murio|fallecio) .*(?:tras ser balead|herid[oa] en (?:ataque|atentado)|atentado a bala|ataque sicarial)",
@@ -137,7 +138,7 @@ TIPOS = [
          unidad="eventos", si=_r(r"desarticul", r"desmantel"), cifra=r"(?:bandas|estructuras|redes)"),
     dict(id="medida_orden_publico", foco="Seguridad y orden público", nombre="Medida de orden público",
          efecto="sin efecto", unidad="eventos", si=_r(r"toque de queda", r"ley seca", r"consejo de seguridad",
-                                                       r"militarizacion", r"pico y parrillero")),
+                                                       r"militariz", r"pico y parrillero")),
     # ----- Ambiente y clima
     dict(id="incendio_forestal", foco="Ambiente y clima", nombre="Incendio forestal", efecto="desfavorable",
          unidad="hectáreas", si=_r(r"incendio forestal", r"incendios forestales", r"incendio de cobertura vegetal",
@@ -305,6 +306,9 @@ def detectar(titulo, categoria):
             hallados = [captura] + [t for t in hallados if t["id"] != "captura"]
     elif tipos[0] in CRIMENES and RX_JUDICIAL.search(tn):
         return [], "decisión judicial"
+    # Una medida de orden público tomada tras un hecho es la noticia del titular.
+    if "medida_orden_publico" in tipos and TIPO["medida_orden_publico"]["si"].search(tn):
+        hallados = [TIPO["medida_orden_publico"]] + [t for t in hallados if t["id"] != "medida_orden_publico"]
     principal = hallados[0]
     if principal["id"] in CRIMENES and RX_REACCION.search(tn) and not (RX_DATOS.search(tn) and not TIPO["captura"]["si"].search(tn)):
         return [], "reacción o seguimiento"
@@ -316,7 +320,7 @@ def detectar(titulo, categoria):
     principal = hallados[0]
     elegidos = [principal]
     for t in hallados[1:]:
-        if t["efecto"] != principal["efecto"] and t["foco"] == principal["foco"] and t["efecto"] != "sin efecto":
+        if (t["efecto"] != principal["efecto"] and t["foco"] == principal["foco"] and "sin efecto" not in (t["efecto"], principal["efecto"])):
             elegidos.append(t)
             break
     salida = []
