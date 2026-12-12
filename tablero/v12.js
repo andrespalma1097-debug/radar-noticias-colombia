@@ -20,6 +20,8 @@
 
 var MESES12 = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 function fecha12(f) { var p = String(f).split('-'); return p.length < 3 ? f : (+p[2]) + ' ' + MESES12[(+p[1] || 1) - 1] + ' ' + p[0]; }
+/* El corte de la extracción es la fecha más reciente entre los conjuntos: salen del mismo SIEDCO. */
+function corte12(O) { return Object.keys(O.meta).map(function (d) { return O.meta[d].corte; }).sort().pop() || ''; }
 function mes12(m) { var p = String(m).split('-'); return MESES12[(+p[1] || 1) - 1] + ' ' + p[0]; }
 function mesAntes12(m, n) { var p = String(m).split('-'), a = +p[0], k = +p[1] - n; while (k <= 0) { k += 12; a--; } return a + '-' + (k < 10 ? '0' : '') + k; }
 
@@ -49,7 +51,7 @@ function tarjeta12(d, iso) {
   return '<div class="o12c"><div class="k">' + esc(m.nombre) + ' · ' + mes12(ult) + '</div><div class="v">' + fN(v) + '</div>' +
     '<div class="c">' + comp + '</div>' +
     '<svg viewBox="0 0 100 30" preserveAspectRatio="none" role="img" aria-label="' + esc(m.nombre) + ', últimos 12 meses cerrados">' + barras + '</svg>' +
-    (parc ? '<div class="c">' + mes12(parc) + ' va en ' + fN(s[parc][0]) + ', parcial hasta el ' + esc(m.corte.slice(8)) + '</div>' : '') + '</div>';
+    (parc ? '<div class="c">' + mes12(parc) + ' va en ' + fN(s[parc][0]) + ', parcial hasta el ' + esc(String(+corte12(S.H.oficial).slice(8))) + '</div>' : '') + '</div>';
 }
 
 function bloqueOficial12() {
@@ -59,7 +61,7 @@ function bloqueOficial12() {
   var orden = ['homicidio', 'masacre', 'secuestro', 'extorsion', 'terrorismo'].filter(function (d) { return O.meta[d]; });
   var tarjetas = orden.map(function (d) { return tarjeta12(d, iso); }).join('');
   if (!tarjetas) return '';
-  var corte = orden.map(function (d) { return O.meta[d].corte; }).sort()[0];
+  var corte = corte12(O);
   var fuentes = orden.map(function (d) {
     return '<a href="https://www.datos.gov.co/d/' + esc(O.meta[d].conjunto) + '" target="_blank" rel="noopener noreferrer">' + esc(O.meta[d].nombre) + '</a>';
   }).join(' · ');
