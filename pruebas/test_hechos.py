@@ -202,3 +202,13 @@ def test_historia_larga_no_absorbe_hecho_nuevo_y_sismos_distintos():
     ss = [noticia(4, "Sismo de magnitud 4,6 sacudió Cali", "A", t0, **kc),
           noticia(5, "Temblor de magnitud 3,9 se sintió en Cali", "B", t0 + timedelta(hours=30), **kc)]
     assert len([x for x in h.armar(ss)[0] if x["tipo"] == "sismo"]) == 2
+
+
+def test_historia_grande_suma_notas_de_tres_dias():
+    t0 = datetime(2026, 12, 9, 15, 0)
+    kw = dict(iso="CO-NAR", depto="Nariño", ciudad="Pasto", prec="Municipio")
+    ns = [noticia(i, "Atentado con dron en Pasto contra la comitiva presidencial", m, t0 + timedelta(minutes=i), **kw) for i, m in enumerate("ABCDE")]
+    ns.append(noticia(9, "Fiscalía revela pistas del atentado con dron en Pasto contra la comitiva", "F", t0 + timedelta(hours=60), **kw))
+    ns.append(noticia(10, "Nuevo atentado con explosivos en Pasto deja dos heridos", "G", t0 + timedelta(hours=62), **kw))
+    at = [x for x in h.armar(ns)[0] if x["tipo"] == "atentado"]
+    assert len(at) == 2 and max(x["n_noticias"] for x in at) == 6
