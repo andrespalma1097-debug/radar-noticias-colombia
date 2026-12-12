@@ -1083,11 +1083,32 @@ function titulares_(req) {
  * Hechos de Seguridad y Ambiente que arma hechos.py en la hoja HECHOS. Cada hecho trae su cifra, su lugar,
  * sus noticias y su historial. Se guarda en caché 10 minutos.
  */
+// Cifras oficiales (Policía Nacional vía datos.gov.co) por delito, mes y departamento, en filas compactas:
+// [delito, mes, iso, valor, parcial]. meta trae el nombre, el conjunto, el corte y el tipo de hecho con que se compara.
+function oficial_() {
+  const h = SpreadsheetApp.openById(CFG.SHEET_ID).getSheetByName('OFICIAL');
+  if (!h || h.getLastRow() < 2) return { filas: [], meta: {} };
+  const v = h.getRange(1, 1, h.getLastRow(), h.getLastColumn()).getValues();
+  const pos = {}; v[0].forEach(function (c, i) { pos[c] = i; });
+  const tipos = { homicidio: 'homicidio', masacre: 'masacre', secuestro: 'secuestro', extorsion: 'extorsion', terrorismo: 'atentado' };
+  const meta = {}, filas = [];
+  v.slice(1).forEach(function (f) {
+    const d = String(f[pos.delito] || '');
+    if (!tipos[d]) return;
+    const mes = String(f[pos.mes] || '').slice(0, 7), iso = String(f[pos.iso] || '').slice(0, 8);
+    if (!/^\d{4}-\d{2}$/.test(mes) || !/^CO(-[A-Z]{2,3})?$/.test(iso)) return;
+    if (!meta[d]) meta[d] = { nombre: String(f[pos.nombre] || '').slice(0, 60), conjunto: String(f[pos.conjunto] || '').replace(/[^a-z0-9-]/g, '').slice(0, 12),
+      corte: String(f[pos.corte] || '').slice(0, 10), extraido: String(f[pos.extraido] || '').slice(0, 16), tipo: tipos[d] };
+    filas.push([d, mes, iso, Number(f[pos.valor]) || 0, f[pos.parcial] === 'sí' ? 1 : 0]);
+  });
+  return { filas: filas, meta: meta };
+}
+
 function hechos_() {
-  const cache = CacheService.getScriptCache(), n = cache.get('HECH1_N');
+  const cache = CacheService.getScriptCache(), n = cache.get('HECH2_N');
   if (n) {
     let txt = '';
-    for (let i = 0; i < Number(n); i++) { const c = cache.get('HECH1_' + i); if (c === null) { txt = ''; break; } txt += c; }
+    for (let i = 0; i < Number(n); i++) { const c = cache.get('HECH2_' + i); if (c === null) { txt = ''; break; } txt += c; }
     if (txt) return JSON.parse(txt);
   }
   const h = SpreadsheetApp.openById(CFG.SHEET_ID).getSheetByName('HECHOS');
@@ -1110,12 +1131,12 @@ function hechos_() {
       hist: json(f[pos.historial]).slice(0, 10).map(function (x) { return { fecha: limpio(x.fecha, 16), antes: x.antes, despues: x.despues, medio: limpio(x.medio, 80), motivo: limpio(x.motivo, 60) }; })
     };
   });
-  const res = { ok: true, listo: true, hechos: hechos, generado: Date.now() };
+  const res = { ok: true, listo: true, hechos: hechos, oficial: oficial_(), generado: Date.now() };
   const txt = JSON.stringify(res), trozos = [];
   for (let i = 0; i < txt.length; i += 90000) trozos.push(txt.slice(i, i + 90000));
   if (trozos.length <= 20) {
-    const o = { HECH1_N: String(trozos.length) };
-    trozos.forEach(function (t, i) { o['HECH1_' + i] = t; });
+    const o = { HECH2_N: String(trozos.length) };
+    trozos.forEach(function (t, i) { o['HECH2_' + i] = t; });
     try { cache.putAll(o, 600); } catch (e) { /* sin caché */ }
   }
   return res;
