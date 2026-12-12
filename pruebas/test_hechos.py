@@ -1,0 +1,131 @@
+"""Pruebas del motor de hechos: tipos, cifras, casos difíciles y uniones. Cada caso sale de la tabla del análisis."""
+from datetime import datetime, timedelta
+
+import hechos as h
+
+
+def tipos(titulo, foco="Seguridad y orden público"):
+    res, motivo = h.detectar(titulo, foco)
+    return [(t["id"], v, c, e) for t, v, c, f, e in res], motivo
+
+
+def test_normaliza_numeros_en_letras():
+    assert h.normalizar("Masacre deja cinco muertos") == "masacre deja 5 muertos"
+    assert h.normalizar("1.200 hectáreas quemadas") == "1200 hectareas quemadas"
+
+
+def test_masacre_con_victimas():
+    r, _ = tipos("Masacre en zona rural de Tumaco deja cinco muertos")
+    assert r[0][:3] == ("masacre", 5.0, "exacto")
+
+
+def test_minimo_no_es_exacto():
+    r, _ = tipos("Más de 20 muertos tras bombardeo en Antioquia")
+    assert r[0][1] == 20.0 and r[0][2] == "minimo"
+
+
+def test_negacion_no_cuenta_victimas():
+    r, _ = tipos("Atentado contra estación de policía, sin heridos")
+    assert r[0][0] == "atentado" and r[0][1] is None
+
+
+def test_hipotesis_es_anuncio():
+    r, _ = tipos("Podría haber nuevo secuestro masivo en el Cauca, advierte la Defensoría")
+    assert r and r[0][3] == "anunciado"
+
+
+def test_metafora_deportiva_no_es_hecho():
+    r, motivo = tipos("Masacre en el Campín: Millonarios goleó 5-0")
+    assert r == [] and motivo == "deporte o entretenimiento"
+
+
+def test_hecho_viejo():
+    r, motivo = tipos("Hace 10 años ocurrió la tragedia de Mocoa")
+    assert r == [] and motivo == "hecho viejo"
+
+
+def test_cifra_que_se_actualiza():
+    r, _ = tipos("Sube a 7 la cifra de muertos por el deslizamiento en Rosas", "Ambiente y clima")
+    assert r[0][0] == "deslizamiento" and r[0][1] == 7.0 and r[0][3] == "actualizado"
+
+
+def test_captura_sin_efecto_y_presunto():
+    res, _ = h.detectar("Capturan a presunto extorsionista en Neiva", "Seguridad y orden público")
+    assert res[0][0]["id"] == "captura" and res[0][0]["efecto"] == "sin efecto"
+
+
+def test_rescate_favorable():
+    res, _ = h.detectar("Rescatan a dos menores secuestrados en Arauca", "Seguridad y orden público")
+    ids = [t["id"] for t, *_ in res]
+    assert "rescate" in ids and any(t["efecto"] == "favorable" for t, *_ in res)
+
+
+def test_incendio_hectareas():
+    r, _ = tipos("Incendio forestal en el cerro consume 150 hectáreas en Santa Marta", "Ambiente y clima")
+    assert r[0][:2] == ("incendio_forestal", 150.0)
+
+
+def test_sismo_magnitud():
+    r, _ = tipos("Sismo de magnitud 4,8 sacudió a Bucaramanga", "Ambiente y clima")
+    assert r[0][0] == "sismo" and r[0][1] == 4.8
+
+
+def test_anio_no_es_cifra():
+    r, _ = tipos("Homicidios en 2026 en Cali", "Seguridad y orden público")
+    assert r[0][0] == "homicidio" and r[0][1] is None
+
+
+def noticia(i, titulo, fuente, ts, iso="CO-ANT", depto="Antioquia", ciudad="", prec="Departamento", foco="Seguridad y orden público"):
+    return dict(id=f"n{i}", titulo=titulo, fuente=fuente, enlace=f"https://x.co/{i}", ts=ts, categoria=foco,
+                departamento=depto, iso=iso, ciudad=ciudad, precision=prec, tipo_contenido="noticia")
+
+
+def test_siete_medios_un_solo_hecho():
+    t0 = datetime(2026, 12, 11, 8, 0)
+    T = ["Gobierno reporta 20 muertos en bombardeo contra disidencias y el Clan del Golfo en Antioquia",
+         "Autoridades confirman 20 muertos tras bombardeo contra estructuras armadas en Antioquia",
+         "Confirman 20 muertos tras bombardeo contra el Clan del Golfo y las Farc en Antioquia",
+         "Muertos por bombardeo en Yarumal y Valdivia, Antioquia, ascienden a 20",
+         "Bombardeo contra disidencias de las Farc deja 20 muertos en Antioquia"]
+    ns = [noticia(i, t, f"Medio {i}", t0 + timedelta(hours=i)) for i, t in enumerate(T)]
+    hechos, _ = h.armar(ns)
+    bomb = [x for x in hechos if x["tipo"] == "atentado"]
+    assert len(bomb) == 1, [x["descripcion"] for x in hechos]
+    assert bomb[0]["n_medios"] == 5 and bomb[0]["valor"] == 20.0
+
+
+def test_dos_homicidios_distintos_no_se_unen():
+    t0 = datetime(2026, 12, 11, 8, 0)
+    ns = [noticia(1, "Asesinan a comerciante en el barrio Robledo de Medellín", "A", t0, ciudad="Medellín", prec="Municipio"),
+          noticia(2, "Asesinan a joven en el barrio Manrique de Medellín", "B", t0 + timedelta(hours=3), ciudad="Medellín", prec="Municipio")]
+    hechos, _ = h.armar(ns)
+    assert len([x for x in hechos if x["tipo"] == "homicidio"]) == 2
+
+
+def test_cifra_actualizada_queda_en_historial():
+    t0 = datetime(2026, 12, 11, 8, 0)
+    ns = [noticia(1, "Deslizamiento en Rosas deja 3 muertos", "A", t0, iso="CO-CAU", depto="Cauca", ciudad="Rosas", prec="Municipio", foco="Ambiente y clima"),
+          noticia(2, "Sube a 7 la cifra de muertos por el deslizamiento en Rosas", "B", t0 + timedelta(hours=10), iso="CO-CAU", depto="Cauca",
+                  ciudad="Rosas", prec="Municipio", foco="Ambiente y clima")]
+    hechos, _ = h.armar(ns)
+    d = [x for x in hechos if x["tipo"] == "deslizamiento"]
+    assert len(d) == 1 and d[0]["valor"] == 7.0 and d[0]["historial"][0]["antes"] == 3.0
+
+
+def test_sqlite_guarda_historial(tmp_path):
+    t0 = datetime(2026, 12, 11, 8, 0)
+    ns = [noticia(1, "Deslizamiento en Rosas deja 3 muertos", "A", t0, iso="CO-CAU", depto="Cauca", ciudad="Rosas", prec="Municipio", foco="Ambiente y clima")]
+    ruta = str(tmp_path / "h.sqlite")
+    hechos, _ = h.armar(ns)
+    assert h.guardar_sqlite(ruta, hechos)[0] == 1
+    ns.append(noticia(2, "Sube a 7 la cifra de muertos por el deslizamiento en Rosas", "B", t0 + timedelta(hours=10), iso="CO-CAU",
+                      depto="Cauca", ciudad="Rosas", prec="Municipio", foco="Ambiente y clima"))
+    hechos, _ = h.armar(ns)
+    nuevos, act, total = h.guardar_sqlite(ruta, hechos)
+    assert (nuevos, total) == (0, 1) and act == 1
+    import sqlite3
+    con = sqlite3.connect(ruta)
+    assert con.execute("SELECT antes, despues FROM historial WHERE campo='valor' ORDER BY fecha").fetchall()[0] == ("3.0", "7.0")
+    # La base pública no guarda titulares completos.
+    cols = [r[1] for r in con.execute("PRAGMA table_info(evidencia)")]
+    assert "titulo" not in cols
