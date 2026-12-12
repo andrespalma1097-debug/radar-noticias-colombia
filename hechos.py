@@ -34,7 +34,7 @@ import catalogos as cat
 
 ZONA_TXT = "America/Bogota"
 FOCOS = ("Seguridad y orden público", "Ambiente y clima")
-VERSION_REGLAS = "2026-12-12.3"
+VERSION_REGLAS = "2026-12-12.4"
 
 # ---------------------------------------------------------------- 1. normalizar
 
@@ -288,10 +288,13 @@ def similitud(a, b):
 
 def decidir_union(h, n):
     """'segura', 'dudosa' o None. h: hecho abierto; n: candidato con las mismas claves de tipo y lugar."""
-    horas = abs((n["ts"] - h["ts_ultimo"]).total_seconds()) / 3600
     tipo = h["tipo"]
-    ventana = 24 * 5 if tipo in ("incendio_forestal", "inundacion", "racionamiento", "deforestacion") else 48
-    if horas > ventana:
+    lento = tipo in ("incendio_forestal", "inundacion", "racionamiento", "deforestacion")
+    # Un seguimiento se mide desde la última nota; un hecho nuevo, desde la primera, para que una historia larga
+    # no absorba un hecho distinto en el mismo lugar días después.
+    desde = h["ts_ultimo"] if (n.get("seguimiento") or lento) else h["ts"]
+    horas = abs((n["ts"] - desde).total_seconds()) / 3600
+    if horas > (24 * 5 if lento else 48):
         return None
     s, c = similitud(h["palabras"], n["palabras"])
     misma_cifra = n["valor"] is not None and any(v == n["valor"] for v in h["valores"])
@@ -315,7 +318,10 @@ def decidir_union(h, n):
         return "segura"
     if n.get("seguimiento") and c >= 1 and (lugar_exacto or not h["municipio"]):
         return "segura"
-    if tipo in ("incendio_forestal", "inundacion", "deslizamiento", "racionamiento", "sismo") and lugar_exacto:
+    if tipo == "sismo":
+        # Cada sismo es un hecho distinto: se unen solo notas de la misma hora o con la misma magnitud.
+        return "segura" if (misma_cifra or horas <= 3) and (lugar_exacto or c >= 1) else None
+    if tipo in ("incendio_forestal", "inundacion", "deslizamiento", "racionamiento") and lugar_exacto:
         # Un desastre dura días: mismo municipio y fechas que se solapan es el mismo hecho.
         return "segura"
     if n["estado"] == "actualizado" and c >= 2 and (lugar_exacto or not h["municipio"]):
