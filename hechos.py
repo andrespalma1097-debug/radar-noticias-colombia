@@ -34,7 +34,7 @@ import catalogos as cat
 
 ZONA_TXT = "America/Bogota"
 FOCOS = ("Seguridad y orden público", "Ambiente y clima")
-VERSION_REGLAS = "2026-12-12.4"
+VERSION_REGLAS = "2026-12-12.5"
 
 # ---------------------------------------------------------------- 1. normalizar
 
@@ -168,6 +168,9 @@ RX_METAFORA = _r(r"goleada", r"gol(?:es)?\b", r"partido", r"liga betplay", r"sel
 RX_SEGUIMIENTO = _r(r"recompensa", r"ofrecen \$?\d+", r"quien (?:es|era)", r"perfil de", r"responsables de", r"investigan", r"investigacion por",
                     r"rechaz\w+ (?:el|la|los)", r"condena\w* (?:el|la) (?:ataque|atentado|asesinato|masacre)", r"homenaje", r"sepelio", r"velorio",
                     r"marcha por", r"plantonn?", r"lo que se sabe")
+# «Nuevo atentado», «otro ataque»: el titular avisa que es un hecho distinto aunque sea en el mismo lugar.
+RX_NUEVO = _r(r"\bnuev[oa]s? (?:atentado|ataque|masacre|homicidio|secuestro|sismo|temblor|explosion)", r"\botr[oa]s? (?:atentado|ataque|masacre|explosion)",
+              r"segund[oa] (?:atentado|ataque|explosion)")
 RX_ACTUALIZA = _r(r"(?:sube|aumenta|asciende|ascienden|suben|aumentan|ya son|van|llega|llegan) a \d+", r"cifra de")
 RX_ANUNCIO = _r(r"anuncia", r"anuncian", r"promete", r"prometen", r"proyecta", r"planea", r"buscara")
 
@@ -294,7 +297,9 @@ def decidir_union(h, n):
     # no absorba un hecho distinto en el mismo lugar días después.
     desde = h["ts_ultimo"] if (n.get("seguimiento") or lento) else h["ts"]
     horas = abs((n["ts"] - desde).total_seconds()) / 3600
-    if horas > (24 * 5 if lento else 48):
+    # Una historia grande, contada por cinco medios o más, sigue generando notas durante tres días.
+    grande = len({x["fuente"] for x in h["noticias"]}) >= 5 and not RX_NUEVO.search(n.get("tn", ""))
+    if horas > (24 * 5 if lento else 72 if grande else 48):
         return None
     s, c = similitud(h["palabras"], n["palabras"])
     misma_cifra = n["valor"] is not None and any(v == n["valor"] for v in h["valores"])
@@ -313,7 +318,7 @@ def decidir_union(h, n):
         if misma_cifra and c >= 2:
             return "segura"
         return "dudosa" if s >= 0.25 and c >= 2 else None
-    if tipo in ("atentado", "ataque_fuerza_publica") and lugar_exacto and horas <= 24 and c >= 1:
+    if tipo in ("atentado", "ataque_fuerza_publica") and lugar_exacto and ((horas <= 24 and c >= 1) or (grande and c >= 2)):
         # Ataques en el mismo municipio el mismo día: casi siempre son el mismo hecho contado distinto.
         return "segura"
     if n.get("seguimiento") and c >= 1 and (lugar_exacto or not h["municipio"]):
