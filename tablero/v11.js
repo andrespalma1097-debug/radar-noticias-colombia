@@ -61,15 +61,18 @@ function bloqueHechos11() {
   var porTipo = function (ef) {
     var o = {};
     hs.filter(function (h) { return h.efecto === ef; }).forEach(function (h) {
-      var a = o[h.nombre] || (o[h.nombre] = { n: 0, v: 0, conV: 0, u: h.unidad });
-      a.n++; if (h.valor != null && h.unidad !== 'eventos') { a.v += h.valor; a.conV++; }
+      var a = o[h.nombre] || (o[h.nombre] = { n: 0, vs: {}, conV: 0 });
+      a.n++;
+      if (h.valor != null && h.unidad !== 'eventos') { a.vs[h.unidad] = (a.vs[h.unidad] || 0) + h.valor; a.conV++; }
     });
     return Object.keys(o).map(function (k) { return { k: k, a: o[k] }; }).sort(function (x, y) { return y.a.n - x.a.n; });
   };
   var col = function (ef, cls, nom) {
     var ls = porTipo(ef);
     return '<div class="h11c ' + cls + '"><h4>' + nom + '</h4>' + (ls.length ? ls.map(function (x) {
-      var a = x.a, txt = fN(a.n) + (a.n === 1 ? ' hecho' : ' hechos') + (a.conV ? ' · ' + cifra11(a.v, a.u) + (a.conV < a.n ? ' en ' + fN(a.conV) + ' con cifra' : '') : '');
+      // Muertos y heridos se muestran por separado: nunca se suman unidades distintas.
+      var a = x.a, cif = Object.keys(a.vs).map(function (u) { return cifra11(a.vs[u], u); }).join(' · ');
+      var txt = fN(a.n) + (a.n === 1 ? ' hecho' : ' hechos') + (a.conV ? ' · ' + cif + (a.conV < a.n ? ' en ' + fN(a.conV) + ' con cifra' : '') : '');
       return '<div class="h11t"><span>' + esc(x.k) + '</span><b>' + txt + '</b></div>';
     }).join('') : '<div class="h11t"><span>Ninguno reportado</span></div>') + '</div>';
   };
