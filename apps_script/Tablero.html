@@ -1054,7 +1054,7 @@ body.light .ticker .mov{color:#0F172A}body.light .v6nav button{color:#0F172A}
     <nav class="tabs" id="tabs"></nav>
     <section class="barra" id="barra"></section>
     <main id="vista"><div class="cargando"><div><i></i>Cargando el radar…</div></div></main>
-    <footer style="padding:24px 0 40px;color:var(--dim);font-size:12px;line-height:1.7">Noticias en vivo: Google Noticias, cada 30 minutos. Tendencias, tensión y pronóstico: histórico diario de Google Noticias con las mismas reglas, recalculado cada mañana. El tema, la gravedad y el lugar de cada titular se asignan con reglas automáticas; son una orientación y no un juicio editorial. Los signos ? explican cada cifra.<br><span id="verTab">Versión del tablero: 1069e06</span></footer>
+    <footer style="padding:24px 0 40px;color:var(--dim);font-size:12px;line-height:1.7">Noticias en vivo: Google Noticias, cada 30 minutos. Tendencias, tensión y pronóstico: histórico diario de Google Noticias con las mismas reglas, recalculado cada mañana. El tema, la gravedad y el lugar de cada titular se asignan con reglas automáticas; son una orientación y no un juicio editorial. Los signos ? explican cada cifra.<br><span id="verTab">Versión del tablero: 1dc6579</span></footer>
   </div>
 </div>
 <div id="tip"></div><div id="velo" role="dialog" aria-modal="true" aria-labelledby="veloT"><div class="cajam"><div class="ico">⤓</div><h3 id="veloT">Descarga disponible con cuenta completa</h3><p>Puedes ver el boletín completo con tus filtros. Para descargarlo en PDF o PNG, pide una cuenta completa y te la activamos.</p><div class="acc"><a class="btn pri" id="veloPedir" href="#">Pedir cuenta completa</a><button class="btn" id="veloVer" type="button">Ver el boletín</button></div></div></div>
@@ -4148,7 +4148,8 @@ function bloqueHechos11() {
       '<ul class="h11ev">' + ev + '</ul>' + (h.frag ? '<div class="h11ev">Cifra tomada de: «' + esc(h.frag) + '»</div>' : '') + hist + '</details>';
   };
   return '<div class="p h11">' + titulo +
-    '<div class="h11res"><span><b>' + fN(hs.length) + '</b> hechos a partir de <b>' + fN(notas) + '</b> notas</span><span>Las cifras son las reportadas en titulares</span></div>' +
+    '<div class="h11res"><span><b>' + fN(hs.length) + '</b> hechos a partir de <b>' + fN(notas) + '</b> notas</span><span>Las cifras son las reportadas en titulares</span>' +
+    (S.H.calidad ? '<span>Calidad del motor: ' + esc(S.H.calidad.replace(/^prueba: /, '').split(' · ').slice(0, 2).join(' · ').replace(/(\d)\.(\d)/g, '$1,$2')) + ayuda('Mil titulares reales etiquetados uno por uno, sin ver la respuesta del motor; 300 se apartan solo para medir. Las etiquetas las puso Claude, sin revisión humana. La meta es 95 % de precisión y 85 % de cobertura; mientras no se alcance, el bloque sigue marcado como prueba.') + '</span>' : '') + '</div>' +
     '<div class="h11col">' + col('desfavorable', 'ne', 'Efecto desfavorable') + col('favorable', 'po', 'Efecto favorable') + col('sin efecto', 'si', 'Sin efecto marcado') + '</div>' +
     '<div class="h11l"><h4>Los hechos con más efecto · toca uno para ver sus notas</h4>' + lista.map(fila).join('') + '</div></div>';
 }

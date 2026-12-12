@@ -1131,7 +1131,10 @@ function hechos_() {
       hist: json(f[pos.historial]).slice(0, 10).map(function (x) { return { fecha: limpio(x.fecha, 16), antes: x.antes, despues: x.despues, medio: limpio(x.medio, 80), motivo: limpio(x.motivo, 60) }; })
     };
   });
-  const res = { ok: true, listo: true, hechos: hechos, oficial: oficial_(), generado: Date.now() };
+  // Medida de calidad del motor contra el banco de titulares de prueba (fila 8 de ESTADO, escrita por banco.py).
+  let calidad = '';
+  try { const e = SpreadsheetApp.openById(CFG.SHEET_ID).getSheetByName('ESTADO'); if (e && e.getLastRow() >= 8) calidad = String(e.getRange(8, 3).getValue() || '').replace(/[<>]/g, '').slice(0, 160); } catch (err) { calidad = ''; }
+  const res = { ok: true, listo: true, hechos: hechos, oficial: oficial_(), calidad: calidad, generado: Date.now() };
   const txt = JSON.stringify(res), trozos = [];
   for (let i = 0; i < txt.length; i += 90000) trozos.push(txt.slice(i, i + 90000));
   if (trozos.length <= 20) {
