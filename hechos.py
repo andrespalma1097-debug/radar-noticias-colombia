@@ -34,7 +34,7 @@ import catalogos as cat
 
 ZONA_TXT = "America/Bogota"
 FOCOS = ("Seguridad y orden público", "Ambiente y clima")
-VERSION_REGLAS = "2026-12-12.2"
+VERSION_REGLAS = "2026-12-12.3"
 
 # ---------------------------------------------------------------- 1. normalizar
 
@@ -189,8 +189,8 @@ def sacar_cifra(tn, tipo):
     if not rx_u:
         return None, None, None
     if tipo["id"] == "sismo":
-        m = re.search(r"(?:magnitud|de) (\d+(?:[.,]\d+)?)", tn)
-        if m:
+        m = re.search(r"magnitud (?:de )?(\d+(?:[.,]\d+)?)", tn) or re.search(r"\bde (\d[.,]\d)\b", tn)
+        if m and float(m.group(1).replace(",", ".")) < 10:
             return float(m.group(1).replace(",", ".")), "exacto", m.group(0)
         return None, None, None
     patrones = [
@@ -295,7 +295,12 @@ def decidir_union(h, n):
         return None
     s, c = similitud(h["palabras"], n["palabras"])
     misma_cifra = n["valor"] is not None and any(v == n["valor"] for v in h["valores"])
-    lugar_exacto = h["municipio"] and h["municipio"] == n["municipio"]
+    lugar_exacto = bool(h["municipio"]) and h["municipio"] == n["municipio"]
+    # Una nota solo con departamento que nombra el municipio del hecho, o al revés, también es el mismo lugar.
+    if not lugar_exacto and h["municipio"] and not n["municipio"]:
+        lugar_exacto = cat.norm(h["municipio"]) in n.get("tn", "")
+    if not lugar_exacto and n["municipio"] and not h["municipio"]:
+        lugar_exacto = cat.norm(n["municipio"]) in h.get("textos", "")
     if tipo in ("homicidio", "masacre", "feminicidio"):
         # Mismo municipio y mismo día, más cifra, nombre o lugar exacto en común.
         if not lugar_exacto or horas > 30:
@@ -348,7 +353,7 @@ def describir(h):
     if h["valor"] is not None and t["unidad"] not in ("eventos",):
         v = int(h["valor"]) if float(h["valor"]).is_integer() else h["valor"]
         pre = "al menos " if h["clase"] == "minimo" else "hasta " if h["clase"] == "rango" else ""
-        cifra = f": {pre}{v} {t['unidad']}"
+        cifra = f": {pre}{v} {h['unidad']}"
     estado = {"anunciado": " (anunciado)", "actualizado": " (cifra actualizada)"}.get(h["estado"], "")
     return f"{t['nombre']} en {lugar}{cifra}{estado}"
 
@@ -378,7 +383,7 @@ def armar(noticias):
             muni = n["ciudad"] if n.get("precision") in ("Municipio", "Ciudad") and n.get("ciudad") not in (None, "", "Sin ciudad", "Sin dato") else ""
             depto = n["departamento"] if n.get("iso", "").startswith("CO-") and n.get("departamento") not in ("Sin departamento", "Sin dato") else ""
             lugar = {raiz(w) for w in re.findall(r"[a-z0-9ñ]{4,}", cat.norm(f"{muni} {depto} {n.get('ciudad', '')}"))}
-            cand = dict(n, seguimiento=bool(RX_SEGUIMIENTO.search(tn)), palabras=palabras(tn) - lugar, valor=valor, clase=clase, frag=frag, estado=estado, municipio=muni, departamento=depto)
+            cand = dict(n, tn=tn, seguimiento=bool(RX_SEGUIMIENTO.search(tn)), palabras=palabras(tn) - lugar, valor=valor, clase=clase, frag=frag, estado=estado, municipio=muni, departamento=depto)
             clave = (t["id"], n.get("iso") or "nacional")
             mejor, union = None, None
             for h in abiertos.get(clave, []):
@@ -395,7 +400,7 @@ def armar(noticias):
                 h = dict(tipo=t["id"], foco=t["foco"], efecto=t["efecto"], unidad=t["unidad"], estado=estado,
                          municipio=muni, departamento=depto, iso=n.get("iso", ""), ts=n["ts"], ts_ultimo=n["ts"],
                          palabras=set(cand["palabras"]), valores=[], valor=None, clase=None, fragmento="",
-                         noticias=[], historial=[], union="segura", versiones=False, primera=n)
+                         noticias=[], historial=[], union="segura", versiones=False, primera=n, textos="")
                 abiertos.setdefault(clave, []).append(h)
                 cerrados.append(h)
                 mejor = h
@@ -405,9 +410,16 @@ def armar(noticias):
             h["noticias"].append(dict(id=n["id"], fuente=n["fuente"], enlace=n["enlace"], publicado=n["ts"].strftime("%Y-%m-%d %H:%M"),
                                       titulo=n["titulo"], valor=valor, fragmento=frag or ""))
             h["palabras"] |= cand["palabras"]
+            h["textos"] += " " + tn
             h["ts_ultimo"] = max(h["ts_ultimo"], n["ts"])
             if not h["municipio"] and muni:
                 h["municipio"] = muni
+            # Heridos y muertos no se suman ni se comparan: la cifra del hecho queda en la unidad de la primera que llegó.
+            u = "heridos" if valor is not None and frag and re.search(HERIDOS, frag) else t["unidad"]
+            if valor is not None and h["valor"] is None:
+                h["unidad"] = u
+            if valor is not None and u != h["unidad"]:
+                valor = None
             if valor is not None:
                 h["valores"].append(valor)
                 if h["valor"] is None:
