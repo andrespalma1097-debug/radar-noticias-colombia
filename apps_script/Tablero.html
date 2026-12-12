@@ -1054,7 +1054,7 @@ body.light .ticker .mov{color:#0F172A}body.light .v6nav button{color:#0F172A}
     <nav class="tabs" id="tabs"></nav>
     <section class="barra" id="barra"></section>
     <main id="vista"><div class="cargando"><div><i></i>Cargando el radar…</div></div></main>
-    <footer style="padding:24px 0 40px;color:var(--dim);font-size:12px;line-height:1.7">Noticias en vivo: Google Noticias, cada 30 minutos. Tendencias, tensión y pronóstico: histórico diario de Google Noticias con las mismas reglas, recalculado cada mañana. El tema, la gravedad y el lugar de cada titular se asignan con reglas automáticas; son una orientación y no un juicio editorial. Los signos ? explican cada cifra.<br><span id="verTab">Versión del tablero: 229355a</span></footer>
+    <footer style="padding:24px 0 40px;color:var(--dim);font-size:12px;line-height:1.7">Noticias en vivo: Google Noticias, cada 30 minutos. Tendencias, tensión y pronóstico: histórico diario de Google Noticias con las mismas reglas, recalculado cada mañana. El tema, la gravedad y el lugar de cada titular se asignan con reglas automáticas; son una orientación y no un juicio editorial. Los signos ? explican cada cifra.<br><span id="verTab">Versión del tablero: 1069e06</span></footer>
   </div>
 </div>
 <div id="tip"></div><div id="velo" role="dialog" aria-modal="true" aria-labelledby="veloT"><div class="cajam"><div class="ico">⤓</div><h3 id="veloT">Descarga disponible con cuenta completa</h3><p>Puedes ver el boletín completo con tus filtros. Para descargarlo en PDF o PNG, pide una cuenta completa y te la activamos.</p><div class="acc"><a class="btn pri" id="veloPedir" href="#">Pedir cuenta completa</a><button class="btn" id="veloVer" type="button">Ver el boletín</button></div></div></div>
@@ -4186,6 +4186,8 @@ function bloqueHechos11() {
 
 var MESES12 = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 function fecha12(f) { var p = String(f).split('-'); return p.length < 3 ? f : (+p[2]) + ' ' + MESES12[(+p[1] || 1) - 1] + ' ' + p[0]; }
+/* El corte de la extracción es la fecha más reciente entre los conjuntos: salen del mismo SIEDCO. */
+function corte12(O) { return Object.keys(O.meta).map(function (d) { return O.meta[d].corte; }).sort().pop() || ''; }
 function mes12(m) { var p = String(m).split('-'); return MESES12[(+p[1] || 1) - 1] + ' ' + p[0]; }
 function mesAntes12(m, n) { var p = String(m).split('-'), a = +p[0], k = +p[1] - n; while (k <= 0) { k += 12; a--; } return a + '-' + (k < 10 ? '0' : '') + k; }
 
@@ -4215,7 +4217,7 @@ function tarjeta12(d, iso) {
   return '<div class="o12c"><div class="k">' + esc(m.nombre) + ' · ' + mes12(ult) + '</div><div class="v">' + fN(v) + '</div>' +
     '<div class="c">' + comp + '</div>' +
     '<svg viewBox="0 0 100 30" preserveAspectRatio="none" role="img" aria-label="' + esc(m.nombre) + ', últimos 12 meses cerrados">' + barras + '</svg>' +
-    (parc ? '<div class="c">' + mes12(parc) + ' va en ' + fN(s[parc][0]) + ', parcial hasta el ' + esc(m.corte.slice(8)) + '</div>' : '') + '</div>';
+    (parc ? '<div class="c">' + mes12(parc) + ' va en ' + fN(s[parc][0]) + ', parcial hasta el ' + esc(String(+corte12(S.H.oficial).slice(8))) + '</div>' : '') + '</div>';
 }
 
 function bloqueOficial12() {
@@ -4225,7 +4227,7 @@ function bloqueOficial12() {
   var orden = ['homicidio', 'masacre', 'secuestro', 'extorsion', 'terrorismo'].filter(function (d) { return O.meta[d]; });
   var tarjetas = orden.map(function (d) { return tarjeta12(d, iso); }).join('');
   if (!tarjetas) return '';
-  var corte = orden.map(function (d) { return O.meta[d].corte; }).sort()[0];
+  var corte = corte12(O);
   var fuentes = orden.map(function (d) {
     return '<a href="https://www.datos.gov.co/d/' + esc(O.meta[d].conjunto) + '" target="_blank" rel="noopener noreferrer">' + esc(O.meta[d].nombre) + '</a>';
   }).join(' · ');
