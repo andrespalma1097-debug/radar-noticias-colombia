@@ -164,3 +164,15 @@ def test_intento_y_captura_no_son_homicidio():
 def test_policias_asesinados_es_ataque_a_la_fuerza_publica():
     r, _ = tipos("Asesinan a dos policías en Norte de Santander")
     assert r[0][0] == "ataque_fuerza_publica"
+
+
+def test_hecho_que_ya_no_se_detecta_queda_retirado(tmp_path):
+    ahora = datetime.now()
+    ns = [noticia(1, "Masacre en zona rural de Tumaco deja cinco muertos", "A", ahora - timedelta(hours=3), iso="CO-NAR", depto="Nariño")]
+    ruta = str(tmp_path / "h.sqlite")
+    h.guardar_sqlite(ruta, h.armar(ns)[0])
+    h.guardar_sqlite(ruta, [])
+    import sqlite3
+    con = sqlite3.connect(ruta)
+    assert con.execute("SELECT estado FROM hechos").fetchone()[0] == "retirado"
+    assert con.execute("SELECT motivo FROM historial WHERE campo='estado'").fetchone()[0].startswith("las reglas")
