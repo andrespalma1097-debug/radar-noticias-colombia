@@ -1,0 +1,71 @@
+name: Hechos
+
+# Arma los hechos de Seguridad y Ambiente después de cada corrida del recolector, y publica la base
+# de hechos como archivo de la versión «datos». La base no guarda titulares completos ni datos de personas.
+on:
+  workflow_run:
+    workflows: ["Noticias ETL"]
+    types: [completed]
+  schedule:
+    - cron: "52 */2 * * *"   # respaldo por si el recolector no dispara este flujo
+  workflow_dispatch:
+
+# Escribir el repositorio solo hace falta para subir la base a la versión «datos».
+permissions:
+  contents: write
+
+concurrency:
+  group: hechos
+  cancel-in-progress: false
+
+jobs:
+  hechos:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Bajar la base de hechos
+        run: |
+          gh release view datos >/dev/null 2>&1 || gh release create datos --title "Datos del radar" \
+            --notes "Base de hechos del Radar Noticias (SQLite). Tablas: hechos, evidencia, historial y corridas. Guarda enlaces, medios y el fragmento corto de cada cifra; nunca titulares completos ni datos de personas. Copias: copia-DD (últimos 31 días) y mensual-AAAA-MM (permanentes)."
+          if gh release download datos -p hechos.sqlite -O hechos.sqlite; then echo "Base bajada"; else echo "Base nueva"; fi
+          if [ -f hechos.sqlite ]; then sha256sum hechos.sqlite | cut -d' ' -f1 > antes.sha; else echo nueva > antes.sha; fi
+
+      - name: Armar hechos
+        run: python -u hechos.py
+        env:
+          GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
+          SHEET_ID: ${{ secrets.SHEET_ID }}
+          HECHOS_DB: hechos.sqlite
+
+      - name: Publicar la base
+        run: |
+          # Solo se reemplaza la base si nadie la cambió desde que se bajó; si cambió, esta corrida se descarta.
+          if gh release download datos -p hechos.sqlite -O remota.sqlite 2>/dev/null; then
+            remota=$(sha256sum remota.sqlite | cut -d' ' -f1)
+          else
+            remota=nueva
+          fi
+          if [ "$remota" != "$(cat antes.sha)" ]; then echo "La base cambió mientras se armaba. Se descarta esta corrida."; exit 1; fi
+          python -c "import sqlite3; c=sqlite3.connect('hechos.sqlite'); assert c.execute('pragma integrity_check').fetchone()[0]=='ok'"
+          gh release upload datos hechos.sqlite --clobber
+          dia=$(date -u +%d); cp hechos.sqlite "copia-$dia.sqlite"; gh release upload datos "copia-$dia.sqlite" --clobber
+          mes=$(date -u +%Y-%m)
+          if ! gh release view datos --json assets -q '.assets[].name' | grep -qx "mensual-$mes.sqlite"; then
+            cp hechos.sqlite "mensual-$mes.sqlite"; gh release upload datos "mensual-$mes.sqlite"
+          fi
