@@ -129,3 +129,38 @@ def test_sqlite_guarda_historial(tmp_path):
     # La base pública no guarda titulares completos.
     cols = [r[1] for r in con.execute("PRAGMA table_info(evidencia)")]
     assert "titulo" not in cols
+
+
+def test_artefacto_destruido_no_es_atentado():
+    r, _ = tipos("Ejército destruyó artefacto explosivo en zona rural de Neiva")
+    assert not r or r[0][0] != "atentado"
+
+
+def test_mismo_atentado_contado_distinto():
+    t0 = datetime(2026, 12, 11, 4, 0)
+    kw = dict(iso="CO-HUI", depto="Huila", ciudad="Campoalegre", prec="Municipio")
+    ns = [noticia(1, "Madrugada de terror en el Huila: atacan con explosivos empresa pública en Campoalegre", "A", t0, **kw),
+          noticia(2, "Atentado con explosivo sacude el centro de Campoalegre: detonación en la sede de Empresas Públicas", "B", t0 + timedelta(hours=2), **kw)]
+    hechos, _ = h.armar(ns)
+    assert len([x for x in hechos if x["tipo"] == "atentado"]) == 1
+
+
+def test_recompensa_no_crea_hecho_nuevo():
+    t0 = datetime(2026, 12, 11, 4, 0)
+    kw = dict(iso="CO-CAQ", depto="Caquetá", ciudad="El Paujil", prec="Municipio")
+    solo = [noticia(1, "Ofrecen $200 millones por responsables de atentado en El Paujil", "A", t0, **kw)]
+    assert [x for x in h.armar(solo)[0] if x["tipo"] == "atentado"] == []
+    dos = [noticia(0, "Atentado con explosivos en El Paujil deja dos heridos", "B", t0 - timedelta(hours=5), **kw)] + solo
+    at = [x for x in h.armar(dos)[0] if x["tipo"] == "atentado"]
+    assert len(at) == 1 and at[0]["n_noticias"] == 2
+
+
+def test_intento_y_captura_no_son_homicidio():
+    assert tipos("Sicarios por poco matan a 'La Zorra' en Fundación")[0] == [] or tipos("Sicarios por poco matan a 'La Zorra' en Fundación")[0][0][0] != "homicidio"
+    r, _ = tipos("Capturan a presunto homicida de comerciante en Sincelejo")
+    assert r[0][0] == "captura"
+
+
+def test_policias_asesinados_es_ataque_a_la_fuerza_publica():
+    r, _ = tipos("Asesinan a dos policías en Norte de Santander")
+    assert r[0][0] == "ataque_fuerza_publica"
