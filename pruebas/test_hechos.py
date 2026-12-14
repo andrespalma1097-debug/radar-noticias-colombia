@@ -212,3 +212,27 @@ def test_historia_grande_suma_notas_de_tres_dias():
     ns.append(noticia(10, "Nuevo atentado con explosivos en Pasto deja dos heridos", "G", t0 + timedelta(hours=62), **kw))
     at = [x for x in h.armar(ns)[0] if x["tipo"] == "atentado"]
     assert len(at) == 2 and max(x["n_noticias"] for x in at) == 6
+
+
+def test_masacre_con_cifras_distintas_en_el_mismo_municipio_es_una_sola():
+    # Caso real del 14 de diciembre: la masacre de Padilla (Cauca) salió como 13 hechos porque cada medio daba otra cifra.
+    t0 = datetime(2026, 12, 14, 5, 30)
+    kw = dict(iso="CO-CAU", depto="Cauca", ciudad="Padilla", prec="Municipio")
+    T = ["Masacre en Padilla, Cauca: asesinan a seis personas en zona rural",
+         "Sube a nueve el número de víctimas de la masacre en Padilla",
+         "Masacre en Padilla deja 13 muertos, según autoridades del Cauca",
+         "Gobernador del Cauca rechaza la masacre en Padilla",
+         "Asciende a 15 la cifra de muertos por la masacre en Padilla, Cauca"]
+    ns = [noticia(i, x, f"Medio {i}", t0 + timedelta(hours=2 * i), **kw) for i, x in enumerate(T)]
+    hechos, _ = h.armar(ns)
+    m = [x for x in hechos if x["tipo"] == "masacre"]
+    assert len(m) == 1, [x["descripcion"] for x in hechos]
+    assert m[0]["valor"] == 15.0 and m[0]["n_medios"] >= 4
+
+
+def test_masacres_en_municipios_distintos_no_se_unen():
+    t0 = datetime(2026, 12, 14, 5, 30)
+    ns = [noticia(1, "Masacre en Padilla deja 6 muertos", "A", t0, iso="CO-CAU", depto="Cauca", ciudad="Padilla", prec="Municipio"),
+          noticia(2, "Masacre en Argelia deja 4 muertos", "B", t0 + timedelta(hours=1), iso="CO-CAU", depto="Cauca", ciudad="Argelia", prec="Municipio")]
+    hechos, _ = h.armar(ns)
+    assert len([x for x in hechos if x["tipo"] == "masacre"]) == 2
