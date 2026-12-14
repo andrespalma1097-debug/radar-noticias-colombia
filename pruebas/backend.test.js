@@ -43,7 +43,7 @@ const orig=ctx.Utilities.base64EncodeWebSafe;ctx.Utilities.base64EncodeWebSafe=x
 vm.createContext(ctx);vm.runInContext(code,ctx);
 const post0=o=>JSON.parse(ctx.doPost({postData:{contents:JSON.stringify(o)}}).t);
 function resolver(r){for(let n=0;;n++){const h=crypto.createHash('sha256').update(r.s+':'+n).digest();if(h[0]===0&&h[1]===0&&(h[2]&0xC0)===0)return Object.assign({},r,{n:String(n)})}}
-const post=o=>{if(o.a==='autoacceso'&&!('acepta' in o))o=Object.assign({},o,{acepta:true,politica:'v1-2026-12-09'});if((o.a==='login'||o.a==='autoacceso')&&!('reto' in o)){o=Object.assign({},o,{reto:resolver(post0({a:'reto'}).reto)})}return post0(o)};
+const post=o=>{if(o.a==='autoacceso'&&!('acepta' in o))o=Object.assign({},o,{acepta:true,politica:'v2-2026-12-14'});if((o.a==='login'||o.a==='autoacceso')&&!('reto' in o)){o=Object.assign({},o,{reto:resolver(post0({a:'reto'}).reto)})}return post0(o)};
 let ok=0,bad=0;const T=(n,c)=>{c?ok++:(bad++,console.log('FALLA',n))};
 // admin
 let a=post({a:'login',u:'boss',p:'una-clave-larga-123'});T('admin login',a.ok&&a.r==='admin');
@@ -79,9 +79,10 @@ T('vencida',post({a:'login',u:c2.u,p:c2.p}).ok===false);
 T('sin props admin',(()=>{props.ADMIN_USER='';return post({a:'login',u:'',p:''}).ok===false})());
 T('hash no guarda clave',!JSON.stringify(props).includes(c.p));
 props.ADMIN_USER='Boss';
-let au=post({a:'autoacceso',nombre:'Ana Pérez',empresa:'Acme',correo:'ana@acme.co'});T('auto ok',au.ok&&au.r==='demo'&&au.u.startsWith('demo-')&&au.p&&au.n==='Ana Pérez · Acme'&&au.x===0);
+let au=post({a:'autoacceso',nombre:'Ana Pérez',empresa:'Acme',correo:'ana@acme.co'});T('auto ok',au.ok&&au.r==='demo'&&au.u.startsWith('demo-')&&au.p&&au.n==='Ana Pérez · Acme'&&au.x===1);
 T('auto datos',post({a:'datos',t:au.t}).ok);
-T('auto 2h',Math.abs(au.exp-(Date.now()+2*3600e3))<5000);
+T('auto 24h',Math.abs(au.exp-(Date.now()+24*3600e3))<5000);
+{const prev=props.AUTO_DIA;const se=post({a:'autoacceso',nombre:'Solo Nombre',correo:'solo@x.co'});T('auto sin empresa',se.ok&&se.n==='Solo Nombre'&&se.x===1);props.AUTO_DIA=prev;}
 T('auto mismo correo',post({a:'autoacceso',nombre:'Ana Pérez',empresa:'Acme',correo:'ana@acme.co'}).codigo==='limite');
 T('auto correo malo',post({a:'autoacceso',nombre:'Ana',empresa:'Acme',correo:'nada'}).codigo==='datos');
 T('auto sin nombre',post({a:'autoacceso',nombre:'',empresa:'Acme',correo:'b@b.co'}).codigo==='datos');
@@ -136,7 +137,7 @@ vm.runInContext("fechaLarga_=function(){return 'hoy'}",ctx);
  const activas=vm.runInContext("alertasDe_('').filter(function(a){return a.correo==='marta@acme.co'}).length",ctx);
  const sinFila={nombre:'Otro',correo:'otro@x.co',dueno:'demo-zzzz',termino:'x'};
  const envio3=vm.runInContext('enviarCorreoAlerta_',ctx)(sinFila,[],{asunto:'x',tipo:'t',ceja:'c',titulo:'t',texto:'t',lista:'l'});
- const r=[['sin aceptar',sin.codigo==='datos'],['version vieja',vieja.codigo==='datos'],['acepta ok',ok.ok],['prueba guardada',!!fila&&fila[4]==='v1-2026-12-09'&&fila[5]==='registro'],
+ const r=[['sin aceptar',sin.codigo==='datos'],['version vieja',vieja.codigo==='datos'],['acepta ok',ok.ok],['prueba guardada',!!fila&&fila[4]==='v2-2026-12-14'&&fila[5]==='registro'],
   ['log tapado',logTxt.indexOf('marta@acme.co')<0&&logTxt.indexOf('ma***@acme.co')>=0],['envia con permiso',envio1===true&&!!tok],['enlace de baja y politica',cuerpo.indexOf('privacidad.html')>0],
   ['token falso',malo.codigo==='datos'],['baja ok',baja.ok&&baja.correo==='ma***@acme.co'],['no envia tras baja',envio2===false&&M.enviados.length===0],['alertas apagadas',activas===0],['sin autorizacion no envia',envio3===false]];
  r.forEach(x=>console.log((x[1]?'OK  ':'FALLA ')+x[0]));if(r.some(x=>!x[1]))process.exitCode=1;}
