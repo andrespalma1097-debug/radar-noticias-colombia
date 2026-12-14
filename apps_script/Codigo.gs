@@ -21,13 +21,13 @@ const CFG = {
   LOG: 'ACCESOS_LOG',
   ADMIN_HORAS: 12,
   DEMO_MIN: 2,
-  DEMO_MAX: 6,
+  DEMO_MAX: 24,
   MAX_CUENTAS: 40,
   MAX_FILAS: 14000,
   BLOQUEO_FALLOS: 5,
   BLOQUEO_SEG: 900,
   BOGOTA_MIN: -300,
-  AUTO_HORAS: 2,
+  AUTO_HORAS: 24,
   AUTO_MAX_DIA: 15,
   EXT_MAX_DIAS: 30,
   INVITADOS: 'INVITADOS',
@@ -43,7 +43,7 @@ const CFG = {
   DESECHABLES: ['mailinator.com', 'yopmail.com', 'guerrillamail.com', 'guerrillamail.net', 'sharklasers.com', 'grr.la', '10minutemail.com', '10minutemail.net', 'temp-mail.org', 'tempmail.com', 'tempmail.net', 'tempail.com', 'trashmail.com', 'getnada.com', 'nada.email', 'maildrop.cc', 'dispostable.com', 'throwawaymail.com', 'fakeinbox.com', 'mintemail.com', 'emailondeck.com', 'mohmal.com', 'burnermail.io', 'mailnesia.com', 'spamgourmet.com', 'mytemp.email', 'tmpmail.org', 'tmail.ws', 'moakt.com', 'emailfake.com', 'inboxkitten.com', 'mailpoof.com', 'spambox.us', 'tempr.email', 'discard.email', 'linshiyouxiang.net', 'mail.tm', 'internxt.com', 'byom.de', 'trbvm.com'],
   RETO_MIN: 10,
   AUTORIZACIONES: 'AUTORIZACIONES',
-  POLITICA: 'v1-2026-12-09',
+  POLITICA: 'v2-2026-12-14',
   RETENER_DIAS: 90
 };
 
@@ -383,7 +383,7 @@ function autoacceso_(req) {
   const nombre = String(req.nombre || '').replace(/[<>"]/g, '').trim().slice(0, 40);
   const empresa = String(req.empresa || '').replace(/[<>"]/g, '').trim().slice(0, 40);
   const correo = String(req.correo || '').trim().toLowerCase().slice(0, 80);
-  if (nombre.length < 3 || empresa.length < 2) throw fallo_('datos', 'Escribe tu nombre y tu empresa.');
+  if (nombre.length < 3) throw fallo_('datos', 'Escribe tu nombre.');
   if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(correo)) throw fallo_('datos', 'Escribe un correo válido.');
   if (CFG.DESECHABLES.indexOf(correo.split('@')[1]) >= 0) throw fallo_('datos', 'Usa tu correo personal o de trabajo; los correos temporales no están permitidos.');
   // Ley 1581 de 2012: sin autorización previa, expresa e informada no se recogen datos.
@@ -404,10 +404,12 @@ function autoacceso_(req) {
     lock.releaseLock();
   }
   const pref = limpiarPref_(req.pref);
-  cuenta = crear_({ nombre: nombre + ' · ' + empresa, persona: nombre, empresa: empresa, correo: correo, horas: CFG.AUTO_HORAS, exportar: false, auto: true, pref: pref });
+  // El acceso de prueba muestra el proyecto completo: 24 horas y con descargas.
+  const etiqueta = empresa ? nombre + ' · ' + empresa : nombre;
+  cuenta = crear_({ nombre: etiqueta, persona: nombre, empresa: empresa, correo: correo, horas: CFG.AUTO_HORAS, exportar: true, auto: true, pref: pref });
   guardarAutorizacion_(correo, cuenta.u, 'registro');
-  if (req.avisos !== false) pref.palabras.forEach(function (w) { try { insertarAlerta_(cuenta.u, nombre + ' · ' + empresa, correo, w); } catch (e) { /* tope o repetida */ } });
-  registrar_('autoacceso', nombre + ' · ' + empresa, 'demo', tapar_(correo) + ' ' + cuenta.u);
+  if (req.avisos !== false) pref.palabras.forEach(function (w) { try { insertarAlerta_(cuenta.u, etiqueta, correo, w); } catch (e) { /* tope o repetida */ } });
+  registrar_('autoacceso', etiqueta, 'demo', tapar_(correo) + ' ' + cuenta.u);
   const s = login_({ u: cuenta.u, p: cuenta.p });
   s.u = cuenta.u; s.p = cuenta.p;
   return s;
