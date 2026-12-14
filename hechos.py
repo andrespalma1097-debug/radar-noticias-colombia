@@ -34,7 +34,7 @@ import catalogos as cat
 
 ZONA_TXT = "America/Bogota"
 FOCOS = ("Seguridad y orden público", "Ambiente y clima")
-VERSION_REGLAS = "2026-12-12.7"
+VERSION_REGLAS = "2026-12-14.1"
 
 # ---------------------------------------------------------------- 1. normalizar
 
@@ -383,7 +383,15 @@ def decidir_union(h, n):
         lugar_exacto = cat.norm(h["municipio"]) in n.get("tn", "")
     if not lugar_exacto and n["municipio"] and not h["municipio"]:
         lugar_exacto = cat.norm(n["municipio"]) in h.get("textos", "")
-    if tipo in ("homicidio", "masacre", "feminicidio"):
+    if tipo == "masacre":
+        # Dos masacres en el mismo municipio en el mismo día casi nunca ocurren: es la misma, aunque la cifra
+        # cambie de nota en nota (6, 9, 13...). Sin municipio en ninguna de las dos, se exige cifra o titular parecido.
+        if lugar_exacto and horas <= 30:
+            return "segura"
+        if not h["municipio"] and not n["municipio"] and horas <= 24 and (misma_cifra or (s >= 0.35 and c >= 3)):
+            return "segura"
+        return None
+    if tipo in ("homicidio", "feminicidio"):
         # Mismo municipio y mismo día, más cifra, nombre o lugar exacto en común.
         if not lugar_exacto or horas > 30:
             return None
