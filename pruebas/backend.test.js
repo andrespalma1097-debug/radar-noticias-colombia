@@ -83,6 +83,13 @@ let au=post({a:'autoacceso',nombre:'Ana Pérez',empresa:'Acme',correo:'ana@acme.
 T('auto datos',post({a:'datos',t:au.t}).ok);
 T('auto 24h',Math.abs(au.exp-(Date.now()+24*3600e3))<5000);
 {const prev=props.AUTO_DIA;const se=post({a:'autoacceso',nombre:'Solo Nombre',correo:'solo@x.co'});T('auto sin empresa',se.ok&&se.n==='Solo Nombre'&&se.x===1);props.AUTO_DIA=prev;}
+{const pu=post({a:'publico'});T('publico entra',pu.ok&&pu.r==='publico'&&pu.x===1&&!!pu.t);
+ T('publico ve ui',!!post({a:'ui',t:pu.t}).html);
+ T('publico sin admin',post({a:'admin_listar',t:pu.t}).codigo==='permiso');
+ T('publico sin alertas',post({a:'alerta_crear',t:pu.t,termino:'paro'}).codigo==='permiso');
+ T('publico preferencias sin guardar',post({a:'preferencias',t:pu.t,pref:{focos:[],palabras:[]}}).ok===true);
+ const sidAntes=props.ADMIN_SID;post({a:'salir',t:pu.t});T('publico salir no toca admin',props.ADMIN_SID===sidAntes);
+ props.ACCESO_LIBRE='no';T('publico apagado',post({a:'publico'}).codigo==='cerrado');delete props.ACCESO_LIBRE;}
 T('auto mismo correo',post({a:'autoacceso',nombre:'Ana Pérez',empresa:'Acme',correo:'ana@acme.co'}).codigo==='limite');
 T('auto correo malo',post({a:'autoacceso',nombre:'Ana',empresa:'Acme',correo:'nada'}).codigo==='datos');
 T('auto sin nombre',post({a:'autoacceso',nombre:'',empresa:'Acme',correo:'b@b.co'}).codigo==='datos');
