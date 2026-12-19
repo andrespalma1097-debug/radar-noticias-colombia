@@ -102,6 +102,8 @@ function despachar_(req) {
       return login_(req);
     case 'autoacceso':
       return autoacceso_(req);
+    case 'publico':
+      return publico_();
     case 'baja':
       limitar_('baja', 30, 60);
       return baja_(req);
@@ -118,7 +120,7 @@ function despachar_(req) {
     case 'salir': {
       const s = sesion_(req.t);
       if (s.r === 'demo') cambiarCuenta_(s.id, function (c) { c.sid = ''; });
-      else props_().deleteProperty('ADMIN_SID');
+      else if (s.r === 'admin') props_().deleteProperty('ADMIN_SID');
       registrar_('salir', s.n, s.r, '');
       return { ok: true };
     }
@@ -243,7 +245,7 @@ function sesion_(t) {
   }
   if (d.r !== 'demo' && Date.now() > d.exp) throw fallo_('sesion', 'Sesión vencida');
   if (d.r === 'admin' && (!d.sid || !igual_(d.sid, String(props_().getProperty('ADMIN_SID') || '')))) throw fallo_('sesion', 'Sesión cerrada');
-  if (d.r !== 'admin' && d.r !== 'demo') throw fallo_('sesion', 'Sesión no válida');
+  if (d.r !== 'admin' && d.r !== 'demo' && d.r !== 'publico') throw fallo_('sesion', 'Sesión no válida');
   if (d.r === 'demo') {
     const c = cuenta_(d.id);
     if (!c || c.rev || Date.now() > c.vence || c.sid !== d.sid) throw fallo_('sesion', 'Acceso vencido o revocado');
@@ -561,6 +563,7 @@ function alertasDe_(dueno) {
 }
 
 function alertasListar_(s) {
+  if (s.r === 'publico') return { ok: true, alertas: [], correo: '', correoActivo: false };
   const d = dueno_(s);
   const lista = alertasDe_(d).map(function (a) { return { id: a.id, termino: a.termino, tipo: a.tipo, correo: a.correo, creado: a.creado }; });
   let correo = '';
@@ -570,6 +573,7 @@ function alertasListar_(s) {
 }
 
 function alertaCrear_(s, req) {
+  if (s.r === 'publico') throw fallo_('permiso', 'Las alertas por correo están disponibles con cuenta.');
   const termino = String(req.termino || '').replace(/[<>"]/g, '').replace(/\s+/g, ' ').trim().slice(0, 80);
   if (termino.length < 3) throw fallo_('datos', 'Escribe al menos tres letras.');
   let correo = String(req.correo || '').trim().toLowerCase().slice(0, 80);
@@ -627,6 +631,7 @@ function limpiarPref_(p) {
 }
 
 function preferencias_(s, req) {
+  if (s.r === 'publico') return { ok: true };
   const pref = limpiarPref_(req.pref);
   let correo = '';
   if (s.r === 'admin') {
@@ -1079,6 +1084,29 @@ function titulares_(req) {
   return res;
 }
 
+/* ------------------------------------------------------ acceso libre */
+
+/**
+ * El radar es gratuito: cualquiera entra sin cuenta ni datos personales. La sesión pública es de solo lectura,
+ * vence a las 12 horas y no puede crear alertas, guardar preferencias ni ver la administración.
+ */
+function publico_() {
+  limitar_('publico', 400, 60);
+  if (String(props_().getProperty('ACCESO_LIBRE') || 'si').toLowerCase() === 'no') throw fallo_('cerrado', 'El acceso libre está desactivado.');
+  const datos = { r: 'publico', n: 'Visitante', id: 'pub', exp: Date.now() + 12 * 3600 * 1000, x: 1, u: '' };
+  return { ok: true, t: crearToken_(datos), r: datos.r, n: datos.n, exp: datos.exp, x: datos.x, u: '', pref: null };
+}
+
+/* Hechos por día, tipo y lugar (hoja CONTEO, que escribe hechos.py desde la base completa): [dia, tipo, iso, municipio, hechos, valor]. */
+function conteo_() {
+  const h = SpreadsheetApp.openById(CFG.SHEET_ID).getSheetByName('CONTEO');
+  if (!h || h.getLastRow() < 2) return [];
+  return h.getRange(2, 1, h.getLastRow() - 1, 6).getValues().map(function (f) {
+    const dia = f[0] instanceof Date ? Utilities.formatDate(f[0], 'America/Bogota', 'yyyy-MM-dd') : String(f[0] || '').slice(0, 10);
+    return [dia, String(f[1] || '').replace(/[^a-z_]/g, '').slice(0, 30), String(f[2] || '').slice(0, 8), String(f[3] || '').replace(/^'/, '').replace(/[<>]/g, '').slice(0, 60), Number(f[4]) || 0, Number(f[5]) || 0];
+  }).filter(function (f) { return /^\d{4}-\d{2}-\d{2}$/.test(f[0]) && f[1]; });
+}
+
 /* ------------------------------------------------------ hechos (etapa 2, en prueba) */
 
 /**
@@ -1136,7 +1164,7 @@ function hechos_() {
   // Medida de calidad del motor contra el banco de titulares de prueba (fila 8 de ESTADO, escrita por banco.py).
   let calidad = '';
   try { const e = SpreadsheetApp.openById(CFG.SHEET_ID).getSheetByName('ESTADO'); if (e && e.getLastRow() >= 8) calidad = String(e.getRange(8, 3).getValue() || '').replace(/[<>]/g, '').slice(0, 160); } catch (err) { calidad = ''; }
-  const res = { ok: true, listo: true, hechos: hechos, oficial: oficial_(), calidad: calidad, generado: Date.now() };
+  const res = { ok: true, listo: true, hechos: hechos, oficial: oficial_(), conteo: conteo_(), calidad: calidad, generado: Date.now() };
   const txt = JSON.stringify(res), trozos = [];
   for (let i = 0; i < txt.length; i += 90000) trozos.push(txt.slice(i, i + 90000));
   if (trozos.length <= 20) {
