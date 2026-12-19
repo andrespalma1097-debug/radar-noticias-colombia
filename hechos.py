@@ -654,6 +654,41 @@ def filas_hoja(hechos):
     return filas
 
 
+
+# ---------------------------------------------------------------- hoja CONTEO: hechos por día para los comparativos
+# Sale de la base completa, no de la ventana de noticias del día: así el tablero compara hoy con ayer,
+# con la semana, el mes y los meses anteriores sin perder los hechos viejos.
+COL_CONTEO = ["dia", "tipo", "iso", "municipio", "hechos", "valor"]
+
+
+def filas_conteo(ruta):
+    con = sqlite3.connect(ruta)
+    try:
+        filas = con.execute(
+            "select substr(coalesce(nullif(fecha_suceso, ''), primera_publicacion), 1, 10) as dia, tipo, coalesce(iso, ''), "
+            "coalesce(municipio, ''), count(*), coalesce(sum(valor), 0) from hechos "
+            "where estado not in ('retirado', 'anunciado') group by dia, tipo, iso, municipio order by dia").fetchall()
+    finally:
+        con.close()
+    return [[d, t, i, m, n, round(v, 2)] for d, t, i, m, n, v in filas if d and len(d) == 10]
+
+
+def escribir_conteo(libro, ruta):
+    from gspread.utils import ValueInputOption
+    filas = filas_conteo(ruta)
+    try:
+        hoja = libro.worksheet("CONTEO")
+    except Exception:  # noqa: BLE001
+        hoja = libro.add_worksheet(title="CONTEO", rows=max(1000, len(filas) + 100), cols=len(COL_CONTEO))
+    salida = [COL_CONTEO] + [[("'" + str(c)) if isinstance(c, str) and c[:1] in "=+-@" else c for c in f] for f in filas]
+    if hoja.row_count < len(salida) + 10:
+        hoja.add_rows(len(salida) + 500 - hoja.row_count)
+    hoja.update(values=salida, range_name="A1", value_input_option=ValueInputOption.raw)
+    if hoja.row_count > len(salida):
+        hoja.batch_clear([f"A{len(salida) + 1}:F{hoja.row_count}"])
+    return len(filas)
+
+
 def leer_noticias(libro):
     hoja = libro.worksheet("NOTICIAS")
     valores = hoja.get_all_values()
@@ -696,6 +731,10 @@ def main():
     hoja.update(values=salida, range_name="A1", value_input_option=ValueInputOption.raw)
     if hoja.row_count > len(salida):
         hoja.batch_clear([f"A{len(salida) + 1}:Y{hoja.row_count}"])
+    try:
+        print(f"Conteo diario: {escribir_conteo(libro, ruta)} filas")
+    except Exception as e:  # noqa: BLE001 - el conteo no debe tumbar la corrida
+        print(f"Conteo diario no se pudo escribir: {e}")
     cobertura = round(con_hecho / en_focos * 100) if en_focos else 0
     etl.marcar_estado(libro, 6, "hechos", f"{len(hechos)} hechos · {cobertura} % de las noticias con hecho · reglas {VERSION_REGLAS}")
 
