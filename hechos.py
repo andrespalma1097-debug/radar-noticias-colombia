@@ -34,7 +34,7 @@ import catalogos as cat
 
 ZONA_TXT = "America/Bogota"
 FOCOS = ("Seguridad y orden público", "Ambiente y clima")
-VERSION_REGLAS = "2026-12-21.2"
+VERSION_REGLAS = "2026-12-21.3"
 
 # ---------------------------------------------------------------- 1. normalizar
 
@@ -449,7 +449,8 @@ def describir(h):
     if h["valor"] is not None and t["unidad"] not in ("eventos",):
         v = int(h["valor"]) if float(h["valor"]).is_integer() else h["valor"]
         pre = "al menos " if h["clase"] == "minimo" else "hasta " if h["clase"] == "rango" else ""
-        cifra = f": {pre}{v} {h['unidad']}"
+        unidad = {"víctimas": "víctima", "heridos": "herido", "personas": "persona"}.get(h["unidad"], h["unidad"]) if v == 1 else h["unidad"]
+        cifra = f": {pre}{v} {unidad}"
     estado = {"anunciado": " (anunciado)", "actualizado": " (cifra actualizada)"}.get(h["estado"], "")
     return f"{t['nombre']} en {lugar}{cifra}{estado}"
 
@@ -486,6 +487,9 @@ RX_AUN_NO = _r(r"podria", r"riesgo de", r"amenaz", r"prevencion", r"previenen", 
 RX_EXTERIOR = _r(r"ee\.? ?uu", r"estados unidos", r"mexic", r"ecuador", r"guayaquil", r"quito\b", r"venezuel", r"caracas", r"peru\b", r"peruan", r"brasil", r"bolivi(?:a\b|an)",
                   r"chile", r"argentin", r"paraguay", r"cuba", r"haiti", r"espana", r"madrid\b", r"francia", r"alemania", r"india\b", r"pakistan", r"afganistan", r"iran\b",
                   r"irak", r"siria\b", r"israel", r"gaza", r"hamas", r"libano", r"yemen", r"ucrania", r"zelenski", r"rusia", r"nigeria", r"somalia", r"en el caribe", r"comando sur")
+RX_LEJOS = _r(r"serbia", r"turquia", r"corea", r"japon", r"filipinas", r"indonesia", r"tailandia", r"myanmar", r"sudan", r"congo\b", r"egipto", r"marruecos", r"grecia", r"italia", r"portugal",
+               r"polonia", r"hungria", r"rumania", r"bulgaria", r"austria", r"suiza", r"belgica", r"suecia", r"noruega", r"reino unido", r"londres", r"guatemala", r"honduras", r"nicaragua",
+               r"costa rica", r"dominicana", r"uruguay", r"australia", r"canada\b", r"bangladesh", r"nepal", r"kenia", r"etiopia", r"kosovo", r"croacia", r"arabia", r"jordania")
 # Balances que juntan varios casos en un titular, y muertes que no son un delito.
 RX_BALANCE = _r(r"en (?:diferentes|distint[oa]s|vari[oa]s) (?:\w+ )?(?:comunas|barrios|hechos|municipios|puntos|sectores|zonas|lugares|localidades|casos|ataques)",
                 r"dejan (?:\w+ )?(?:ataques|hechos|homicidios)", r"fin de semana (?:violento|sangriento|de terror)", r"mas que homicidios",
@@ -577,6 +581,8 @@ def _puntaje(a, b, pesos):
     base = 1 + peso + (10 if cifra else 0) + (10 if rel == "exacto" else 4 if rel == "depto" else 0)
     if ta == "masacre" or tb == "masacre":
         m, x = (a, b) if ta == "masacre" else (b, a)
+        if x["tipo"] in ATAQUES and rel == "exacto" and ini <= 48 and RX_EXPLOSIVO.search(x["textos"]) and RX_EXPLOSIVO.search(m["textos"]):
+            return base        # el mismo ataque con drones o explosivos, que un medio llamó masacre
         # Una nota suelta que habla de una masacre no convierte en masacre una historia mucho más grande.
         if x["tipo"] != "masacre" and len(x["noticias"]) > 2 * len(m["noticias"]) and not (x["valor"] or 0) >= 3:
             return 0
@@ -775,7 +781,8 @@ def armar(noticias):
             descartes[motivo] = descartes.get(motivo, 0) + 1
             continue
         tn = normalizar(n["titulo"])
-        if hallados[0][0]["id"] in CRIMENES and (n.get("pais", "") not in ("", "CO") or (not n.get("iso", "").startswith("CO-") and RX_EXTERIOR.search(tn))):
+        if hallados[0][0]["id"] in CRIMENES and (n.get("pais", "") not in ("", "CO") or (not n.get("iso", "").startswith("CO-") and RX_EXTERIOR.search(tn))
+                                                 or (n.get("precision") not in ("Municipio", "Ciudad") and RX_LEJOS.search(tn))):
             descartes["fuera de Colombia"] = descartes.get("fuera de Colombia", 0) + 1
             continue
         if hallados[0][0]["id"] in MORTALES and RX_BALANCE.search(tn):

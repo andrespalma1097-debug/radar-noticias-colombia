@@ -331,3 +331,14 @@ def test_la_cifra_la_respaldan_dos_medios():
                tipo_contenido="noticia", pais="CO") for i, v in enumerate([13, 13, 15, 15, 23])]
     hs, _ = hechos_mod.armar(ns)
     assert len(hs) == 1 and hs[0]["valor"] == 15
+
+
+def test_explosion_en_otro_pais_y_ataque_llamado_masacre():
+    def n(i, titulo, hora, ciudad="", iso="CO-NSA", depto="Norte de Santander"):
+        return dict(id=f"x{i}", titulo=titulo, fuente=f"Medio {i}", enlace="x", ts=datetime(2026, 12, 10, hora), categoria="Seguridad y orden público",
+                    departamento=depto, iso=iso, ciudad=ciudad or "Sin ciudad", precision="Municipio" if ciudad else "Departamento", tipo_contenido="noticia", pais="CO")
+    ns = [n(i, "Ataque con drones en El Tarra deja tres muertos y 15 heridos", 6 + i % 4, "El Tarra") for i in range(8)]
+    ns += [n(20, "Masacre en El Tarra: tres muertos por drones con explosivos", 9, "El Tarra")]
+    ns += [n(30 + i, "Al menos 11 muertos tras explosión en una fábrica de explosivos en Serbia", 11, "", "CO-MAG", "Magdalena") for i in range(3)]
+    hs, _ = hechos_mod.armar(ns)
+    assert len(hs) == 1 and hs[0]["municipio"] == "El Tarra" and hs[0]["tipo"] == "atentado" and hs[0]["valor"] == 3
