@@ -2,6 +2,7 @@
 from datetime import datetime, timedelta
 
 import hechos as h
+import hechos as hechos_mod
 
 
 def tipos(titulo, foco="Seguridad y orden público"):
@@ -298,3 +299,35 @@ def test_sin_lugar_no_entra_al_conteo(tmp_path):
 
 def test_un_medio_con_dos_nombres_es_uno():
     assert h.cat.medio("Revista Semana") == "Semana" and h.cat.medio("El País") != h.cat.medio("EL PAÍS")
+
+
+def test_historia_grande_no_arrastra_otros_casos():
+    """Pasó de verdad: 200 notas de un atentado sin víctimas se volvieron «masacre con 384 víctimas» por unas notas sueltas."""
+    ns, k = [], 0
+    def pon(titulo, h, ciudad="", iso="CO-NAR", depto="Nariño", fuente=None):
+        nonlocal k
+        k += 1
+        ns.append(dict(id=f"g{k}", titulo=titulo, fuente=fuente or f"Medio {k % 30}", enlace="x", ts=datetime(2026, 12, 9, 8) + timedelta(hours=h),
+                       categoria="Seguridad y orden público", departamento=depto, iso=iso, ciudad=ciudad or "Sin ciudad",
+                       precision="Municipio" if ciudad else "Departamento", tipo_contenido="noticia", pais="CO"))
+    for i in range(60):
+        pon("Presidente denunció atentado con dron explosivo a su llegada en helicóptero a Pasto", i * .5, "Pasto")
+    pon("Masacre en Nariño: atentado deja 11 muertos, presidente habla del dron", 20)
+    pon("Van 384 homicidios: atentado con dron contra el presidente en Pasto y 384 muertos en la región", 30)
+    pon("Cuatro hombres asesinados en diferentes comunas de Medellín", 5, "Medellín", "CO-ANT", "Antioquia")
+    pon("Tuberculosis en Medellín: 256 muertos, más que homicidios", 6, "Medellín", "CO-ANT", "Antioquia")
+    pon("Al menos 11 personas fueron asesinadas durante el fin de semana en el Atlántico", 7, "", "CO-ATL", "Atlántico")
+    pon("Murió una niña de 11 años tras ataque sicarial en el Atlántico: ya son 89 las mujeres asesinadas", 8, "", "CO-ATL", "Atlántico")
+    hs, _ = hechos_mod.armar(ns)
+    pasto = [h for h in hs if h["municipio"] == "Pasto"]
+    assert pasto and all(h["tipo"] != "masacre" for h in pasto)
+    assert not [h for h in hs if (h["valor"] or 0) > 30]
+    assert not [h for h in hs if h["tipo"] == "masacre" and h["iso"] in ("CO-ANT", "CO-ATL") and h["estado"] != "sin lugar"]
+
+
+def test_la_cifra_la_respaldan_dos_medios():
+    ns = [dict(id=f"c{i}", titulo=f"Masacre en Padilla, Cauca: {v} muertos", fuente=f"Medio {i}", enlace="x", ts=datetime(2026, 12, 14, 6 + i),
+               categoria="Seguridad y orden público", departamento="Cauca", iso="CO-CAU", ciudad="Padilla", precision="Municipio",
+               tipo_contenido="noticia", pais="CO") for i, v in enumerate([13, 13, 15, 15, 23])]
+    hs, _ = hechos_mod.armar(ns)
+    assert len(hs) == 1 and hs[0]["valor"] == 15

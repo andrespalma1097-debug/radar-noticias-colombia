@@ -34,7 +34,7 @@ import catalogos as cat
 
 ZONA_TXT = "America/Bogota"
 FOCOS = ("Seguridad y orden público", "Ambiente y clima")
-VERSION_REGLAS = "2026-12-21.1"
+VERSION_REGLAS = "2026-12-21.2"
 
 # ---------------------------------------------------------------- 1. normalizar
 
@@ -486,6 +486,11 @@ RX_AUN_NO = _r(r"podria", r"riesgo de", r"amenaz", r"prevencion", r"previenen", 
 RX_EXTERIOR = _r(r"ee\.? ?uu", r"estados unidos", r"mexic", r"ecuador", r"guayaquil", r"quito\b", r"venezuel", r"caracas", r"peru\b", r"peruan", r"brasil", r"bolivi(?:a\b|an)",
                   r"chile", r"argentin", r"paraguay", r"cuba", r"haiti", r"espana", r"madrid\b", r"francia", r"alemania", r"india\b", r"pakistan", r"afganistan", r"iran\b",
                   r"irak", r"siria\b", r"israel", r"gaza", r"hamas", r"libano", r"yemen", r"ucrania", r"zelenski", r"rusia", r"nigeria", r"somalia", r"en el caribe", r"comando sur")
+# Balances que juntan varios casos en un titular, y muertes que no son un delito.
+RX_BALANCE = _r(r"en (?:diferentes|distint[oa]s|vari[oa]s) (?:\w+ )?(?:comunas|barrios|hechos|municipios|puntos|sectores|zonas|lugares|localidades|casos|ataques)",
+                r"dejan (?:\w+ )?(?:ataques|hechos|homicidios)", r"fin de semana (?:violento|sangriento|de terror)", r"mas que homicidios",
+                r"(?:[3-9]|\d\d+) (?:\w+ ){0,4}(?:durante|en) (?:el|este|un) (?:fin de semana|puente)", r"tuberculosis", r"dengue", r"covid", r"influenza", r"suicidi")
+RX_ACUMULADO = _r(r"ya son \d+", r"en lo corrido", r"en lo que va", r"este ano", r"en el ano", r"en \d+ (?:dias|meses|semanas)")
 RX_BARRIO = re.compile(r"\bbarrio ((?:el |la |los |las )?[a-z0-9ñ]{4,}(?: [a-z0-9ñ]{4,})?)")
 
 
@@ -496,8 +501,10 @@ def tipo_por_victimas(t, tn, valor, frag):
         return t
     if t["id"] == "atentado" and not (RX_MUERTE.search(tn) and not RX_NEGACION.search(tn)):
         return t
+    if RX_ACUMULADO.search(tn):
+        return TIPO["homicidio"]
     muertos = valor is not None and frag and not re.search(HERIDOS, frag)
-    if muertos and valor >= 3 and RX_MUERTE.search(tn):
+    if muertos and 3 <= valor <= 30 and RX_MUERTE.search(tn):
         return TIPO["masacre"]
     return TIPO["homicidio"]
 
@@ -506,12 +513,20 @@ def _nombra(texto, lugar):
     return bool(lugar) and bool(re.search(r"\b" + re.escape(cat.norm(lugar)) + r"\b", texto))
 
 
+def _nombra_caso(h, lugar):
+    """Un caso nombra un lugar si lo dice al menos una de cada cinco notas: una mención suelta no lo mueve de sitio."""
+    if not lugar or not _nombra(h["textos"], lugar):
+        return False
+    n = sum(1 for x in h["noticias"] if _nombra(normalizar(x["titulo"]), lugar))
+    return n >= max(1, 0.2 * len(h["noticias"]))
+
+
 def _relacion_lugar(a, b):
     """exacto: mismo municipio. depto: mismo departamento y al menos uno sin municipio. libre: uno no dice el lugar."""
     ma, mb = a["municipio"], b["municipio"]
     if ma and ma == mb and a["iso"] == b["iso"]:
         return "exacto"
-    if _nombra(b["textos"], ma) or _nombra(a["textos"], mb):
+    if _nombra_caso(b, ma) or _nombra_caso(a, mb):
         return "exacto"
     if ma and mb:
         return "otro"
@@ -548,7 +563,7 @@ def _puntaje(a, b, pesos):
         return 0
     ini = abs((a["ts"] - b["ts"]).total_seconds()) / 3600
     vacio = max(0, (b["ts"] - a["ts_ultimo"]).total_seconds(), (a["ts"] - b["ts_ultimo"]).total_seconds()) / 3600
-    if vacio > 24 * 10:
+    if vacio > 24 * 5 or ini > 24 * 7:
         return 0
     rel = _relacion_lugar(a, b)
     comunes = a["claves"] & b["claves"]
@@ -562,6 +577,9 @@ def _puntaje(a, b, pesos):
     base = 1 + peso + (10 if cifra else 0) + (10 if rel == "exacto" else 4 if rel == "depto" else 0)
     if ta == "masacre" or tb == "masacre":
         m, x = (a, b) if ta == "masacre" else (b, a)
+        # Una nota suelta que habla de una masacre no convierte en masacre una historia mucho más grande.
+        if x["tipo"] != "masacre" and len(x["noticias"]) > 2 * len(m["noticias"]) and not (x["valor"] or 0) >= 3:
+            return 0
         # Un homicidio o un ataque suelto solo entra en una masacre si trae su cifra o cuenta lo mismo.
         parecido = x["tipo"] == "masacre" or (x["valor"] or 0) >= 3 or peso >= 9
         if x["tipo"] in ATAQUES and RX_EXPLOSIVO.search(x["textos"]):
@@ -586,9 +604,9 @@ def _puntaje(a, b, pesos):
         if (rel == "exacto" and ini <= 36) or (rel == "depto" and ini <= 24):
             return base
         # Una historia enorme sigue dando notas por días: basta con que compartan las palabras centrales de esa historia.
-        if a["n_medios_"] >= 10 and len(a["nucleo"] & palabras(b["textos"])) >= 2 and not b["municipio"]:
+        if a["n_medios_"] >= 10 and ini <= 96 and len(a["nucleo"] & palabras(b["textos"])) >= 3 and not b["municipio"]:
             return base
-        if a["n_medios_"] >= 10 and len(a["nucleo"] & palabras(b["textos"])) >= 3 and rel == "exacto":
+        if a["n_medios_"] >= 10 and ini <= 96 and len(a["nucleo"] & palabras(b["textos"])) >= 3 and rel == "exacto":
             return base
     elif rel == "exacto" and ta in MORTALES and tb in MORTALES and ini <= 36:
         lugar = cat.norm(a["municipio"] or b["municipio"])
@@ -626,62 +644,111 @@ def _ubicar(h):
         h["municipio"] = max(propios, key=propios.get) if propios else ""
 
 
-def _absorber(a, b):
-    """Pasa todo lo de b al caso a. La cifra que gana es la mayor de la misma unidad, y el cambio queda en el historial."""
-    vistos = {x["id"] for x in a["noticias"]}
-    a["noticias"] = sorted(a["noticias"] + [x for x in b["noticias"] if x["id"] not in vistos], key=lambda x: x["publicado"])
-    a["textos"] += " " + b["textos"]
-    a["palabras"] |= b["palabras"]
-    if "masacre" in (a["tipo"], b["tipo"]) and a["tipo"] != "masacre":
-        t = TIPO["masacre"]
-        a.update(tipo="masacre", foco=t["foco"], efecto=t["efecto"])
-    _ubicar(a)
-    if b["valor"] is not None and (a["valor"] is None or a["unidad"] == b["unidad"]):
-        if a["valor"] is None:
-            a.update(valor=b["valor"], clase=b["clase"], fragmento=b["fragmento"], unidad=b["unidad"])
-        elif b["valor"] > a["valor"]:
-            a["historial"].append(dict(fecha=b["ts"].strftime("%Y-%m-%d %H:%M"), antes=a["valor"], despues=b["valor"],
-                                       medio=b["noticias"][0]["fuente"], motivo="cifra mayor en otra nota del mismo caso"))
-            a.update(valor=b["valor"], clase=b["clase"], fragmento=b["fragmento"])
-        a["valores"] += b["valores"]
-    if b["estado"] == "actualizado":
-        a["estado"] = "actualizado"
-    a["versiones"] = a["versiones"] or b["versiones"]
-    if b["ts"] < a["ts"]:
-        a["ts"] = b["ts"]
-    a["ts_ultimo"] = max(a["ts_ultimo"], b["ts_ultimo"])
-    _alistar(a)
+def _cifra_caso(notas, unidad):
+    """La cifra que se publica es la mayor que respaldan dos medios o más. Si solo la da uno, tiene que ser verosímil."""
+    por = {}
+    for x in notas:
+        if x["valor"] is not None and x["unidad"] == unidad:
+            por.setdefault(x["valor"], set()).add(x["fuente"])
+    if not por:
+        return None
+    dan = len(set().union(*por.values()))
+    firmes = [v for v, m in por.items() if len(m) >= max(2, 0.08 * dan) and (v <= 30 or len(m) >= 3)]
+    if firmes:
+        return max(firmes)
+    sueltas = [v for v in por if v <= 20]
+    return max(sueltas) if sueltas else None
+
+
+def _cerrar_caso(a):
+    """Junta las piezas de un caso y decide, con todas las notas a la vista, su tipo, su lugar y su cifra."""
+    vistos, notas = set(), []
+    for h in [a] + a["piezas"]:
+        for x in h["noticias"]:
+            if x["id"] not in vistos:
+                vistos.add(x["id"])
+                notas.append(x)
+    a["noticias"] = sorted(notas, key=lambda x: x["publicado"])
+    for b in a["piezas"]:
+        a["textos"] += " " + b["textos"]
+        a["versiones"] = a["versiones"] or b["versiones"]
+        a["ts"], a["ts_ultimo"] = min(a["ts"], b["ts"]), max(a["ts_ultimo"], b["ts_ultimo"])
+        if b["estado"] == "actualizado":
+            a["estado"] = "actualizado"
+    if a["piezas"]:
+        _ubicar(a)
+    if a["tipo"] not in MORTALES:
+        return a
+    votos = {}
+    for x in a["noticias"]:
+        votos[x["tipo"]] = votos.get(x["tipo"], 0) + 1
+    muertos = _cifra_caso(a["noticias"], "víctimas")
+    otros = {t: n for t, n in votos.items() if t != "masacre"}
+    parte = votos.get("masacre", 0) / len(a["noticias"])
+    if muertos is not None and muertos < 3:
+        es = False
+    elif muertos is not None:
+        es = parte >= 0.25
+    else:
+        # Sin cifra de muertos solo vale si dos medios la llaman masacre y casi todas las notas coinciden.
+        es = parte >= 0.6 and bool(a["municipio"]) and len({x["fuente"] for x in a["noticias"]}) >= 2
+    tipo = "masacre" if es else max(otros, key=otros.get) if otros else "homicidio"
+    if tipo != a["tipo"]:
+        a.update(tipo=tipo, foco=TIPO[tipo]["foco"], efecto=TIPO[tipo]["efecto"])
+    heridos = _cifra_caso(a["noticias"], "heridos")
+    valor, unidad = (muertos, "víctimas") if muertos is not None else (heridos, "heridos") if heridos is not None and tipo in ATAQUES else (None, "víctimas")
+    nota = next((x for x in a["noticias"] if x["valor"] == valor and x["unidad"] == unidad), None) if valor is not None else None
+    a.update(valor=valor, unidad=unidad, clase=nota["clase"] if nota else None, fragmento=nota["fragmento"] if nota else "")
+    a["historial"] = [c for c in a["historial"] if valor is not None and max(c["antes"], c["despues"]) <= valor]
+    if a["estado"] == "actualizado" and valor is None:
+        a["estado"] = "ocurrido"
+    return a
 
 
 def consolidar(hechos):
-    """Une los pedazos de un mismo caso. Cada pedazo va al caso más parecido, empezando por los que tienen más notas."""
+    """Une los pedazos de un mismo caso. Cada pedazo se compara con el caso tal como era al empezar, no con lo que se le
+    ha ido sumando: así un caso grande no arrastra otros por parecerse a una nota que ya había recibido."""
     pesos = _pesos(hechos)
     vivos = [h for h in hechos if h["tipo"] in UNIFICABLES]
     resto = [h for h in hechos if h["tipo"] not in UNIFICABLES]
     for h in vivos:
         _alistar(h)
-    for _ in range(3):
-        vivos.sort(key=lambda h: (-len(h["noticias"]), not h["municipio"], h["ts"]))
-        quedan, cambios = [], 0
-        for b in vivos:
-            mejor, pm = None, 0
-            for a in quedan:
-                p = _puntaje(a, b, pesos)
-                if p > pm:
-                    mejor, pm = a, p
-            if mejor is None:
-                quedan.append(b)
-            else:
-                _absorber(mejor, b)
-                cambios += 1
-        vivos = quedan
-        if not cambios:
-            break
-    for h in vivos:
-        # Con uno o dos muertos no es una masacre, aunque el titular use la palabra.
-        if h["tipo"] == "masacre" and h["valor"] is not None and h["valor"] < 3 and h["clase"] == "exacto" and h["n_medios_"] == 1:
-            h["tipo"] = "homicidio"
-    return sorted(vivos + resto, key=lambda h: h["ts"])
+        h["piezas"] = []
+    vivos.sort(key=lambda h: (-len(h["noticias"]), not h["municipio"], h["ts"]))
+    casos = []
+    for b in vivos:
+        mejor, pm = None, 0
+        for a in casos:
+            p = _puntaje(a, b, pesos)
+            if p > pm:
+                mejor, pm = a, p
+        if mejor is None:
+            casos.append(b)
+        else:
+            mejor["piezas"].append(b)
+            # Lo único que se hereda es la cifra de otra masacre: 9, 13 y 15 muertos son la misma según avanza el día.
+            if mejor["tipo"] == b["tipo"] == "masacre" and mejor["unidad"] == b["unidad"]:
+                mejor["valores"] += [v for v in b["valores"] if v <= 30]
+    casos = [_cerrar_caso(h) for h in casos]
+    # Repaso corto, solo entre masacres: ya se sabe el municipio de la historia grande y las notas sueltas que lo
+    # nombran, o que dan su misma cifra, encuentran su lugar.
+    grandes = [h for h in casos if h["tipo"] == "masacre" and len(h["noticias"]) >= 5]
+    for h in grandes:
+        _alistar(h)
+        h["valores"] = [h["valor"]] if h["valor"] is not None else []
+        h["piezas"] = []
+    quedan = []
+    for b in casos:
+        ops = [a for a in grandes if a is not b and b["tipo"] == "masacre" and len(b["noticias"]) <= max(3, len(a["noticias"]) // 5)]
+        punt = [(_puntaje(a, b, pesos), i) for i, a in enumerate(ops)]
+        if punt and max(punt)[0] > 0:
+            ops[max(punt)[1]]["piezas"].append(b)
+        else:
+            quedan.append(b)
+    for h in grandes:
+        if h["piezas"]:
+            _cerrar_caso(h)
+    return sorted(quedan + resto, key=lambda h: h["ts"])
 
 
 def contable(h):
@@ -711,7 +778,12 @@ def armar(noticias):
         if hallados[0][0]["id"] in CRIMENES and (n.get("pais", "") not in ("", "CO") or (not n.get("iso", "").startswith("CO-") and RX_EXTERIOR.search(tn))):
             descartes["fuera de Colombia"] = descartes.get("fuera de Colombia", 0) + 1
             continue
+        if hallados[0][0]["id"] in MORTALES and RX_BALANCE.search(tn):
+            descartes["cifra agregada"] = descartes.get("cifra agregada", 0) + 1
+            continue
         for t, valor, clase, frag, estado in hallados:
+            if t["id"] in MORTALES and valor is not None and valor > 10 and RX_ACUMULADO.search(tn):
+                valor, clase, frag = None, None, None
             t = tipo_por_victimas(t, tn, valor, frag)
             # «Asesinan a un hombre: investigan posible disputa» ya ocurrió; lo posible es el motivo.
             if estado == "anunciado" and t["id"] in MORTALES and RX_OCURRIO.search(tn) and not RX_AUN_NO.search(tn):
@@ -748,7 +820,8 @@ def armar(noticias):
                 mejor["union"] = "dudosa"
             h = mejor
             h["noticias"].append(dict(id=n["id"], fuente=n["fuente"], enlace=n["enlace"], publicado=n["ts"].strftime("%Y-%m-%d %H:%M"),
-                                      titulo=n["titulo"], valor=valor, fragmento=frag or "", lugar=(muni, depto, n.get("iso", ""))))
+                                      titulo=n["titulo"], valor=valor, fragmento=frag or "", lugar=(muni, depto, n.get("iso", "")), tipo=t["id"], clase=clase,
+                                      unidad="heridos" if valor is not None and frag and re.search(HERIDOS, frag) else t["unidad"]))
             h["palabras"] |= cand["palabras"]
             h["textos"] += " " + tn
             h["ts_ultimo"] = max(h["ts_ultimo"], n["ts"])
