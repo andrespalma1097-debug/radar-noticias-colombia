@@ -342,3 +342,37 @@ def test_explosion_en_otro_pais_y_ataque_llamado_masacre():
     ns += [n(30 + i, "Al menos 11 muertos tras explosión en una fábrica de explosivos en Serbia", 11, "", "CO-MAG", "Magdalena") for i in range(3)]
     hs, _ = hechos_mod.armar(ns)
     assert len(hs) == 1 and hs[0]["municipio"] == "El Tarra" and hs[0]["tipo"] == "atentado" and hs[0]["valor"] == 3
+
+
+def test_ataque_sin_nombrar_los_drones_es_el_mismo():
+    def n(i, titulo, dia, hora, ciudad="El Tarra"):
+        return dict(id=f"y{i}", titulo=titulo, fuente=f"Medio {i}", enlace="x", ts=datetime(2026, 12, dia, hora), categoria="Seguridad y orden público",
+                    departamento="Norte de Santander", iso="CO-NSA", ciudad=ciudad, precision="Municipio", tipo_contenido="noticia", pais="CO")
+    ns = [n(i, "Ataque con drones en El Tarra deja tres muertos y 15 heridos", 9, 18 + i % 4) for i in range(12)]
+    ns += [n(20, "Al menos tres personas muertas y diez heridas deja ataque armado en El Tarra, Norte de Santander", 9, 19),
+           n(21, "Ataque en El Tarra, Catatumbo, deja tres muertos, entre ellos un menor de edad", 9, 22),
+           n(22, "Ataque en El Tarra deja dos muertos y 15 heridos", 10, 19),
+           n(23, "Asesinan a tres hombres en una finca de Ocaña", 9, 21, "Ocaña")]
+    hs, _ = hechos_mod.armar(ns)
+    tarra = [h for h in hs if h["municipio"] == "El Tarra"]
+    assert len(tarra) == 1 and tarra[0]["tipo"] == "atentado" and tarra[0]["valor"] == 3
+    assert [h["tipo"] for h in hs if h["municipio"] == "Ocaña"] == ["masacre"]
+
+
+def test_cifra_en_voz_activa():
+    def uno(titulo):
+        _, valor, _, _, _ = hechos_mod.detectar(titulo, "Seguridad y orden público")[0][0]
+        return valor
+    assert uno("Asesinan a tres hombres en una finca de Ocaña") == 3 and uno("Mataron a tiros a cuatro jóvenes en Ocaña") == 4
+    assert uno("Asesinan a hombre de tres disparos en Ocaña") is None and uno("Asesinan a madre de tres hijos en Ocaña") is None
+    assert uno("Asesinan a dos cuadras de su casa a un comerciante") != 2
+
+
+def test_masacre_en_voz_activa_y_hechos_separados():
+    def n(i, titulo, ciudad, iso, depto):
+        return dict(id=f"z{i}", titulo=titulo, fuente="Medio", enlace="x", ts=datetime(2026, 12, 11, 6 + i), categoria="Seguridad y orden público",
+                    departamento=depto, iso=iso, ciudad=ciudad, precision="Municipio", tipo_contenido="noticia", pais="CO")
+    hs, _ = hechos_mod.armar([n(1, "Asesinan a tres personas a bordo de una camioneta en el sur de Cali", "Cali", "CO-VAC", "Valle del Cauca"),
+                              n(2, "Asesinan a tres hombres en Córdoba: los hechos se registraron en Montelíbano y Montería", "Montería", "CO-COR", "Córdoba"),
+                              n(3, "Un rayo en Piendamó mató a tres personas de una familia y dejó un menor herido", "Piendamó", "CO-CAU", "Cauca")])
+    assert [h["municipio"] for h in hs if h["tipo"] == "masacre"] == ["Cali"]

@@ -34,7 +34,7 @@ import catalogos as cat
 
 ZONA_TXT = "America/Bogota"
 FOCOS = ("Seguridad y orden público", "Ambiente y clima")
-VERSION_REGLAS = "2026-12-21.3"
+VERSION_REGLAS = "2026-12-21.4"
 
 # ---------------------------------------------------------------- 1. normalizar
 
@@ -257,6 +257,10 @@ def sacar_cifra(tn, tipo):
         (r"(?:" + rx_u + r") (?:\w+ ){0,1}(?:sube|suben|asciende|ascienden|aumenta|llega|llegan) a (\d+)", "exacto"),
         (r"(?:sube|suben|asciende|ascienden|aumenta|aumentan|llega|llegan|ya son|van) (?:a )?(\d+) (?:la cifra de )?(?:" + rx_u + ")", "exacto"),
     ]
+    # «Asesinan a cuatro jóvenes»: el titular en voz activa pone la cifra después del verbo.
+    if tipo["id"] in ("masacre", "homicidio"):
+        patrones.append((r"\b(?:asesin(?:an?|aron|o)|mat(?:an?|aron|o)|acribill(?:an?|aron|o)|masacr(?:an|aron))(?: a (?:bala|tiros|cuchillo|machete))? a "
+                         r"(?:otr[oa]s |los |las )?(\d+) (?!cuadras|metros|kilometros|minutos|horas|dias|semanas|meses|a[nñ]os|manos|calles|pasos|disparos|tiros|balazos)[a-zñ]{4,}", "exacto"))
     # «Muertos por el bombardeo en Yarumal ascienden a 20»: la unidad va antes y la cifra al final.
     if re.search(r"(?:" + rx_u + ")", tn):
         patrones.append((r"(?:sube|suben|asciende|ascienden|aumenta|aumentan|llega|llegan|ya son|van) a (\d+)", "exacto"))
@@ -492,7 +496,7 @@ RX_LEJOS = _r(r"serbia", r"turquia", r"corea", r"japon", r"filipinas", r"indones
                r"costa rica", r"dominicana", r"uruguay", r"australia", r"canada\b", r"bangladesh", r"nepal", r"kenia", r"etiopia", r"kosovo", r"croacia", r"arabia", r"jordania")
 # Balances que juntan varios casos en un titular, y muertes que no son un delito.
 RX_BALANCE = _r(r"en (?:diferentes|distint[oa]s|vari[oa]s) (?:\w+ )?(?:comunas|barrios|hechos|municipios|puntos|sectores|zonas|lugares|localidades|casos|ataques)",
-                r"dejan (?:\w+ )?(?:ataques|hechos|homicidios)", r"fin de semana (?:violento|sangriento|de terror)", r"mas que homicidios",
+                r"hechos se (?:registraron|presentaron|dieron) en (?:\w+ ){1,3}y ", r"en (?:hechos|casos|ataques) (?:distintos|diferentes|aislados|separados)", r"en (?:distintos|diferentes) (?:hechos|casos|ataques|puntos|sectores|municipios|barrios)", r"dejan (?:\w+ )?(?:ataques|hechos|homicidios)", r"fin de semana (?:violento|sangriento|de terror)", r"mas que homicidios",
                 r"(?:[3-9]|\d\d+) (?:\w+ ){0,4}(?:durante|en) (?:el|este|un) (?:fin de semana|puente)", r"tuberculosis", r"dengue", r"covid", r"influenza", r"suicidi")
 RX_ACUMULADO = _r(r"ya son \d+", r"en lo corrido", r"en lo que va", r"este ano", r"en el ano", r"en \d+ (?:dias|meses|semanas)")
 RX_BARRIO = re.compile(r"\bbarrio ((?:el |la |los |las )?[a-z0-9ñ]{4,}(?: [a-z0-9ñ]{4,})?)")
@@ -579,6 +583,12 @@ def _puntaje(a, b, pesos):
     cerca = va is not None and vb is not None and a["unidad"] == b["unidad"] and abs(va - vb) <= 2
     otro = ini > 48 and bool(RX_NUEVO.search(b["textos"]))
     base = 1 + peso + (10 if cifra else 0) + (10 if rel == "exacto" else 4 if rel == "depto" else 0)
+    # Un atentado muy contado: la nota suelta que dice «ataque deja tres muertos» en ese municipio, sin nombrar los
+    # drones ni los explosivos, habla del mismo caso y no de un homicidio o una masacre aparte.
+    if (ta in ATAQUES and a["n_medios_"] >= 10 and tb in ("homicidio", "masacre") and rel == "exacto" and ini <= 72 and not otro
+            and (cifra or cerca) and RX_EXPLOSIVO.search(a["textos"]) and re.search(r"\b(?:ataques?|atentados?)\b", b["textos"])
+            and "masacre" not in b["textos"] and cat.norm(a["municipio"]) not in CIUDADES_GRANDES):
+        return base
     if ta == "masacre" or tb == "masacre":
         m, x = (a, b) if ta == "masacre" else (b, a)
         if x["tipo"] in ATAQUES and rel == "exacto" and ini <= 48 and RX_EXPLOSIVO.search(x["textos"]) and RX_EXPLOSIVO.search(m["textos"]):
