@@ -15,7 +15,7 @@ RAIZ = AQUI.parent
 sys.path.insert(0, str(RAIZ))
 import catalogos as cat  # noqa: E402
 
-VISTAS = ["claro.js", "vistas.js", "v2.js", "v3.js", "v4.js", "v5.js", "v6.js", "v7.js", "v8.js", "v9.js", "v10.js", "v11.js", "v12.js", "v13.js", "v14.js", "v15.js", "v16.js", "v17.js", "v18.js", "v19.js", "v20.js", "v21.js", "v22.js"]
+VISTAS = ["claro.js", "vistas.js", "v2.js", "v3.js", "v4.js", "v5.js", "v6.js", "v7.js", "v8.js", "v9.js", "v10.js", "v11.js", "v12.js", "v13.js", "v14.js", "v15.js", "v16.js", "v17.js", "v18.js", "v19.js", "v20.js", "v21.js", "v22.js", "v23.js"]
 
 
 def _mezcla(a, b, t):
@@ -36,6 +36,7 @@ def catalogo_js():
     return {
         "cats": list(cat.CONSULTAS.keys()), "col": col, "subs": subs,
         "grupos": cat.GRUPOS, "colg": cat.COLOR_GRUPO, "mapeo": cat.MAPEO_VIEJO, "palabras": palabras,
+        "medios": cat.MEDIO_IGUAL,
         "sinFoto": sorted(getattr(cat, "MEDIOS_SIN_FOTO", [])),
     }
 

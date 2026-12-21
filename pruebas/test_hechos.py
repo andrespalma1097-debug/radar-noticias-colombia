@@ -236,3 +236,65 @@ def test_masacres_en_municipios_distintos_no_se_unen():
           noticia(2, "Masacre en Argelia deja 4 muertos", "B", t0 + timedelta(hours=1), iso="CO-CAU", depto="Cauca", ciudad="Argelia", prec="Municipio")]
     hechos, _ = h.armar(ns)
     assert len([x for x in hechos if x["tipo"] == "masacre"]) == 2
+
+
+# ---------------------------------------------------------------- un caso, una sola vez
+def caso(i, titulo, horas, iso="SIN-DEPTO", depto="Sin departamento", ciudad=""):
+    return dict(noticia(i, titulo, f"Medio {i}", datetime(2026, 12, 14, 6, 0) + timedelta(hours=horas), iso=iso, depto=depto, ciudad=ciudad,
+                        prec="Municipio" if ciudad else "Departamento"), pais="CO")
+
+
+def contados(ns, *tipos_):
+    return [x for x in h.armar(ns)[0] if x["tipo"] in tipos_ and x["estado"] not in ("sin lugar", "anunciado")]
+
+
+def test_una_masacre_contada_de_muchas_formas_es_un_caso():
+    ns = [caso(1, "Masacre en Padilla, Cauca, deja 13 muertos en una fiesta", 0, "CO-CAU", "Cauca", "Padilla"),
+          caso(2, "Masacre en Cauca deja 13 muertos y 9 heridos", 1, "CO-CAU", "Cauca"),
+          caso(3, "Presidente dio su primera orden tras masacre que dejó 13 muertos", 4),
+          caso(4, "Masacre en Padilla: aumenta a 15 el número de víctimas mortales", 12),
+          caso(5, "Masacre de 15 personas en Padilla recuerda el crimen de Samaniego, Nariño", 13, "CO-NAR", "Nariño", "Samaniego"),
+          caso(6, "Medicina Legal entrega los cuerpos de las 15 víctimas de la masacre en Padilla", 40),
+          caso(7, "Una masacre en el Cauca vuelve a encender las alarmas", 60, "CO-CAU", "Cauca")]
+    r = contados(ns, "masacre")
+    assert len(r) == 1 and r[0]["municipio"] == "Padilla" and r[0]["iso"] == "CO-CAU" and r[0]["valor"] == 15.0, [x["descripcion"] for x in r]
+
+
+def test_dos_masacres_en_municipios_distintos_siguen_siendo_dos():
+    ns = [caso(1, "Masacre en Padilla deja 13 muertos", 0, "CO-CAU", "Cauca", "Padilla"),
+          caso(2, "Masacre en Quibdó: asesinan a tres hermanos indígenas", 9, "CO-CHO", "Chocó", "Quibdó")]
+    assert len(contados(ns, "masacre")) == 2
+
+
+def test_ataque_a_bala_con_ocho_muertos_es_la_misma_masacre():
+    ns = [caso(1, "Masacre en Irra, Quinchía, deja ocho muertos y siete heridos", 0, "CO-RIS", "Risaralda", "Quinchía"),
+          caso(2, "Ataque armado en Quinchía, Risaralda, deja ocho personas muertas", 1, "CO-RIS", "Risaralda", "Quinchía"),
+          caso(3, "Ocho muertos deja masacre en la vía Manizales-Medellín", 2, "CO-ANT", "Antioquia", "Medellín"),
+          caso(4, "Ataque armado en el oeste de Colombia deja 8 muertos y 7 heridos", 8)]
+    r = contados(ns, "masacre", "homicidio", "atentado")
+    assert len(r) == 1 and r[0]["municipio"] == "Quinchía", [x["descripcion"] for x in r]
+
+
+def test_balances_y_masacres_del_pasado_no_son_casos():
+    ns = [caso(1, "Colombia llega a 119 masacres en 2026, según la Defensoría", 0), caso(2, "Expresidente no aceptó cargos por masacres de El Aro", 1),
+          caso(3, "Ola de atentados preocupa a los gremios", 2), caso(4, "Tragedia en India: explosión de mina deja 42 muertos", 3)]
+    assert contados(ns, *h.CRIMENES) == []
+
+
+def test_mismo_barrio_une_y_distinto_barrio_separa():
+    ns = [caso(1, "Asesinan a mototaxista en el barrio El Pueblo de Barranquilla", 2, "CO-ATL", "Atlántico", "Barranquilla"),
+          caso(2, "Ataque a bala dejó un mototaxista muerto en el barrio El Pueblo", 0),
+          caso(3, "Asesinado a tiros en el barrio Ciudad Modesto de Barranquilla", 1, "CO-ATL", "Atlántico", "Barranquilla")]
+    r = contados(ns, "homicidio")
+    assert sorted(x["n_noticias"] for x in r) == [1, 2]
+
+
+def test_sin_lugar_no_entra_al_conteo(tmp_path):
+    ruta = str(tmp_path / "h.sqlite")
+    hechos, _ = h.armar([caso(1, "Asesinan a comerciante cuando abría su negocio", 0)])
+    h.guardar_sqlite(ruta, hechos)
+    assert hechos[0]["estado"] == "sin lugar" and h.filas_conteo(ruta) == [] and h.filas_hoja(hechos) == []
+
+
+def test_un_medio_con_dos_nombres_es_uno():
+    assert h.cat.medio("Revista Semana") == "Semana" and h.cat.medio("El País") != h.cat.medio("EL PAÍS")

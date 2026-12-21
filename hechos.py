@@ -34,7 +34,7 @@ import catalogos as cat
 
 ZONA_TXT = "America/Bogota"
 FOCOS = ("Seguridad y orden público", "Ambiente y clima")
-VERSION_REGLAS = "2026-12-14.1"
+VERSION_REGLAS = "2026-12-21.1"
 
 # ---------------------------------------------------------------- 1. normalizar
 
@@ -72,11 +72,14 @@ TIPOS = [
     dict(id="masacre", foco="Seguridad y orden público", nombre="Masacre", efecto="desfavorable", unidad="víctimas",
          si=_r(r"masacre", r"triple homicidio", r"(?:\d+|tres|cuatro|cinco|seis) (?:personas|hombres|cuerpos) (?:fueron )?(?:asesinad|incinerad)", r"cuerpos incinerados"),
          no=_r(r"masacre (?:de|en) (?:goles|la cancha)", r"alias \S+ masacre", r"\bkevin masacre", r"masacres? de el aro", r"bananeras",
-               r"ola de masacres", r"fort hood", r"indagatoria"), cifra=VICTIMAS),
+               r"ola de masacres", r"fort hood", r"indagatoria",
+               r"masacres\b", r"masacre de(?:l| el) aro", r"hamas", r"israel", r"7 de octubre", r"implicad\w+ en la masacre",
+               r"libertad de .*masacre", r"\bjep\b", r"falsos positivos"),
+         cifra=VICTIMAS + r"|(?:personas|jovenes|campesinos|indigenas|hermanos|menores)\b(?! (?:herid|lesionad|siguen herid))"),
     dict(id="feminicidio", foco="Seguridad y orden público", nombre="Feminicidio", efecto="desfavorable", unidad="víctimas",
          si=_r(r"feminicidi"), cifra=VICTIMAS),
     dict(id="homicidio", foco="Seguridad y orden público", nombre="Homicidio", efecto="desfavorable", unidad="víctimas",
-         si=_r(r"asesin(?:an|ado|ada|ados|adas|ato|o\b|aron)", r"homicidi", r"mat(?:an|aron|o) a", r"\bmataron\b", r"sicariato (?:en|deja|dejo)",
+         si=_r(r"asesin(?:a\b|an|ado|ada|ados|adas|ato|o\b|aron)", r"homicidi", r"mat(?:an|aron|o) a", r"\bmataron\b", r"sicariato (?:en|deja|dejo)",
                r"termino con (?:un|una|\d+) muert", r"rina .*muert",
                r"(?:muert[oa]s?|muere|murio) (?:a bala|a tiros|baleado|apunalad)", r"muertos? a tiros",
                r"(?:deja|dejo|dejaron) (?:un|una|\d+) (?:muert|persona fallecid|personas? (?:muert|fallecid))",
@@ -204,7 +207,7 @@ RX_ANUNCIO = _r(r"anuncia", r"anuncian", r"promete", r"prometen", r"proyecta", r
 
 
 # Cifras de varios hechos juntos, balances y tendencias: no son un hecho nuevo.
-RX_AGREGADO = _r(r"\bvan \d+", r"\d+ (?:atentados|ataques|homicidios|masacres|incidentes|hechos de violencia) (?:en|durante|desde|y)\b",
+RX_AGREGADO = _r(r"ola de (?:atentados|ataques)", r"atentados como", r"hecho con ia", r"homicidios y masacres", r"entre ataques", r"masacres? y ataques", r"\bvan \d+", r"\d+ (?:atentados|ataques|homicidios|masacres|incidentes|hechos de violencia) (?:en|durante|desde|y)\b",
                  r"homicidios? (?:bajan|bajaron|caen|cayeron|aumentan|bajaron)", r"(?:reduccion|disminucion|reducir|reduce|aumento) (?:de|del|en) (?:\d+|los)",
                  r"balance", r"esclarecid", r"registra \d+", r"en \d+ meses", r"\d+ (?:dias|meses) sin", r"en lo que va", r"en 2026\b",
                  r"ola de violencia", r"(?:primeros|ultimos) \d+ dias", r"durante (?:el )?(?:puente|la noche de velitas|el dia de las velitas)",
@@ -457,6 +460,239 @@ def calidad(h):
     return "completa" if n == 4 else "parcial" if n >= 3 else "básica"
 
 
+# ---------------------------------------------------------------- 6b. un caso, una sola vez
+# La primera pasada compara cada nota con los casos abiertos de su mismo tipo y departamento. Eso parte en varios
+# un caso grande: unas notas dicen el municipio, otras solo el departamento y otras solo «Colombia», y un medio
+# lo llama masacre y otro ataque armado. Esta segunda pasada ya conoce todas las notas y une esos pedazos.
+
+MORTALES = ("masacre", "homicidio", "feminicidio", "atentado", "ataque_fuerza_publica")
+ATAQUES = ("atentado", "ataque_fuerza_publica")
+UNIFICABLES = CRIMENES + ("captura", "incautacion", "rescate")
+# En estas ciudades hay varios homicidios el mismo día: el lugar y la fecha no bastan para unir.
+CIUDADES_GRANDES = {"bogota", "medellin", "cali", "barranquilla", "cartagena", "cucuta", "bucaramanga", "soledad", "santa marta",
+                    "pereira", "ibague", "villavicencio", "buenaventura", "palmira", "soacha", "monteria", "valledupar", "tulua",
+                    "manizales", "pasto", "neiva", "armenia", "popayan", "sincelejo", "riohacha", "bello", "itagui", "quibdo", "tumaco"}
+GENERICAS = {raiz(w) for w in """asesinato asesinar asesinaron asesinada homicidio homicidios sicario sicarios sicarial muerte muerto muertos
+muerta murio mataron ataque armado bala balazos tiros disparos arma fuego victima victimas crimen policia autoridades investigan investiga
+investigacion identifican identidad identidades hombre mujer joven jovenes menor personas persona atentado explosivos explosivo herido heridos
+herida heridas deja dejaron dejo resulto resultaron masacre tragedia horror violencia noche madrugada tarde manana sabado domingo lunes martes
+miercoles jueves viernes anos edad durante cerca dentro frente contra tras captura capturado capturados capturan capturaron cayo alias presunto
+presunta presuntos implicado implicados incautan incautacion hurto robo roban robaron secuestro secuestrado secuestrados extorsion ofrecen
+recompensa millones responsables informacion caso hechos nuevo nueva otra otro barrio sector zona rural vereda municipio departamento colombia
+colombiano presidente gobierno seguridad revelan revela esto sabe video videos habria habrian fueron""".split()}
+RX_MUERTE = _r(r"muert[oa]s?\b", r"asesin", r"fallecid", r"sin vida", r"\bmatan\b", r"\bmataron\b", r"acribillad")
+RX_OCURRIO = _r(r"asesin(?:an|aron|ad)", r"\bmatan\b", r"\bmataron\b", r"muert[oa]s?\b", r"dej(?:a|o|aron) (?:un|una|\d+)", r"masacre en")
+RX_AUN_NO = _r(r"podria", r"riesgo de", r"amenaz", r"prevencion", r"previenen", r"evitar", r"simulacro", r"por que", r"posibles? (?:atentado|ataque|masacre|homicidio)")
+RX_EXTERIOR = _r(r"ee\.? ?uu", r"estados unidos", r"mexic", r"ecuador", r"guayaquil", r"quito\b", r"venezuel", r"caracas", r"peru\b", r"peruan", r"brasil", r"bolivi(?:a\b|an)",
+                  r"chile", r"argentin", r"paraguay", r"cuba", r"haiti", r"espana", r"madrid\b", r"francia", r"alemania", r"india\b", r"pakistan", r"afganistan", r"iran\b",
+                  r"irak", r"siria\b", r"israel", r"gaza", r"hamas", r"libano", r"yemen", r"ucrania", r"zelenski", r"rusia", r"nigeria", r"somalia", r"en el caribe", r"comando sur")
+RX_BARRIO = re.compile(r"\bbarrio ((?:el |la |los |las )?[a-z0-9ñ]{4,}(?: [a-z0-9ñ]{4,})?)")
+
+
+def tipo_por_victimas(t, tn, valor, frag):
+    """Un ataque a bala con muertos es un homicidio, y con tres muertos o más es una masacre, lo llame como lo llame
+    el titular. Los ataques con explosivos y los que van contra la fuerza pública conservan su tipo."""
+    if t["id"] not in ("homicidio", "atentado") or RX_EXPLOSIVO.search(tn) or TIPO["ataque_fuerza_publica"]["si"].search(tn):
+        return t
+    if t["id"] == "atentado" and not (RX_MUERTE.search(tn) and not RX_NEGACION.search(tn)):
+        return t
+    muertos = valor is not None and frag and not re.search(HERIDOS, frag)
+    if muertos and valor >= 3 and RX_MUERTE.search(tn):
+        return TIPO["masacre"]
+    return TIPO["homicidio"]
+
+
+def _nombra(texto, lugar):
+    return bool(lugar) and bool(re.search(r"\b" + re.escape(cat.norm(lugar)) + r"\b", texto))
+
+
+def _relacion_lugar(a, b):
+    """exacto: mismo municipio. depto: mismo departamento y al menos uno sin municipio. libre: uno no dice el lugar."""
+    ma, mb = a["municipio"], b["municipio"]
+    if ma and ma == mb and a["iso"] == b["iso"]:
+        return "exacto"
+    if _nombra(b["textos"], ma) or _nombra(a["textos"], mb):
+        return "exacto"
+    if ma and mb:
+        return "otro"
+    ca, cb = a["iso"].startswith("CO-"), b["iso"].startswith("CO-")
+    if ca and cb:
+        return "depto" if a["iso"] == b["iso"] or _nombra(b["textos"], a["departamento"]) else "otro"
+    return "libre"
+
+
+def _pesos(hechos):
+    """Cuánto distingue cada palabra: las que salen en pocos titulares pesan más. Escala fija para que no dependa del tamaño."""
+    from math import log
+    n, df = 0, {}
+    for h in hechos:
+        for x in h["noticias"]:
+            n += 1
+            for w in palabras(normalizar(x["titulo"])):
+                df[w] = df.get(w, 0) + 1
+    total = max(n, 2000)
+    return {w: log(total / c) for w, c in df.items()}
+
+
+def _claves(h):
+    lugar = {raiz(w) for w in re.findall(r"[a-z0-9ñ]{4,}", cat.norm(f"{h['municipio']} {h['departamento']}"))}
+    return {w for w in palabras(h["textos"]) if not w.isdigit()} - GENERICAS - lugar
+
+
+def _puntaje(a, b, pesos):
+    """Mayor que cero si a y b son el mismo caso; cuanto más alto, más seguro. a es el que tiene más notas."""
+    ta, tb = a["tipo"], b["tipo"]
+    if ta != tb and not (ta in MORTALES and tb in MORTALES):
+        return 0
+    if a["estado"] == "anunciado" and b["estado"] != "anunciado":
+        return 0
+    ini = abs((a["ts"] - b["ts"]).total_seconds()) / 3600
+    vacio = max(0, (b["ts"] - a["ts_ultimo"]).total_seconds(), (a["ts"] - b["ts_ultimo"]).total_seconds()) / 3600
+    if vacio > 24 * 10:
+        return 0
+    rel = _relacion_lugar(a, b)
+    comunes = a["claves"] & b["claves"]
+    peso = sum(pesos.get(w, 0) for w in comunes)
+    if len(comunes) < 2:
+        peso = min(peso, 7)
+    va, vb = a["valor"], b["valor"]
+    cifra = vb is not None and a["unidad"] == b["unidad"] and vb in a["valores"]
+    cerca = va is not None and vb is not None and a["unidad"] == b["unidad"] and abs(va - vb) <= 2
+    otro = ini > 48 and bool(RX_NUEVO.search(b["textos"]))
+    base = 1 + peso + (10 if cifra else 0) + (10 if rel == "exacto" else 4 if rel == "depto" else 0)
+    if ta == "masacre" or tb == "masacre":
+        m, x = (a, b) if ta == "masacre" else (b, a)
+        # Un homicidio o un ataque suelto solo entra en una masacre si trae su cifra o cuenta lo mismo.
+        parecido = x["tipo"] == "masacre" or (x["valor"] or 0) >= 3 or peso >= 9
+        if x["tipo"] in ATAQUES and RX_EXPLOSIVO.search(x["textos"]):
+            parecido = peso >= 12
+        if not parecido or otro:
+            return 0
+        distinta = ini > 48 and va is not None and vb is not None and not cerca and not cifra
+        if rel == "exacto":
+            return base if vacio <= 24 * 7 and not distinta else 0
+        if rel == "depto":
+            return base if vacio <= 72 and (cifra or (cerca and max(va, vb) >= 5) or peso >= 8 or (vb is None and tb == "masacre")
+                                            or (vb is not None and vb < 3 and tb == "masacre")) else 0
+        if rel == "libre":
+            return base if vacio <= 120 and ((cifra and vb >= 3) or (cerca and max(va, vb) >= 10) or peso >= 10) else 0
+        return base if ini <= 48 and cifra and vb >= 5 and comunes else 0
+    if rel == "otro" or otro:
+        return 0
+    barrio = {x for x in RX_BARRIO.findall(a["textos"]) if x in b["textos"]} | {x for x in RX_BARRIO.findall(b["textos"]) if x in a["textos"]}
+    if barrio and ini <= 48 and ta in MORTALES and tb in MORTALES:
+        return base + 8
+    if ta in ATAQUES and tb in ATAQUES:
+        if (rel == "exacto" and ini <= 36) or (rel == "depto" and ini <= 24):
+            return base
+        # Una historia enorme sigue dando notas por días: basta con que compartan las palabras centrales de esa historia.
+        if a["n_medios_"] >= 10 and len(a["nucleo"] & palabras(b["textos"])) >= 2 and not b["municipio"]:
+            return base
+        if a["n_medios_"] >= 10 and len(a["nucleo"] & palabras(b["textos"])) >= 3 and rel == "exacto":
+            return base
+    elif rel == "exacto" and ta in MORTALES and tb in MORTALES and ini <= 36:
+        lugar = cat.norm(a["municipio"] or b["municipio"])
+        genero = [{"f"} if re.search(r"\b(?:mujer|nina|feminicid\w+|asesinada)\b", h["textos"]) else {"m"} if re.search(r"\b(?:hombre|asesinado)\b", h["textos"]) else set() for h in (a, b)]
+        choca = (genero[0] and genero[1] and not genero[0] & genero[1]) or (va is not None and vb is not None and va != vb)
+        otro_barrio = RX_BARRIO.search(a["textos"]) and RX_BARRIO.search(b["textos"])
+        if lugar not in CIUDADES_GRANDES and not choca and not otro_barrio:
+            return base
+    limite = {"exacto": 9, "depto": 10, "libre": 12}[rel]
+    return base if ini <= 96 and len(comunes) >= 2 and peso >= limite else 0
+
+
+def _alistar(h):
+    h["claves"] = _claves(h)
+    h["n_medios_"] = len({x["fuente"] for x in h["noticias"]})
+    c = {}
+    for x in h["noticias"]:
+        for w in palabras(normalizar(x["titulo"])):
+            c[w] = c.get(w, 0) + 1
+    h["nucleo"] = {w for w, n in c.items() if n >= max(2, 0.3 * len(h["noticias"])) and not w.isdigit() and w not in {raiz("atentado"), raiz("ataque")}}
+
+
+def _ubicar(h):
+    """El lugar del caso es el que más notas dicen: primero el departamento y, dentro de él, el municipio."""
+    deps, muns = {}, {}
+    for x in h["noticias"]:
+        m, d, iso = x["lugar"]
+        if iso.startswith("CO-"):
+            deps[(iso, d)] = deps.get((iso, d), 0) + (2 if m else 1)
+            if m:
+                muns[(iso, m)] = muns.get((iso, m), 0) + 1
+    if deps:
+        h["iso"], h["departamento"] = max(deps, key=deps.get)
+        propios = {m: c for (iso, m), c in muns.items() if iso == h["iso"]}
+        h["municipio"] = max(propios, key=propios.get) if propios else ""
+
+
+def _absorber(a, b):
+    """Pasa todo lo de b al caso a. La cifra que gana es la mayor de la misma unidad, y el cambio queda en el historial."""
+    vistos = {x["id"] for x in a["noticias"]}
+    a["noticias"] = sorted(a["noticias"] + [x for x in b["noticias"] if x["id"] not in vistos], key=lambda x: x["publicado"])
+    a["textos"] += " " + b["textos"]
+    a["palabras"] |= b["palabras"]
+    if "masacre" in (a["tipo"], b["tipo"]) and a["tipo"] != "masacre":
+        t = TIPO["masacre"]
+        a.update(tipo="masacre", foco=t["foco"], efecto=t["efecto"])
+    _ubicar(a)
+    if b["valor"] is not None and (a["valor"] is None or a["unidad"] == b["unidad"]):
+        if a["valor"] is None:
+            a.update(valor=b["valor"], clase=b["clase"], fragmento=b["fragmento"], unidad=b["unidad"])
+        elif b["valor"] > a["valor"]:
+            a["historial"].append(dict(fecha=b["ts"].strftime("%Y-%m-%d %H:%M"), antes=a["valor"], despues=b["valor"],
+                                       medio=b["noticias"][0]["fuente"], motivo="cifra mayor en otra nota del mismo caso"))
+            a.update(valor=b["valor"], clase=b["clase"], fragmento=b["fragmento"])
+        a["valores"] += b["valores"]
+    if b["estado"] == "actualizado":
+        a["estado"] = "actualizado"
+    a["versiones"] = a["versiones"] or b["versiones"]
+    if b["ts"] < a["ts"]:
+        a["ts"] = b["ts"]
+    a["ts_ultimo"] = max(a["ts_ultimo"], b["ts_ultimo"])
+    _alistar(a)
+
+
+def consolidar(hechos):
+    """Une los pedazos de un mismo caso. Cada pedazo va al caso más parecido, empezando por los que tienen más notas."""
+    pesos = _pesos(hechos)
+    vivos = [h for h in hechos if h["tipo"] in UNIFICABLES]
+    resto = [h for h in hechos if h["tipo"] not in UNIFICABLES]
+    for h in vivos:
+        _alistar(h)
+    for _ in range(3):
+        vivos.sort(key=lambda h: (-len(h["noticias"]), not h["municipio"], h["ts"]))
+        quedan, cambios = [], 0
+        for b in vivos:
+            mejor, pm = None, 0
+            for a in quedan:
+                p = _puntaje(a, b, pesos)
+                if p > pm:
+                    mejor, pm = a, p
+            if mejor is None:
+                quedan.append(b)
+            else:
+                _absorber(mejor, b)
+                cambios += 1
+        vivos = quedan
+        if not cambios:
+            break
+    for h in vivos:
+        # Con uno o dos muertos no es una masacre, aunque el titular use la palabra.
+        if h["tipo"] == "masacre" and h["valor"] is not None and h["valor"] < 3 and h["clase"] == "exacto" and h["n_medios_"] == 1:
+            h["tipo"] = "homicidio"
+    return sorted(vivos + resto, key=lambda h: h["ts"])
+
+
+def contable(h):
+    """Un delito entra en los conteos solo si se sabe dónde pasó. Una masacre sin municipio necesita además su cifra."""
+    if not (h["municipio"] or h["iso"].startswith("CO-")):
+        return False
+    if h["tipo"] == "masacre" and not h["municipio"]:
+        return (h["valor"] or 0) >= 3
+    return True
+
+
 def armar(noticias):
     """noticias: dicts con id, titulo, fuente, enlace, publicado, categoria, departamento, iso, ciudad, precision, tipo_contenido.
     Devuelve (hechos, descartes) donde cada hecho trae sus noticias y su historial de cifras."""
@@ -472,9 +708,20 @@ def armar(noticias):
             descartes[motivo] = descartes.get(motivo, 0) + 1
             continue
         tn = normalizar(n["titulo"])
+        if hallados[0][0]["id"] in CRIMENES and (n.get("pais", "") not in ("", "CO") or (not n.get("iso", "").startswith("CO-") and RX_EXTERIOR.search(tn))):
+            descartes["fuera de Colombia"] = descartes.get("fuera de Colombia", 0) + 1
+            continue
         for t, valor, clase, frag, estado in hallados:
+            t = tipo_por_victimas(t, tn, valor, frag)
+            # «Asesinan a un hombre: investigan posible disputa» ya ocurrió; lo posible es el motivo.
+            if estado == "anunciado" and t["id"] in MORTALES and RX_OCURRIO.search(tn) and not RX_AUN_NO.search(tn):
+                estado = "ocurrido"
             muni = n["ciudad"] if n.get("precision") in ("Municipio", "Ciudad") and n.get("ciudad") not in (None, "", "Sin ciudad", "Sin dato") else ""
             depto = n["departamento"] if n.get("iso", "").startswith("CO-") and n.get("departamento") not in ("Sin departamento", "Sin dato") else ""
+            if muni and cat.norm(muni) in CIUDADES_GRANDES and re.search(r"\bvia \w+ ?[-–] ?" + re.escape(cat.norm(muni)) + r"\b", tn):
+                # «En la vía Manizales-Medellín» nombra la carretera, no el sitio.
+                n = dict(n, iso="SIN-DEPTO")
+                muni = depto = ""
             lugar = {raiz(w) for w in re.findall(r"[a-z0-9ñ]{4,}", cat.norm(f"{muni} {depto} {n.get('ciudad', '')}"))}
             cand = dict(n, tn=tn, seguimiento=bool(RX_SEGUIMIENTO.search(tn)), palabras=palabras(tn) - lugar, valor=valor, clase=clase, frag=frag, estado=estado, municipio=muni, departamento=depto)
             clave = (t["id"], n.get("iso") or "nacional")
@@ -501,7 +748,7 @@ def armar(noticias):
                 mejor["union"] = "dudosa"
             h = mejor
             h["noticias"].append(dict(id=n["id"], fuente=n["fuente"], enlace=n["enlace"], publicado=n["ts"].strftime("%Y-%m-%d %H:%M"),
-                                      titulo=n["titulo"], valor=valor, fragmento=frag or ""))
+                                      titulo=n["titulo"], valor=valor, fragmento=frag or "", lugar=(muni, depto, n.get("iso", ""))))
             h["palabras"] |= cand["palabras"]
             h["textos"] += " " + tn
             h["ts_ultimo"] = max(h["ts_ultimo"], n["ts"])
@@ -532,7 +779,9 @@ def armar(noticias):
             elif h["estado"] == "anunciado" and estado == "ocurrido":
                 h["estado"] = "ocurrido"
     hechos = []
-    for h in cerrados:
+    for h in consolidar(cerrados):
+        if h["tipo"] in CRIMENES and not contable(h):
+            h["estado"] = "sin lugar"
         medios = sorted({x["fuente"] for x in h["noticias"]})
         primera = h["primera"]
         hid = hashlib.sha1(f"{h['tipo']}|{primera['id']}".encode()).hexdigest()[:16]
@@ -606,11 +855,13 @@ def guardar_sqlite(ruta, hechos, ahora=None):
                 for campo, a, b in cambios:
                     con.execute("INSERT INTO historial VALUES (?,?,?,?,?,?,?)", (h["id"], ahora, campo, str(a), str(b), "", "nueva corrida"))
             con.execute("""UPDATE hechos SET efecto=?, nivel_efecto=?, estado=?, descripcion=?, valor=?, clase=?, fragmento=?,
-                           municipio=?, ultima_publicacion=?, actualizado=?, n_medios=?, n_noticias=?, corroboracion=?, calidad=?, union_=?, reglas=?
+                           municipio=?, ultima_publicacion=?, actualizado=?, n_medios=?, n_noticias=?, corroboracion=?, calidad=?, union_=?, reglas=?,
+                           tipo=?, foco=?, unidad=?, departamento=?, iso=?, fecha_suceso=?, primera_publicacion=?
                            WHERE id=?""",
                         (h["efecto"], h["nivel_efecto"], h["estado"], h["descripcion"], h["valor"], h["clase"], (h["fragmento"] or "")[:120],
                          h["municipio"], h["ultima_publicacion"], ahora if cambios else con.execute("SELECT actualizado FROM hechos WHERE id=?", (h["id"],)).fetchone()[0],
-                         h["n_medios"], h["n_noticias"], h["corroboracion"], h["calidad"], h["union"], VERSION_REGLAS, h["id"]))
+                         h["n_medios"], h["n_noticias"], h["corroboracion"], h["calidad"], h["union"], VERSION_REGLAS,
+                         h["tipo"], h["foco"], h["unidad"], h["departamento"], h["iso"], h["fecha_suceso"], h["primera_publicacion"], h["id"]))
         for x in h["noticias"]:
             con.execute("INSERT OR IGNORE INTO evidencia VALUES (?,?,?,?,?,?,?)",
                         (h["id"], x["id"], x["fuente"], x["enlace"], x["publicado"], x["valor"], (x["fragmento"] or "")[:120]))
@@ -645,6 +896,8 @@ COL_HECHOS = ["id", "tipo", "nombre", "foco", "efecto", "nivel_efecto", "estado"
 def filas_hoja(hechos):
     filas = []
     for h in sorted(hechos, key=lambda h: h["ultima_publicacion"], reverse=True):
+        if h["estado"] == "sin lugar":
+            continue
         ev = [[x["fuente"], x["enlace"], x["publicado"], x["titulo"][:200], x["valor"]] for x in h["noticias"][:12]]
         filas.append([h["id"], h["tipo"], TIPO[h["tipo"]]["nombre"], h["foco"], h["efecto"], h["nivel_efecto"], h["estado"],
                       h["descripcion"], h["valor"] if h["valor"] is not None else "", h["clase"] or "", h["unidad"],
@@ -667,7 +920,7 @@ def filas_conteo(ruta):
         filas = con.execute(
             "select substr(coalesce(nullif(fecha_suceso, ''), primera_publicacion), 1, 10) as dia, tipo, coalesce(iso, ''), "
             "coalesce(municipio, ''), count(*), coalesce(sum(valor), 0) from hechos "
-            "where estado not in ('retirado', 'anunciado') group by dia, tipo, iso, municipio order by dia").fetchall()
+            "where estado not in ('retirado', 'anunciado', 'sin lugar') group by dia, tipo, iso, municipio order by dia").fetchall()
     finally:
         con.close()
     return [[d, t, i, m, n, round(v, 2)] for d, t, i, m, n, v in filas if d and len(d) == 10]
@@ -698,11 +951,12 @@ def leer_noticias(libro):
     salida = []
     for f in valores[1:]:
         ts = a_datetime(v(f, "publicado"))
-        salida.append(dict(id=v(f, "id").lstrip("'"), titulo=v(f, "titulo").lstrip("'"), fuente=v(f, "fuente").lstrip("'"),
+        salida.append(dict(id=v(f, "id").lstrip("'"), titulo=v(f, "titulo").lstrip("'"), fuente=cat.medio(v(f, "fuente").lstrip("'")),
                            enlace=v(f, "enlace").lstrip("'"), ts=ts, categoria=v(f, "categoria").lstrip("'"),
                            departamento=v(f, "departamento").lstrip("'"), iso=v(f, "depto_iso").lstrip("'"),
                            ciudad=v(f, "ciudad").lstrip("'"), precision=v(f, "precision_geo").lstrip("'"),
-                           tipo_contenido=v(f, "tipo_contenido").lstrip("'")))
+                           tipo_contenido=v(f, "tipo_contenido").lstrip("'"),
+                           pais=v(f, "pais_iso").lstrip("'")))
     return salida
 
 

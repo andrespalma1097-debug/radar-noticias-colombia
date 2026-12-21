@@ -882,3 +882,22 @@ FUENTES_SITEMAP = [
     ("Diario del Cauca", "https://www.diariodelcauca.com.co/sitemap.xml"),
     ("Diario del Sur", "https://www.diariodelsur.com.co/sitemap.xml"),
 ]
+
+
+# ---------------------------------------------------------------- un medio, un nombre
+# Google Noticias entrega el mismo medio con varios nombres. Solo se unen los que son el mismo sin duda: «EL PAÍS» (España)
+# y «El País» (Cali), por ejemplo, quedan aparte.
+MEDIO_IGUAL = {
+    "Revista Semana": "Semana", "EL TIEMPO": "El Tiempo", "ELHERALDO.CO": "El Heraldo", "diariodelsur.com.co": "Diario del Sur",
+    "hoy diario del magdalena": "Hoy Diario del Magdalena", "Portafolio.co": "Portafolio", "Eluniversal.com.co": "El Universal (Cartagena)",
+    "Canal 1 En vivo": "Canal 1", "agronegocios": "Agronegocios", "consultorsalud": "Consultorsalud", "CONSULTORSALUD": "Consultorsalud",
+    "Newsroom RCN Radio": "RCN Radio", "www.rtvc.gov.co": "RTVC Noticias", "RTVC": "RTVC Noticias", "Caracol TV": "Noticias Caracol",
+    "EL INFORMADOR - Santa Marta, Colombia": "El Informador (Santa Marta)", "El Diario - Noticias Pereira, Colombia y el Mundo": "El Diario (Pereira)",
+    "El Nuevo Dia (Colombia)": "El Nuevo Día (Ibagué)", "LaRepublica.co": "La República (Colombia)", "LA RAZÓN.CO": "La Razón (Montería)",
+    "www.floridablanca.gov.co": "Alcaldía de Floridablanca",
+}
+
+
+def medio(nombre):
+    """El nombre único de un medio."""
+    return MEDIO_IGUAL.get(nombre, nombre)

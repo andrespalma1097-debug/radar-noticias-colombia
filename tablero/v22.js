@@ -193,8 +193,8 @@ function asuntos22() {
   return caja22('asuntos', window.innerWidth < 761 ? 400 : 320, function (W, h) {
     var ve = W < 560 ? v.filter(function (a, i) { return i < 12 || S.f.asu.indexOf(a.s) >= 0; }) : v.slice();
     return cuadros22(ve, 0, 0, W, h, []).map(function (c) {
-      var a = c[0], on = S.f.asu.indexOf(a.s) >= 0, w = c[3] - 2, z = c[4] - 2, larga = Math.max.apply(null, a.s.split(' ').map(ancho22)), cab = w - 18 >= larga && z >= 34 + Math.ceil(ancho22(a.s) * 1.15 / (w - 18)) * 17;
-      return '<button type="button" class="tm22' + (on ? ' on' : S.f.asu.length ? ' no' : '') + '" aria-pressed="' + on + '" aria-label="' + esc(a.s + ': ' + a.n) + '" data-x22="asu|' + esc(a.s) + '"' + et21(a.s, pl20(a.n, 'noticia', 'noticias') + ', ' + a.g) + ' style="left:' + c[1].toFixed(1) + 'px;top:' + c[2].toFixed(1) + 'px;width:' + w.toFixed(1) + 'px;height:' + z.toFixed(1) + 'px;background:' + rgba22(COLG[a.g], claro22() ? .3 : .42) + (w < 40 ? ';padding:6px 4px' : '') + '">' + (w > 26 && z > 26 ? '<b>' + fN(a.n) + '</b>' : '') + (cab ? '<span>' + esc(a.s) + '</span>' : '') + '</button>';
+      var a = c[0], on = S.f.asu.indexOf(a.s) >= 0, w = c[3] - 2, z = c[4] - 2, larga = Math.max.apply(null, a.s.split(' ').map(ancho22)), cabe = function (e, r) { return w - 18 >= larga * e && z >= 34 + Math.ceil(ancho22(a.s) * e * 1.15 / (w - 18)) * r; }, cab = cabe(1, 17), ch = !cab && cabe(.88, 14);
+      return '<button type="button" class="tm22' + (on ? ' on' : S.f.asu.length ? ' no' : '') + '" aria-pressed="' + on + '" aria-label="' + esc(a.s + ': ' + a.n) + '" data-x22="asu|' + esc(a.s) + '"' + et21(a.s, pl20(a.n, 'noticia', 'noticias') + ', ' + a.g) + ' style="left:' + c[1].toFixed(1) + 'px;top:' + c[2].toFixed(1) + 'px;width:' + w.toFixed(1) + 'px;height:' + z.toFixed(1) + 'px;background:' + rgba22(COLG[a.g], claro22() ? .3 : .42) + (w < 40 ? ';padding:6px 4px' : '') + '">' + (w > 26 && z > 26 ? '<b>' + fN(a.n) + '</b>' : '') + (cab || ch ? '<span' + (ch ? ' class="ch23"' : '') + '>' + esc(a.s) + '</span>' : '') + '</button>';
     }).join('');
   }) + (Object.keys(gs).length > 1 ? '<div class="le21">' + Object.keys(GRUPOS).filter(function (g) { return gs[g]; }).map(function (g) { return '<span><i style="background:' + COLG[g] + '"></i>' + esc(g) + '</span>'; }).join('') + '</div>' : '');
 }
@@ -218,7 +218,7 @@ function calor22(hs) {
   F.l.forEach(function (k) { o[k] = new Array(tot).fill(0); });
   hs.forEach(function (h) { var k = F.c(h); h.rs.forEach(function (r) { var i = Math.floor((r.ts - ini) / (paso * H)); if (o[k] && i >= 0 && i < tot) mx = Math.max(mx, ++o[k][i]); }); });
   var l = F.l.filter(function (k) { return suma(o[k]); }).sort(function (a, b) { return suma(o[b]) - suma(o[a]); }); if (!l.length) return vacio22();
-  return caja22('calor', Math.max(150, l.length * 34 + 26), function (W, h) {
+  return caja22('calor', l.length * (l.length < 4 ? 46 : 34) + 26, function (W, h) {
     var L = W < 520 ? 104 : 158, dx = (W - L) / tot, dy = Math.min(48, (h - 26) / l.length), cada = Math.ceil(46 / dx);
     return svg22(W, h, 'Notas por hora y foco', l.map(function (k, j) {
       var n = nom22(k); if (W < 520 && n.length > 15) n = n.split(/,? y | /)[0];
@@ -236,7 +236,7 @@ function semanas22() {
   if (!l.length) return '';
   l.forEach(function (x) { x.p = x.a ? Math.round((x.b - x.a) / x.a * 100) : 100; }); l.sort(function (x, y) { return y.p - x.p; });
   var mx = Math.max.apply(null, l.map(function (x) { return Math.min(200, Math.abs(x.p)); }).concat([5]));
-  return caja22('semanas', Math.max(150, l.length * 34 + 26), function (W, h) {
+  return caja22('semanas', l.length * (l.length < 4 ? 46 : 34) + 26, function (W, h) {
     var L = W < 520 ? 104 : 158, R = 66, dy = Math.min(48, (h - 26) / l.length), pa = paso22(mx, 2), tope = Math.ceil(mx / pa) * pa, X = function (v) { return L + 8 + (W - L - R - 16) * (Math.max(-tope, Math.min(tope, v)) + tope) / (2 * tope); }, g = '', sg = function (v) { return v ? (v > 0 ? '+' : '−') + fN(Math.abs(v)) + ' %' : '0 %'; };
     for (var q = -tope; q <= tope; q += pa) g += '<line x1="' + X(q).toFixed(1) + '" x2="' + X(q).toFixed(1) + '" y1="0" y2="' + (l.length * dy) + '" stroke="' + (q ? 'var(--line2)' : 'var(--dim)') + '"/>' + tx22(X(q), l.length * dy + 12, sg(q), 'middle');
     return svg22(W, h, 'Cambio de los últimos 7 días frente a los 7 anteriores', g + l.map(function (x, j) {
