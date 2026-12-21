@@ -1054,7 +1054,7 @@ body.light .ticker .mov{color:#0F172A}body.light .v6nav button{color:#0F172A}
     <nav class="tabs" id="tabs"></nav>
     <section class="barra" id="barra"></section>
     <main id="vista"><div class="cargando"><div><i></i>Cargando el radar…</div></div></main>
-    <footer class="pie21"><span>Radar Noticias <span id="verTab" title="Compilación b343a36">v0.52</span></span><span>Fuentes: Google Noticias, Policía Nacional y SECOP II. <button type="button" data-x13="metodo">Qué cubre el radar y cómo funciona</button></span></footer>
+    <footer class="pie21"><span>Radar Noticias <span id="verTab" title="Compilación 2f81266">v0.52</span></span><span>Fuentes: Google Noticias, Policía Nacional y SECOP II. <button type="button" data-x13="metodo">Qué cubre el radar y cómo funciona</button></span></footer>
   </div>
 </div>
 <div id="tip"></div><div id="velo" role="dialog" aria-modal="true" aria-labelledby="veloT"><div class="cajam"><div class="ico">⤓</div><h3 id="veloT">Descarga disponible con cuenta completa</h3><p>Puedes ver el boletín completo con tus filtros. Para descargarlo en PDF o PNG, pide una cuenta completa y te la activamos.</p><div class="acc"><a class="btn pri" id="veloPedir" href="#">Pedir cuenta completa</a><button class="btn" id="veloVer" type="button">Ver el boletín</button></div></div></div>
@@ -2891,7 +2891,7 @@ VISTAS.riesgo=VISTAS.noticias;
 function bnav(){
   if(document.getElementById('bnav'))return;
   var ic=function(k){return'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(ICO[k]||ICO.panorama)+'</svg>'};
-  var cortos={hoy:'Hoy',tendencias:'Tendencias',territorio:'Territorio',noticias:'Noticias',accesos:'Accesos'};
+  var cortos={hoy:'Gráficos',resumen:'Resúmenes',secop:'SECOP',secopres:'Res. SECOP',tendencias:'Tendencias',territorio:'Territorio',noticias:'Noticias',accesos:'Accesos'};
   document.body.insertAdjacentHTML('beforeend','<nav class="bnav" id="bnav" aria-label="Secciones">'+TABS.map(function(t){return'<button data-tab="'+t[0]+'">'+ic(t[0])+'<span>'+cortos[t[0]]+'</span></button>'}).join('')+'</nav><div class="hoja-mas" id="hmas"></div><div class="velo-m" id="velom"></div>');
 }
 function marcarBnav(){$$('#bnav [data-tab]').forEach(function(b){b.classList.toggle('on',b.dataset.tab===S.vista)})}
