@@ -32,7 +32,7 @@ conteoBarra = function () { var o = {}; sin22(false, null, true).forEach(functio
 filtrosActivos = (function (prev) { return function () { return hay22() || prev(); }; })(filtrosActivos);
 
 (function () {
-  var F = 'body[data-v]:not([data-v="secop"]):not([data-v="secopres"]):not([data-v="accesos"])';
+  var F = 'body[data-v]:not([data-v="accesos"])';
   var css = '' +
     '#nota9{display:none!important}body.light .lnk,body.light .pie21 button{color:#0E7490}#barra #sq{height:40px!important;box-sizing:border-box}body.lat #barra #sq{height:36px!important}body.fhoja-on #barra #sq{height:46px!important}' +
     '#fres.fres{display:flex;flex-wrap:wrap;gap:6px;white-space:normal;overflow:visible;flex:1;cursor:default;align-items:center}#fres.fres:empty{display:none!important}.fhdr .sp{display:none}' +
