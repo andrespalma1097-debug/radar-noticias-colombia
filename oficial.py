@@ -8,7 +8,8 @@ Lo que guarda la hoja OFICIAL, una fila por delito, mes y departamento:
 delito, nombre, conjunto, mes, iso, departamento, valor, medida, corte, parcial, extraido
 
 - corte: la fecha más reciente que trae el conjunto.
-- parcial: «sí» cuando el mes de la fila es el mes del corte y el corte no llega al último día.
+- parcial: «sí» cuando el mes de la fila es el mes del corte y el corte no llega al último día. En hurto y extorsión
+  el mes del corte siempre va como parcial, porque las denuncias siguen entrando semanas después (ver CONSOLIDA_TARDE).
 - Las filas con iso «CO» son el total nacional.
 
 Respeta robots.txt de datos.gov.co, que pide un segundo entre consultas y no restringe /resource.
@@ -32,7 +33,13 @@ DELITOS = [
     ("secuestro", "d7zw-hpf4", "cantidad", "Secuestro", "secuestro"),
     ("extorsion", "q2ib-t9am", "cantidad", "Extorsión", "extorsion"),
     ("terrorismo", "yi5j-5fe9", "cantidad", "Terrorismo", "atentado"),
+    ("hurto", "4rxi-8m8d", "cantidad", "Hurto a personas", "hurto"),
 ]
+
+# Delitos que dependen de la denuncia: el último mes sale incompleto aunque el corte llegue al día 30 o 31.
+# Octubre de 2026 en extorsión se publicó con 687 casos y un mes después iba en 1.098. Comparar ese mes daría una
+# baja falsa, así que se marca como parcial y el tablero compara el mes anterior, que ya está más completo.
+CONSOLIDA_TARDE = {"hurto", "extorsion"}
 
 # Código DANE de departamento a código ISO 3166-2 que usa el radar.
 DANE_ISO = {
@@ -87,7 +94,7 @@ def resumir(clave, filas_api, corte, nombre, conjunto, medida, extraido, corte_r
     ref = corte_ref or corte
     corte_d = datetime.strptime(ref[:10], "%Y-%m-%d").date() if ref else None
     mes_corte = ref[:7] if ref else ""
-    parcial = bool(corte_d) and corte_d.day < monthrange(corte_d.year, corte_d.month)[1]
+    parcial = bool(corte_d) and (clave in CONSOLIDA_TARDE or corte_d.day < monthrange(corte_d.year, corte_d.month)[1])
     filas = []
     for (mes, iso), v in sorted(por.items()):
         filas.append([clave, nombre, conjunto, mes, iso, nombres.get(iso, ""), int(v) if v.is_integer() else v, medida,

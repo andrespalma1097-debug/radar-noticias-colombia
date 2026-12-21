@@ -1120,7 +1120,7 @@ function oficial_() {
   if (!h || h.getLastRow() < 2) return { filas: [], meta: {} };
   const v = h.getRange(1, 1, h.getLastRow(), h.getLastColumn()).getValues();
   const pos = {}; v[0].forEach(function (c, i) { pos[c] = i; });
-  const tipos = { homicidio: 'homicidio', masacre: 'masacre', secuestro: 'secuestro', extorsion: 'extorsion', terrorismo: 'atentado' };
+  const tipos = { homicidio: 'homicidio', masacre: 'masacre', secuestro: 'secuestro', extorsion: 'extorsion', terrorismo: 'atentado', hurto: 'hurto' };
   const meta = {}, filas = [];
   v.slice(1).forEach(function (f) {
     const d = String(f[pos.delito] || '');

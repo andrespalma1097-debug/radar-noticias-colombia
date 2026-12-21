@@ -27,7 +27,7 @@ S.H = null; S.Hcarga = 0;
 function cargarHechos(forzar) {
   if (S.Hcarga && !forzar && Date.now() - S.Hcarga < 10 * 60e3) return;
   S.Hcarga = Date.now();
-  api('hechos').then(function (j) { if (j && j.ok) { S.H = j; if (S.vista === 'hoy') pintar(); } }).catch(function () { S.Hcarga = 0; });
+  api('hechos').then(function (j) { if (j && j.ok) { S.H = j; if (S.vista === 'hoy' || S.vista === 'resumen') pintar(); } }).catch(function () { S.Hcarga = 0; });
 }
 
 function fechaHecho11(x) { var d = new Date(String(x).replace(' ', 'T') + ':00-05:00'); return isNaN(d) ? 0 : d.getTime(); }

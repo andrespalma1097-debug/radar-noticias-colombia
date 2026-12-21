@@ -26,7 +26,7 @@ function cargarPred(forzar){
   // Con el histórico listo se refresca cada 30 min; mientras se prepara, cada minuto.
   if(S.Pcarga&&!forzar&&Date.now()-S.Pcarga<(P()?30*60e3:60e3))return;
   S.Pcarga=Date.now();
-  api('prediccion').then(function(j){if(j&&j.ok){var antes=!!P();S.P=j;if(['hoy','tendencias','territorio'].indexOf(S.vista)>=0)pintar();if(!j.listo&&!antes)setTimeout(function(){cargarPred()},61e3)}}).catch(function(){S.Pcarga=0});
+  api('prediccion').then(function(j){if(j&&j.ok){var antes=!!P();S.P=j;if(['hoy','resumen','tendencias','territorio'].indexOf(S.vista)>=0)pintar();if(!j.listo&&!antes)setTimeout(function(){cargarPred()},61e3)}}).catch(function(){S.Pcarga=0});
 }
 function P(){return S.P&&S.P.listo?S.P:null}
 function serieDe(tipo,clave){var p=P();return p&&p.series[tipo]&&p.series[tipo][clave]||null}

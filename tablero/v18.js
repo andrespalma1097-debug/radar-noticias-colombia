@@ -161,7 +161,7 @@ function comparativo18() {
 var SEG18 = [
   { n: 'Asesinatos', tipos: ['homicidio', 'feminicidio', 'masacre'], of: 'homicidio', ofn: 'Homicidios' },
   { n: 'Secuestros', tipos: ['secuestro'], of: 'secuestro', ofn: 'Secuestros' },
-  { n: 'Robos', tipos: ['hurto'], of: null, ofn: '' },
+  { n: 'Robos', tipos: ['hurto'], of: 'hurto', ofn: 'Hurto a personas' },
   { n: 'Extorsiones', tipos: ['extorsion'], of: 'extorsion', ofn: 'Extorsiones' },
   { n: 'Masacres', tipos: ['masacre'], of: 'masacre', ofn: 'Víctimas de masacres' },
   { n: 'Atentados y ataques', tipos: ['atentado', 'ataque_fuerza_publica'], of: 'terrorismo', ofn: 'Terrorismo' }
@@ -224,7 +224,7 @@ function tarjetaHecho18(def, filas, hoy, cob, color) {
         fo('3 meses vs 3 anteriores', mesTxt18(mesMas18(o.mes, -2)) + ' a ' + mesTxt18(o.mes), o.t3, o.t3a) +
         fo('Mes vs hace 1 año', mesTxt18(o.mes) + ' vs ' + mesTxt18(mesMas18(o.mes, -12)), o.v, o.yoy);
     } else if (def.n === 'Robos') {
-      rows += '<tr class="cab"><td colspan="4">Policía Nacional, cifra oficial</td></tr><tr><td colspan="4" class="na" style="text-align:left">La serie oficial de hurtos se está integrando: datos.gov.co no respondía al conectarla.</td></tr>';
+      rows += '<tr class="cab"><td colspan="4">Policía Nacional, cifra oficial</td></tr><tr><td colspan="4" class="na" style="text-align:left">La cifra oficial de hurto a personas aparece con la próxima carga de datos.gov.co.</td></tr>';
     }
   }
   return '<article class="c18" style="--c:' + (color === 'seg' ? '#EF4444' : '#22C55E') + '"><h4>' + esc(def.n) + '<small>' + (def.of && color === 'seg' ? 'prensa y Policía' : 'prensa') + '</small></h4>' +

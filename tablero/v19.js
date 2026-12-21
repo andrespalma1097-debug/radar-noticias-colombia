@@ -37,8 +37,10 @@ NOAPLICA9.hoy = []; NOAPLICA9.noticias = [];
     '.gr19{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.gr19 .v7c{grid-column:auto!important;grid-row:auto!important}.gr19 .v7im{aspect-ratio:16/10;height:auto!important;min-height:0!important;flex:none!important}' +
     '.se19{margin:0 0 24px}.se19>h3{display:flex;align-items:center;gap:10px;margin:0 0 10px;font:800 17px var(--sans);color:var(--ink)}.se19>h3 i{width:12px;height:12px;border-radius:2px;background:var(--c)}.se19>h3 small{font:500 12.5px var(--sans);color:var(--dim)}' +
     '.se19>h3 button{margin-left:auto;font:600 12.5px var(--sans);background:none;border:0;color:var(--acc);cursor:pointer}.ms19{display:block;margin:10px auto 0;font:600 13px var(--sans);border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;padding:8px 16px;cursor:pointer}' +
-    '@media (max-width:1200px){.bi .c2x{grid-column:span 4}.bi19 .c3x,.bi19 .c4x,.bi19 .c5x{grid-column:span 6}.bi19 .c7x,.bi19 .c8x{grid-column:span 12}.gr19{grid-template-columns:repeat(3,minmax(0,1fr))}}' +
-    '@media (max-width:700px){.bi .c2x{grid-column:span 6}.bi19 .c3x,.bi19 .c4x,.bi19 .c5x{grid-column:span 12}.gr19{grid-template-columns:1fr}.k19 .vv19{font-size:22px}}';
+    '@media (max-width:900px){.bi19 .c2x{grid-column:span 4}}' +
+    '@media (max-width:1200px){.bi19 .c3x,.bi19 .c4x,.bi19 .c5x{grid-column:span 6}.bi19 .c7x,.bi19 .c8x{grid-column:span 12}.gr19{grid-template-columns:repeat(3,minmax(0,1fr))}}' +
+    '@media (max-width:520px){.top .btn.bmet13{width:auto;min-width:0;flex:0 0 auto;padding:7px 8px;font-size:12px}}' +
+    '@media (max-width:700px){.bi19 .c2x{grid-column:span 6}.bi19 .c3x,.bi19 .c4x,.bi19 .c5x{grid-column:span 12}.gr19{grid-template-columns:1fr}.k19 .vv19{font-size:22px}}';
   try { var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); } catch (e) { /* sin estilos */ }
 })();
 
@@ -214,7 +216,7 @@ function hechos19() {
   return '<div class="tw19"><table class="tb19"><thead><tr><th class="ll19">Hecho</th><th>Hoy</th><th>Ayer</th><th>Cambio</th><th>7 días</th><th>7 anteriores</th><th>Cambio</th><th>Policía, último mes</th><th>vs mes anterior</th><th>3 meses vs 3 anteriores</th><th>vs hace 1 año</th></tr></thead><tbody>' +
     '<tr class="grh19"><td colspan="11">Seguridad</td></tr>' + SEG19.map(function (d) { return fila(d, true); }).join('') +
     '<tr class="grh19"><td colspan="11">Ambiente</td></tr>' + AMB19.map(function (d) { return fila(d, false); }).join('') + '</tbody></table></div>' +
-    '<p class="nt19">Un hecho es un caso real: diez medios que cuentan el mismo asesinato son un solo hecho. El radar los cuenta desde el ' + fechaCorta18(cob) + ' en ' + esc(lugar19()) + '. La Policía publica su cifra oficial por mes, con semanas de rezago' + (S.f.mun ? ', y aquí se muestra la del departamento' : '') + '. En hechos, subir es rojo y bajar es verde.</p>';
+    '<p class="nt19">Un hecho es un caso real: diez medios que cuentan el mismo asesinato son un solo hecho. El radar los cuenta desde el ' + fechaCorta18(cob) + ' en ' + esc(lugar19()) + '. La Policía publica su cifra oficial por mes, con semanas de rezago' + (S.f.mun ? ', y aquí se muestra la del departamento' : '') + '. En robos la cifra oficial es la de hurto a personas. En robos y extorsiones no se usa el mes más reciente, porque sus denuncias siguen entrando. En hechos, subir es rojo y bajar es verde.</p>';
 }
 
 /* ---------------- SECOP ---------------- */

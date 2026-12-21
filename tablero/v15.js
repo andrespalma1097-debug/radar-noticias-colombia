@@ -112,7 +112,7 @@ function secopCargar(forzar) {
     SC15.corte = filas.reduce(function (m, f) { return Math.max(m, f.pub); }, 0);
   }).catch(function (e) {
     SC15.estado = 'error'; SC15.tErr = Date.now(); SC15.err = String(e && e.message || e).slice(0, 120); reportarError('secop', e);
-  }).then(function () { if (S.vista === 'secop' || S.vista === 'hoy') pintar(); });
+  }).then(function () { if (S.vista === 'secop' || S.vista === 'secopres' || S.vista === 'hoy') pintar(); });
   return SC15.prom;
 }
 

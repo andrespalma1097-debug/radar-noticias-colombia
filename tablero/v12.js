@@ -51,14 +51,14 @@ function tarjeta12(d, iso) {
   return '<div class="o12c"><div class="k">' + esc(m.nombre) + ' · ' + mes12(ult) + '</div><div class="v">' + fN(v) + '</div>' +
     '<div class="c">' + comp + '</div>' +
     '<svg viewBox="0 0 100 30" preserveAspectRatio="none" role="img" aria-label="' + esc(m.nombre) + ', últimos 12 meses cerrados">' + barras + '</svg>' +
-    (parc ? '<div class="c">' + mes12(parc) + ' va en ' + fN(s[parc][0]) + ', parcial hasta el ' + esc(String(+corte12(S.H.oficial).slice(8))) + '</div>' : '') + '</div>';
+    (parc ? '<div class="c">' + mes12(parc) + ' va en ' + fN(s[parc][0]) + ', cifra parcial que aún puede subir</div>' : '') + '</div>';
 }
 
 function bloqueOficial12() {
   var O = S.H && S.H.oficial;
   if (!O || !O.filas || !O.filas.length) return '';
   var iso = S.f.dep || 'CO', lugar = iso === 'CO' ? 'Colombia' : nomDep(iso);
-  var orden = ['homicidio', 'masacre', 'secuestro', 'extorsion', 'terrorismo'].filter(function (d) { return O.meta[d]; });
+  var orden = ['homicidio', 'masacre', 'secuestro', 'extorsion', 'hurto', 'terrorismo'].filter(function (d) { return O.meta[d]; });
   var tarjetas = orden.map(function (d) { return tarjeta12(d, iso); }).join('');
   if (!tarjetas) return '';
   var corte = corte12(O);
