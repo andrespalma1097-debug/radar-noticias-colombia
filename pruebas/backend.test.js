@@ -215,6 +215,9 @@ vm.runInContext("fechaLarga_=function(){return 'hoy'}",ctx);
  const ids=JSON.parse(props.RESPALDO_IDS).filter(Boolean),copia=libros[ids[0]];
  r.push(['reescribe la copia sin crear archivos',Object.keys(libros).length===antes&&ids.length===1]);
  r.push(['la copia trae la fila nueva',copia.getSheetByName('NOTICIAS').getLastRow()===32&&!copia.getSheets().some(h=>/anterior|Copia de/.test(h.getName()))]);
+ // Otro día, con la copia de ese día sin crear: reutiliza la que ya existe y no deja archivos sueltos nuevos.
+ const N0=Object.keys(libros).length,D0=Date.now;Date.now=()=>D0()+5*864e5;x=vm.runInContext('respaldo_(true)',ctx);Date.now=D0;
+ r.push(['otro día reutiliza la copia existente',x&&x.ok&&Object.keys(libros).length===N0&&JSON.parse(props.RESPALDO_IDS).filter(Boolean).length===1]);
  // Una copia dañada se detecta.
  const ra=vm.runInContext('compararHuellas_(huellaHoja_(SpreadsheetApp.openById("hoja-prueba")),{filas:{NOTICIAS:1},focos:{}})',ctx);
  r.push(['detecta una copia incompleta',ra.length>0]);
