@@ -429,9 +429,19 @@ function respaldo_(forzar) {
     const antes = huellaHoja_(origen);
     let ids = [];
     try { ids = JSON.parse(p.getProperty('RESPALDO_IDS') || '[]'); } catch (e) { ids = []; }
-    const dia = Math.floor(Date.now() / 864e5), k = dia % RESPALDO_COPIAS;
+    const dia = Math.floor(Date.now() / 864e5);
+    let k = dia % RESPALDO_COPIAS;
     let copia = null;
     if (ids[k]) { try { copia = SpreadsheetApp.openById(ids[k]); } catch (e) { copia = null; } }
+    // Si la copia de hoy no existe se reutiliza una de las que ya están en la carpeta de respaldos:
+    // así el Drive no recibe archivos sueltos nuevos. Solo se crea una copia si no hay ninguna.
+    if (!copia) {
+      const vivas = ids.map(function (id, i) { return { id: id, i: i }; }).filter(function (x) { return !!x.id; });
+      for (let j = 0; j < vivas.length && !copia; j++) {
+        const x = vivas[(dia + j) % vivas.length];
+        try { copia = SpreadsheetApp.openById(x.id); k = x.i; } catch (e) { copia = null; }
+      }
+    }
     if (copia) {
       reescribirCopia_(origen, copia);
     } else {
