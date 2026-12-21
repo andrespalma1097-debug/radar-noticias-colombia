@@ -376,3 +376,13 @@ def test_masacre_en_voz_activa_y_hechos_separados():
                               n(2, "Asesinan a tres hombres en Córdoba: los hechos se registraron en Montelíbano y Montería", "Montería", "CO-COR", "Córdoba"),
                               n(3, "Un rayo en Piendamó mató a tres personas de una familia y dejó un menor herido", "Piendamó", "CO-CAU", "Cauca")])
     assert [h["municipio"] for h in hs if h["tipo"] == "masacre"] == ["Cali"]
+
+
+def test_una_nota_vieja_no_corre_la_fecha():
+    def n(i, titulo, dia, hora):
+        return dict(id=f"w{i}", titulo=titulo, fuente=f"Medio {i}", enlace="x", ts=datetime(2026, 12, dia, hora), categoria="Seguridad y orden público",
+                    departamento="Valle del Cauca", iso="CO-VAC", ciudad="Cali", precision="Municipio", tipo_contenido="noticia", pais="CO")
+    ns = [n(0, "Masacre en Cali: tres muertos en una camioneta", 7, 16)]
+    ns += [n(i, "Masacre en Cali: tres personas fueron asesinadas dentro de una camioneta", 11, 5 + i) for i in range(1, 6)]
+    hs, _ = hechos_mod.armar(ns)
+    assert [h["fecha_suceso"] for h in hs if h["n_noticias"] >= 4] == ["2026-12-11"]

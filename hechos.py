@@ -34,7 +34,7 @@ import catalogos as cat
 
 ZONA_TXT = "America/Bogota"
 FOCOS = ("Seguridad y orden público", "Ambiente y clima")
-VERSION_REGLAS = "2026-12-21.4"
+VERSION_REGLAS = "2026-12-21.5"
 
 # ---------------------------------------------------------------- 1. normalizar
 
@@ -767,6 +767,18 @@ def consolidar(hechos):
     return sorted(quedan + resto, key=lambda h: h["ts"])
 
 
+def arranque(h):
+    """Cuándo empezó de verdad la cobertura: una nota suelta, un día o más antes que todas las demás, no corre la fecha."""
+    from datetime import datetime
+    horas = sorted(datetime.strptime(x["publicado"][:16], "%Y-%m-%d %H:%M") for x in h["noticias"])
+    if len(horas) < 4:
+        return h["ts"]
+    for i in range(max(1, len(horas) // 10), 0, -1):
+        if (horas[i] - horas[i - 1]).total_seconds() >= 24 * 3600:
+            return horas[i]
+    return h["ts"]
+
+
 def contable(h):
     """Un delito entra en los conteos solo si se sabe dónde pasó. Una masacre sin municipio necesita además su cifra."""
     if not (h["municipio"] or h["iso"].startswith("CO-")):
@@ -874,10 +886,11 @@ def armar(noticias):
             h["estado"] = "sin lugar"
         medios = sorted({x["fuente"] for x in h["noticias"]})
         primera = h["primera"]
+        inicio = arranque(h)
         hid = hashlib.sha1(f"{h['tipo']}|{primera['id']}".encode()).hexdigest()[:16]
         h.update(id=hid, medios=medios, n_medios=len(medios), n_noticias=len(h["noticias"]),
                  corroboracion="un solo medio" if len(medios) == 1 else ("versiones divergentes" if h["versiones"] else "varios medios"),
-                 fecha_suceso=h["ts"].strftime("%Y-%m-%d"), primera_publicacion=h["ts"].strftime("%Y-%m-%d %H:%M"),
+                 fecha_suceso=inicio.strftime("%Y-%m-%d"), primera_publicacion=inicio.strftime("%Y-%m-%d %H:%M"),
                  ultima_publicacion=h["ts_ultimo"].strftime("%Y-%m-%d %H:%M"))
         h["descripcion"] = describir(h)
         h["calidad"] = calidad(h)
