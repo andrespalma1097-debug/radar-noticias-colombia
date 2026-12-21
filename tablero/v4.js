@@ -102,9 +102,9 @@ syncBarra=function(){
 document.addEventListener('click',function(e){
   var t=e.target;if(!t.closest)return;
   var g=t.closest('#sf [data-g]');
-  if(g){e.preventDefault();e.stopPropagation();var k=g.dataset.g;S.f.cats=(!esTodos()&&grupoCompleto(k))?CATS.slice():GRUPOS[k].slice();pintar();return}
+  if(g){e.preventDefault();e.stopPropagation();var k=g.dataset.g;alternarFoco21(k);return}
   var c=t.closest('#sf [data-c]');
-  if(c){e.preventDefault();e.stopPropagation();var f=c.dataset.c;S.f.cats=(S.f.cats.length===1&&S.f.cats[0]===f)?GRUPOS[GRUPO_DE[f]].slice():[f];pintar();return}
+  if(c){e.preventDefault();e.stopPropagation();var f=c.dataset.c;alternarTema21(f);return}
   if(t.closest('#sf [data-todos]')){e.preventDefault();e.stopPropagation();S.f.cats=CATS.slice();pintar();return}
   if(t.id==='flimp'){e.preventDefault();e.stopPropagation();S.f.cats=CATS.slice();S.f.crit=1;S.f.dep=null;S.f.mun=null;S.f.tono='Todos';S.f.q='';var q=$('#sq');if(q)q.value='';pintar();return}
   var dr=t.closest('[data-v4g]');if(dr){e.preventDefault();e.stopPropagation();S.f.cats=GRUPOS[dr.dataset.v4g].slice();pintar();return}

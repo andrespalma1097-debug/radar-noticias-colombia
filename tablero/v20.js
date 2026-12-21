@@ -251,7 +251,7 @@ function cruda20(h) {
 VISTAS.noticias = function (X) {
   var hs = unicas20().sort(porMedios20), cur = notas20(hs), g1 = grupoSel19();
   var cab = '<div class="cab19"><h2>' + esc(lugar19()) + ' · ' + esc(focoTxt19()) + '</h2><p>' + pl20(hs.length, 'noticia única', 'noticias únicas') + ' en ' + pl20(cur.length, 'nota', 'notas') + ' de ' + pl20(nMedios20(cur), 'medio', 'medios') + ' · primero las que más medios cuentan</p></div>' +
-    '<div class="ch20" role="group" aria-label="Foco"><button type="button" data-g19="" class="' + (g1 ? '' : 'on') + '">Todos los focos</button>' + Object.keys(GRUPOS).map(function (g) { return '<button type="button" data-g19="' + esc(g) + '" class="' + (g === g1 ? 'on' : '') + '" aria-pressed="' + (g === g1) + '"><i style="background:' + COLG[g] + '"></i>' + esc(g) + '</button>'; }).join('') + '</div>';
+    '<div class="ch20" role="group" aria-label="Foco"><button type="button" data-g19="" class="' + (todos19() ? 'on' : '') + '">Todos los focos</button>' + Object.keys(GRUPOS).map(function (g) { return '<button type="button" data-f21="' + esc(g) + '" class="' + (elegido21(g) ? 'on' : '') + '" aria-pressed="' + elegido21(g) + '"><i style="background:' + COLG[g] + '"></i>' + esc(g) + '</button>'; }).join('') + '</div>';
   if (!hs.length) return cab + '<article class="in20"><p class="tx20">No hay noticias con estos filtros. Quita un filtro o amplía el periodo.</p></article>';
   return cab + (g1 ? [g1] : Object.keys(GRUPOS)).map(function (g) { return { g: g, l: hs.filter(function (h) { return GRUPO_DE[h.r.cat] === g; }) }; }).filter(function (x) { return x.l.length; }).sort(function (a, b) { return b.l.length - a.l.length; }).map(function (x) {
     var paso = g1 ? 30 : 6, n = S.n19N[x.g] || paso;
