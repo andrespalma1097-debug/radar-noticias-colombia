@@ -891,7 +891,13 @@ MAPAS_NOTICIAS = [
     ("Las2orillas", "https://www.las2orillas.co/news-sitemap.xml"),
     ("LaRepublica.co", "https://www.larepublica.co/sitemapnews"),
     ("Portafolio", "https://www.portafolio.co/sitemap-google-news.xml"),
+    # Regionales (revisado el robots.txt de cada uno el 22 dic 2026: permiten leer y publican el mapa).
+    ("El Nuevo Dia (Colombia)", "https://www.elnuevodia.com.co/googlenews.xml"),
+    ("El Meridiano", "https://elmeridiano.co/cordoba/sitemap-news.xml"),
+    ("El Meridiano", "https://elmeridiano.co/sucre/sitemap-news.xml"),
 ]
+# Revisados y sin canal directo útil: La Patria (su RSS solo trae avisos y portadas, sin mapa de noticias) y
+# Diario del Huila (su robots.txt cierra /feed/ y no publica mapa de noticias). Siguen llegando por Google Noticias.
 
 # Grupo dueño de cada medio con canal directo. Sirve para revisar que ningún grupo pese de más.
 GRUPO_MEDIO = {
@@ -903,6 +909,7 @@ GRUPO_MEDIO = {
     "La FM": "Organización Ardila Lülle (RCN)", "RTVC Noticias": "RTVC (medio público)",
     "Las2orillas": "Las2orillas (independiente)", "La Opinión": "Editorial La Opinión (regional)",
     "LaRepublica.co": "Organización Ardila Lülle (RCN)", "Portafolio": "Casa Editorial El Tiempo",
+    "El Nuevo Dia (Colombia)": "El Nuevo Día (regional, Tolima)", "El Meridiano": "El Meridiano (regional, Córdoba y Sucre)",
 }
 
 # Medios sin RSS: su mapa del sitio lista las notas recientes. La foto sale de la etiqueta og:image de cada nota

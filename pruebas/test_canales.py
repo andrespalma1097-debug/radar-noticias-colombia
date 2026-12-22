@@ -102,3 +102,18 @@ def test_catalogo_canales():
         assert cat.fuente_confiable(medio), medio  # solo medios de la lista verificada
         assert medio in cat.GRUPO_MEDIO, medio  # cada canal tiene su grupo dueño anotado
     assert len({m for m, _ in todos}) >= 15
+
+
+def test_mapa_con_milisegundos_y_zona():
+    """El Meridiano publica la fecha con milisegundos y zona horaria (-05:00): debe leerse igual."""
+    xml = ("<urlset><url><loc>https://elmeridiano.co/cordoba/pais/nota-1tya9y</loc><news:news>"
+           "<news:publication_date>2026-12-22T05:00:57.697-05:00</news:publication_date>"
+           "<news:title>Titular regional de prueba con largo suficiente</news:title></news:news></url></urlset>")
+    r = e.entradas_mapa(xml, "El Meridiano")
+    assert len(r) == 1 and r[0]["source"]["title"] == "El Meridiano"
+    assert r[0]["published_parsed"].tm_hour == 10  # 05:00 en Colombia son las 10:00 UTC
+
+
+def test_regionales_nuevos_tienen_dueno_y_son_verificados():
+    for medio in ("El Nuevo Dia (Colombia)", "El Meridiano"):
+        assert medio in cat.GRUPO_MEDIO and cat.fuente_confiable(medio)
