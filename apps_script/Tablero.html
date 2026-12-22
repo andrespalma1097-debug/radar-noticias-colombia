@@ -1054,7 +1054,7 @@ body.light .ticker .mov{color:#0F172A}body.light .v6nav button{color:#0F172A}
     <nav class="tabs" id="tabs"></nav>
     <section class="barra" id="barra"></section>
     <main id="vista"><div class="cargando"><div><i></i>Cargando el radar…</div></div></main>
-    <footer class="pie21"><span>Radar Noticias <span id="verTab" title="Compilación ad580af">v0.56</span></span><span>Fuentes: Google Noticias, Policía Nacional y SECOP II. <button type="button" data-x13="metodo">Qué cubre el radar y cómo funciona</button></span></footer>
+    <footer class="pie21"><span>Radar Noticias <span id="verTab" title="Compilación a952a20">v0.57</span></span><span>Fuentes: Google Noticias, Policía Nacional y SECOP II. <button type="button" data-x13="metodo">Qué cubre el radar y cómo funciona</button></span></footer>
   </div>
 </div>
 <div id="tip"></div><div id="velo" role="dialog" aria-modal="true" aria-labelledby="veloT"><div class="cajam"><div class="ico">⤓</div><h3 id="veloT">Descarga disponible con cuenta completa</h3><p>Puedes ver el boletín completo con tus filtros. Para descargarlo en PDF o PNG, pide una cuenta completa y te la activamos.</p><div class="acc"><a class="btn pri" id="veloPedir" href="#">Pedir cuenta completa</a><button class="btn" id="veloVer" type="button">Ver el boletín</button></div></div></div>
@@ -8136,6 +8136,22 @@ window.addEventListener('click', function (e) {
   if ((b = t.closest('[data-o27]'))) { e.preventDefault(); e.stopPropagation(); SC15.f.q = b.getAttribute('data-o27'); S.t27 = 0; ir('secop'); return; }
   if (t.closest('a') && r) r.hidden = true;
 }, true);
+
+/* ================= v0.57 · Filtros en el celular: campos a todo el ancho y conteo de ofertas en SECOP ================= */
+/* En pantallas angostas cada filtro va con su etiqueta arriba y el campo ocupa todo el ancho del panel,
+   así ninguno se sale del borde y todos quedan parejos, en noticias y en SECOP. */
+(function () {
+  var css = '@media (max-width:760px){' +
+    '#barra .grp{flex-direction:column!important;align-items:stretch!important;gap:5px;min-width:0;width:100%;margin:0 0 4px}' +
+    '#barra .grp>label{margin:0;white-space:normal}' +
+    '#barra .grp .sel,#barra .grp .bus{width:100%!important;max-width:none!important;min-width:0!important;flex:none!important;box-sizing:border-box;margin:0}}';
+  try { var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); } catch (e) { /* sin estilos */ }
+})();
+/* En las vistas SECOP el botón de la hoja de filtros cuenta ofertas, no noticias. */
+DESPUES.push(function () {
+  var f = document.getElementById('fver');
+  if (f && esSecop27() && SC15.estado === 'listo') f.textContent = 'Ver ' + pl20(filtrar15().length, 'oferta', 'ofertas');
+});
 
 })();
 </script>
