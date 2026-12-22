@@ -15,7 +15,7 @@ RAIZ = AQUI.parent
 sys.path.insert(0, str(RAIZ))
 import catalogos as cat  # noqa: E402
 
-VISTAS = ["claro.js", "vistas.js", "v2.js", "v3.js", "v4.js", "v5.js", "v6.js", "v7.js", "v8.js", "v9.js", "v10.js", "v11.js", "v12.js", "v13.js", "v14.js", "v15.js", "v16.js", "v17.js", "v18.js", "v19.js", "v20.js", "v21.js", "v22.js", "v23.js", "v24.js", "v25.js", "v26.js", "v27.js", "v28.js", "v29.js", "v30.js", "v31.js"]
+VISTAS = ["claro.js", "vistas.js", "v2.js", "v3.js", "v4.js", "v5.js", "v6.js", "v7.js", "v8.js", "v9.js", "v10.js", "v11.js", "v12.js", "v13.js", "v14.js", "v15.js", "v16.js", "v17.js", "v18.js", "v19.js", "v20.js", "v21.js", "v22.js", "v23.js", "v24.js", "v25.js", "v26.js", "v27.js", "v28.js", "v29.js", "v30.js", "v31.js", "v32.js"]
 
 
 def _mezcla(a, b, t):
@@ -41,6 +41,18 @@ def catalogo_js():
     }
 
 
+def canales_js():
+    """Medios con canal directo, agrupados por dueño, para la sección de Método."""
+    por = {}
+    for medio, _ in list(cat.MEDIOS_RSS) + list(getattr(cat, "MAPAS_NOTICIAS", [])):
+        nombre = cat.MEDIO_IGUAL.get(medio, medio)
+        g = cat.GRUPO_MEDIO.get(medio, nombre)
+        if nombre not in por.setdefault(g, []):
+            por[g].append(nombre)
+    grupos = sorted(([g, sorted(ms)] for g, ms in por.items()), key=lambda x: (-len(x[1]), x[0]))
+    return {"grupos": grupos, "medios": sum(len(ms) for _, ms in grupos), "lista": len(cat.FUENTES_VERIFICADAS)}
+
+
 def leer(nombre):
     return (AQUI / nombre).read_text(encoding="utf-8")
 
@@ -51,6 +63,7 @@ def construir():
     rec = AQUI / "recursos"
     m = (rec / "mapa_col.json").read_text(encoding="utf-8")
     assert "/*__VISTAS__*/" in s and "__MAPA__" in s
+    v = v.replace("__CANALES__", json.dumps(canales_js(), ensure_ascii=False))
     v = v.replace("__REGLAS__", (rec / "reglas.json").read_text(encoding="utf-8"))
     mk = json.loads((rec / "marca.json").read_text(encoding="utf-8"))
     v = v.replace("__LOGO_FULL__", json.dumps(mk["full_claro"]))

@@ -878,6 +878,8 @@ MEDIOS_RSS = [
     ("Vanguardia", "https://www.vanguardia.com/arc/outboundfeeds/rss/?outputType=xml"),
     ("Eluniversal.com.co", "https://www.eluniversal.com.co/arc/outboundfeeds/rss/?outputType=xml"),
     ("La Silla Vacía", "https://www.lasillavacia.com/feed/"),
+    ("La Opinión", "https://laopinion.co/rss.xml"),
+    ("W Radio", "https://www.wradio.com.co/arc/outboundfeeds/rss/?outputType=xml"),
 ]
 
 # Mapas de noticias para buscadores (formato Google News): título, fecha, enlace y a veces foto, como un RSS.
@@ -888,17 +890,20 @@ MAPAS_NOTICIAS = [
     ("La FM", "https://www.lafm.com.co/sitemapnews"),
     ("RTVC Noticias", "https://www.rtvcnoticias.com/sitemap-news.xml"),
     ("Las2orillas", "https://www.las2orillas.co/news-sitemap.xml"),
+    ("LaRepublica.co", "https://www.larepublica.co/sitemapnews"),
+    ("Portafolio", "https://www.portafolio.co/sitemap-google-news.xml"),
 ]
 
 # Grupo dueño de cada medio con canal directo. Sirve para revisar que ningún grupo pese de más.
 GRUPO_MEDIO = {
     "El Tiempo": "Casa Editorial El Tiempo", "Infobae": "Infobae (Argentina)", "Semana": "Grupo Gilinski",
     "Caracol Radio": "PRISA", "El Colombiano": "El Colombiano S.A. (regional)", "El Heraldo": "El Heraldo S.A. (regional)",
-    "Minuto30": "Minuto30 (regional digital)", "El País Cali": "El País S.A. (regional)",
+    "Minuto30": "Minuto30 (regional digital)", "El País Cali": "Grupo de Eduardo Hernández Incháustegui",
     "Vanguardia": "Galvis Ramírez (regional)", "Eluniversal.com.co": "El Universal (regional)",
     "La Silla Vacía": "La Silla Vacía (independiente)", "El Espectador": "Valorem", "Blu Radio": "Valorem",
     "La FM": "Organización Ardila Lülle (RCN)", "RTVC Noticias": "RTVC (medio público)",
-    "Las2orillas": "Las2orillas (independiente)",
+    "Las2orillas": "Las2orillas (independiente)", "La Opinión": "Editorial La Opinión (regional)",
+    "W Radio": "PRISA", "LaRepublica.co": "Organización Ardila Lülle (RCN)", "Portafolio": "Casa Editorial El Tiempo",
 }
 
 # Medios sin RSS: su mapa del sitio lista las notas recientes. La foto sale de la etiqueta og:image de cada nota
