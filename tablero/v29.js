@@ -83,9 +83,10 @@ pintarMetodo13 = function () {
 
   m.innerHTML =
     /* 1. Lo esencial en cuatro pasos */
+    '<section class="cd29 nt31"><h3>Sin ideología ni partido</h3><p>El radar cuenta, ubica y enlaza la fuente. No opina, no apoya a ningún partido, candidato ni gobierno, y no elige medios por su línea editorial. Las cifras salen de reglas fijas y públicas que se aplican igual a todas las noticias.</p></section>' +
     '<section class="cd29"><h3>En pocas palabras</h3><p class="sb29">El radar hace cuatro cosas, siempre en este orden.</p><div class="ps29">' +
       '<div><i>1</i><b>Lee</b><span>Cada 30 minutos revisa las noticias de medios colombianos de una lista verificada.</span></div>' +
-      '<div><i>2</i><b>Agrupa</b><span>Si diez medios cuentan lo mismo, es una sola noticia con diez fuentes.</span></div>' +
+      '<div><i>2</i><b>Agrupa</b><span>Si diez medios cuentan lo mismo, aunque con otras palabras, es una sola noticia con diez fuentes.</span></div>' +
       '<div><i>3</i><b>Ordena</b><span>Ubica cada noticia por tema, departamento y nivel de gravedad.</span></div>' +
       '<div><i>4</i><b>Muestra</b><span>Lo presenta en gráficos, resúmenes y listas, junto a la contratación pública del día.</span></div>' +
     '</div></section>' +
@@ -110,7 +111,7 @@ pintarMetodo13 = function () {
         '<li><b>Ofertas SECOP</b><span>Los procesos que hoy reciben ofertas, con filtros, descarga en CSV y enlace directo a SECOP.</span></li>' +
       '</ul></section>' +
       '<section class="cd29"><h3>De dónde salen los datos</h3><p class="sb29">Solo fuentes públicas. Cada noticia y cada proceso enlazan a su origen.</p><ul class="ls29">' +
-        '<li><b>Noticias</b><span>Google Noticias, filtrado a una lista de medios verificados que es pública en el código.</span></li>' +
+        '<li><b>Noticias</b><span>Google Noticias y, de forma directa, los canales RSS o mapas del sitio que los medios publican. Solo entran medios de una lista verificada que es pública en el código, de varios grupos de prensa, regiones y líneas editoriales.</span></li>' +
         '<li><b>Cifras oficiales</b><span>Policía Nacional (SIEDCO), publicadas por MinDefensa en datos.gov.co. Llegan con semanas de rezago y se muestran aparte de la prensa, nunca mezcladas.</span></li>' +
         '<li><b>Contratación</b><span>SECOP II en Datos Abiertos Colombia (datos.gov.co), consultado en vivo desde tu navegador.</span></li>' +
         '<li><b>Pronóstico</b><span>Compara tres modelos simples y usa el que menos se equivocó en los últimos 28 días.</span></li>' +
@@ -121,6 +122,7 @@ pintarMetodo13 = function () {
     '<section class="cd29"><h3>Palabras que vas a ver</h3><p class="sb29">Para leer las cifras sin confusiones.</p><dl class="gl29">' +
       '<div><dt>Nota</dt><dd>Cada artículo que publica un medio.</dd></div>' +
       '<div><dt>Noticia única</dt><dd>Un mismo suceso, aunque lo publiquen varios medios. Se cuenta una sola vez.</dd></div>' +
+      '<div><dt>Medios por noticia</dt><dd>Cuántos medios distintos cuentan la misma noticia. Cerca de 8 de cada 10 salen en un solo medio porque son locales; no es falta de datos.</dd></div>' +
       '<div><dt>Tema, subtema y asunto</dt><dd>Hay ' + fN(nG) + ' temas (' + esc(listaTxt13(temas)) + '). Cada tema se divide en subtemas, y estos en asuntos como Fútbol o Congreso y leyes.</dd></div>' +
       '<div><dt>Nivel de gravedad</dt><dd>De 1, informativa, a 5, impacto máximo. Sale de las palabras del titular.</dd></div>' +
       '<div><dt>Periodo</dt><dd>Las horas que estás mirando: 6, 12, 24 o 48. Todo se cuenta dentro de ese periodo.</dd></div>' +

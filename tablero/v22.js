@@ -284,7 +284,7 @@ VISTAS.hoy = (function (prev) {
     var fijo = hay22() || S.f.mun || S.f.crit > 1 || S.f.q || S.f.tono !== 'Todos', el = focos21(), seg = !fijo && el.indexOf('Seguridad y paz') >= 0, amb = !fijo && el.indexOf('Ciencia y ambiente') >= 0;
     return html.slice(0, i) + '<div class="fi22">' +
       c('w6', 'Asuntos más frecuentes', 'El tamaño es la cantidad de noticias. Toca uno o varios para filtrar todo.', asuntos22()) +
-      c('w3', 'Cuántos medios cuentan cada noticia', 'Toca un trozo para ver solo esas noticias.', dona22('cob', COB22.map(function (x, j) { return [x[0], x[1], cc[x[0]] || 0, az[j]]; }))) +
+      c('w3', 'Cuántos medios cuentan cada noticia', 'Lo normal es que la mayoría salga en un solo medio: son noticias locales o propias de ese medio. Las que cuentan varios medios son las de alcance nacional. Toca un trozo para filtrar.', dona22('cob', COB22.map(function (x, j) { return [x[0], x[1], cc[x[0]] || 0, az[j]]; }))) +
       c('w3', 'Qué tan graves son', 'Nivel de impacto según las palabras del titular.', dona22('niv', [1, 2, 3, 4, 5].map(function (n) { return [String(n), NIV22[n], cn[n] || 0, ro[n - 1]]; }))) +
       c(sem ? 'w7' : 'w12', 'A qué hora se publica cada ' + que, 'Notas ' + (S.f.h > 24 ? 'cada dos horas' : 'por hora') + '. Más intenso es más notas.', calor22(hs)) +
       (sem ? c('w5', 'Esta semana frente a la anterior', 'Cuánto subieron o bajaron las notas en los últimos 7 días cerrados.', sem) : '') +

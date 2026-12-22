@@ -1054,7 +1054,7 @@ body.light .ticker .mov{color:#0F172A}body.light .v6nav button{color:#0F172A}
     <nav class="tabs" id="tabs"></nav>
     <section class="barra" id="barra"></section>
     <main id="vista"><div class="cargando"><div><i></i>Cargando el radar…</div></div></main>
-    <footer class="pie21"><span>Radar Noticias <span id="verTab" title="Compilación e55dcec">v0.59</span> <span class="by30">by Andrés Palma</span></span><span>Fuentes: Google Noticias, Policía Nacional y SECOP II.</span></footer>
+    <footer class="pie21"><span>Radar Noticias <span id="verTab" title="Compilación 03c3e22">v0.60</span> <span class="by30">by Andrés Palma</span></span><span>Sin ideología ni partido. Fuentes: medios verificados, Policía Nacional y SECOP II.</span></footer>
   </div>
 </div>
 <div id="tip"></div><div id="velo" role="dialog" aria-modal="true" aria-labelledby="veloT"><div class="cajam"><div class="ico">⤓</div><h3 id="veloT">Descarga disponible con cuenta completa</h3><p>Puedes ver el boletín completo con tus filtros. Para descargarlo en PDF o PNG, pide una cuenta completa y te la activamos.</p><div class="acc"><a class="btn pri" id="veloPedir" href="#">Pedir cuenta completa</a><button class="btn" id="veloVer" type="button">Ver el boletín</button></div></div></div>
@@ -4541,7 +4541,7 @@ function pintarMetodo13() {
   m.innerHTML =
     '<h3>Qué es</h3><p>Un radar que lee cada 30 minutos las noticias de medios colombianos verificados y las ordena por tema y por departamento. En Seguridad y Ambiente va un paso más allá: convierte los titulares en <b>hechos contables</b>, cada uno con su tipo, su cifra, su lugar, su fecha y las notas que lo respaldan.</p>' +
     '<h3>De dónde salen los datos</h3><ul>' +
-    '<li><b>Noticias:</b> Google Noticias, filtrado a una lista de medios verificados que es pública en el código' + (nMed ? '; ahora mismo hay notas de ' + fN(nMed) + ' medios' : '') + '.</li>' +
+    '<li><b>Noticias:</b> Google Noticias y canales directos de los medios, siempre de una lista verificada que es pública en el código' + (nMed ? '; ahora mismo hay notas de ' + fN(nMed) + ' medios' : '') + '.</li>' +
     '<li><b>Cifras oficiales:</b> Policía Nacional (SIEDCO), publicadas por MinDefensa en datos.gov.co. Llegan con semanas de rezago y se muestran al lado de la prensa, nunca mezcladas.</li>' +
     '<li><b>Histórico y pronóstico:</b> las mismas reglas aplicadas día por día; el pronóstico compara tres modelos y usa el que menos se equivocó en los últimos 28 días.</li></ul>' +
     '<h3>Cómo se arma un hecho</h3><ul>' +
@@ -7149,7 +7149,7 @@ VISTAS.hoy = (function (prev) {
     var fijo = hay22() || S.f.mun || S.f.crit > 1 || S.f.q || S.f.tono !== 'Todos', el = focos21(), seg = !fijo && el.indexOf('Seguridad y paz') >= 0, amb = !fijo && el.indexOf('Ciencia y ambiente') >= 0;
     return html.slice(0, i) + '<div class="fi22">' +
       c('w6', 'Asuntos más frecuentes', 'El tamaño es la cantidad de noticias. Toca uno o varios para filtrar todo.', asuntos22()) +
-      c('w3', 'Cuántos medios cuentan cada noticia', 'Toca un trozo para ver solo esas noticias.', dona22('cob', COB22.map(function (x, j) { return [x[0], x[1], cc[x[0]] || 0, az[j]]; }))) +
+      c('w3', 'Cuántos medios cuentan cada noticia', 'Lo normal es que la mayoría salga en un solo medio: son noticias locales o propias de ese medio. Las que cuentan varios medios son las de alcance nacional. Toca un trozo para filtrar.', dona22('cob', COB22.map(function (x, j) { return [x[0], x[1], cc[x[0]] || 0, az[j]]; }))) +
       c('w3', 'Qué tan graves son', 'Nivel de impacto según las palabras del titular.', dona22('niv', [1, 2, 3, 4, 5].map(function (n) { return [String(n), NIV22[n], cn[n] || 0, ro[n - 1]]; }))) +
       c(sem ? 'w7' : 'w12', 'A qué hora se publica cada ' + que, 'Notas ' + (S.f.h > 24 ? 'cada dos horas' : 'por hora') + '. Más intenso es más notas.', calor22(hs)) +
       (sem ? c('w5', 'Esta semana frente a la anterior', 'Cuánto subieron o bajaron las notas en los últimos 7 días cerrados.', sem) : '') +
@@ -8238,9 +8238,10 @@ pintarMetodo13 = function () {
 
   m.innerHTML =
     /* 1. Lo esencial en cuatro pasos */
+    '<section class="cd29 nt31"><h3>Sin ideología ni partido</h3><p>El radar cuenta, ubica y enlaza la fuente. No opina, no apoya a ningún partido, candidato ni gobierno, y no elige medios por su línea editorial. Las cifras salen de reglas fijas y públicas que se aplican igual a todas las noticias.</p></section>' +
     '<section class="cd29"><h3>En pocas palabras</h3><p class="sb29">El radar hace cuatro cosas, siempre en este orden.</p><div class="ps29">' +
       '<div><i>1</i><b>Lee</b><span>Cada 30 minutos revisa las noticias de medios colombianos de una lista verificada.</span></div>' +
-      '<div><i>2</i><b>Agrupa</b><span>Si diez medios cuentan lo mismo, es una sola noticia con diez fuentes.</span></div>' +
+      '<div><i>2</i><b>Agrupa</b><span>Si diez medios cuentan lo mismo, aunque con otras palabras, es una sola noticia con diez fuentes.</span></div>' +
       '<div><i>3</i><b>Ordena</b><span>Ubica cada noticia por tema, departamento y nivel de gravedad.</span></div>' +
       '<div><i>4</i><b>Muestra</b><span>Lo presenta en gráficos, resúmenes y listas, junto a la contratación pública del día.</span></div>' +
     '</div></section>' +
@@ -8265,7 +8266,7 @@ pintarMetodo13 = function () {
         '<li><b>Ofertas SECOP</b><span>Los procesos que hoy reciben ofertas, con filtros, descarga en CSV y enlace directo a SECOP.</span></li>' +
       '</ul></section>' +
       '<section class="cd29"><h3>De dónde salen los datos</h3><p class="sb29">Solo fuentes públicas. Cada noticia y cada proceso enlazan a su origen.</p><ul class="ls29">' +
-        '<li><b>Noticias</b><span>Google Noticias, filtrado a una lista de medios verificados que es pública en el código.</span></li>' +
+        '<li><b>Noticias</b><span>Google Noticias y, de forma directa, los canales RSS o mapas del sitio que los medios publican. Solo entran medios de una lista verificada que es pública en el código, de varios grupos de prensa, regiones y líneas editoriales.</span></li>' +
         '<li><b>Cifras oficiales</b><span>Policía Nacional (SIEDCO), publicadas por MinDefensa en datos.gov.co. Llegan con semanas de rezago y se muestran aparte de la prensa, nunca mezcladas.</span></li>' +
         '<li><b>Contratación</b><span>SECOP II en Datos Abiertos Colombia (datos.gov.co), consultado en vivo desde tu navegador.</span></li>' +
         '<li><b>Pronóstico</b><span>Compara tres modelos simples y usa el que menos se equivocó en los últimos 28 días.</span></li>' +
@@ -8276,6 +8277,7 @@ pintarMetodo13 = function () {
     '<section class="cd29"><h3>Palabras que vas a ver</h3><p class="sb29">Para leer las cifras sin confusiones.</p><dl class="gl29">' +
       '<div><dt>Nota</dt><dd>Cada artículo que publica un medio.</dd></div>' +
       '<div><dt>Noticia única</dt><dd>Un mismo suceso, aunque lo publiquen varios medios. Se cuenta una sola vez.</dd></div>' +
+      '<div><dt>Medios por noticia</dt><dd>Cuántos medios distintos cuentan la misma noticia. Cerca de 8 de cada 10 salen en un solo medio porque son locales; no es falta de datos.</dd></div>' +
       '<div><dt>Tema, subtema y asunto</dt><dd>Hay ' + fN(nG) + ' temas (' + esc(listaTxt13(temas)) + '). Cada tema se divide en subtemas, y estos en asuntos como Fútbol o Congreso y leyes.</dd></div>' +
       '<div><dt>Nivel de gravedad</dt><dd>De 1, informativa, a 5, impacto máximo. Sale de las palabras del titular.</dd></div>' +
       '<div><dt>Periodo</dt><dd>Las horas que estás mirando: 6, 12, 24 o 48. Todo se cuenta dentro de ese periodo.</dd></div>' +
@@ -8449,6 +8451,121 @@ document.addEventListener('click', function (e) {
   var b = e.target && e.target.closest && e.target.closest('[data-o30]'); if (!b) return;
   e.preventDefault(); e.stopPropagation(); S.o30 = b.getAttribute('data-o30'); S.n19N = {}; pintar();
 }, true);
+
+/* ---------- v0.60: una sola regla para agrupar, cifras que coinciden y textos de neutralidad ----------
+   1. Segunda unión de historias: la misma regla de historias.py (unir y es_misma). Une historias del mismo
+      departamento, de las mismas 36 horas, que comparten cifras y palabras poco comunes. Todas las vistas
+      (conteos, Noticias, Lo más contado, titulares) usan esta única agrupación.
+   2. «hace 1 día» en singular.
+   3. Bogotá: una nota de Bogotá D.C. sin ciudad es de Bogotá, así municipio y departamento cuentan lo mismo. */
+
+var NUM31 = { dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, trece: 13, catorce: 14, quince: 15, veinte: 20, treinta: 30, cuarenta: 40, cincuenta: 50, cien: 100 };
+var MESES31 = 'enero febrero marzo abril mayo junio julio agosto septiembre setiembre octubre noviembre diciembre'.split(' ');
+var DIAS31 = 'lunes martes miercoles jueves viernes sabado domingo'.split(' ');
+var NOPRUEBAN31 = {};
+MESES31.concat(DIAS31, ['semana', 'temporada', 'puente', 'festivo']).forEach(function (w) { NOPRUEBAN31[w] = 1; });
+var FECHA31 = new RegExp('\\b(?:del? )?\\d{1,2}(?: de)? (?:' + MESES31.join('|') + ')\\b|\\bdel? \\d{1,2} al \\d{1,2}\\b|\\b(?:' + DIAS31.join('|') + ') \\d{1,2}\\b|\\bplacas?(?: terminadas? en)? [\\d ,y]+|\\b\\d{1,2}:\\d{2}\\b', 'g');
+var HORAS31 = 36;
+
+/* Cifras de 2 a 999 del titular, en dígitos o en letras. Fechas, horas y placas no cuentan. */
+function numeros31(t) {
+  var s = normT(t).replace(FECHA31, ' '), o = {};
+  (s.match(/(?<![\d.,])\d{1,3}(?![\d.,]\d)/g) || []).forEach(function (x) { var v = +x; if (v >= 2 && v <= 999) o[v] = 1; });
+  (s.match(/[a-z]+/g) || []).forEach(function (w) { if (NUM31.hasOwnProperty(w)) o[NUM31[w]] = 1; });
+  return o;
+}
+function isoOk31(iso) { return /^CO-[A-Z]{2,3}$/.test(iso || ''); }
+function cuenta31(a, b) { var c = 0; for (var k in a) if (b[k]) c++; return c; }
+function misma31(a, b, df, tope) {
+  var sh = 0, raras = 0, un = 0, k;
+  for (k in a.tk) { un++; if (b.tk[k] && !a.lug[k] && !b.lug[k] && !NOPRUEBAN31[k]) { sh++; if (!NUM31.hasOwnProperty(k) && (df[k] || 0) <= tope) raras++; } }
+  for (k in b.tk) if (!a.tk[k]) un++;
+  var nums = cuenta31(a.nu, b.nu);
+  return (sh >= 4 && sh / (un || 1) >= 0.25) || (nums >= 2 && raras >= 1) || (nums === 1 && raras >= 2);
+}
+function resumen31(rs) {
+  var m = {}, pos = 0, neg = 0, t0 = Infinity, cr = 0;
+  rs.forEach(function (r) { m[r.src] = 1; if (r.sent > 0) pos++; else if (r.sent < 0) neg++; if (r.ts < t0) t0 = r.ts; if (r.crit > cr) cr = r.crit; });
+  var rep = rs.slice().sort(function (x, y) { return y.crit - x.crit || x.ts - y.ts; })[0];
+  return { rs: rs, r: rep, medios: Object.keys(m).length, n: rs.length, pos: pos, neg: neg, t0: t0, crit: cr };
+}
+function unir31(hs, todas) {
+  var df = {};
+  todas.forEach(function (r) { (r._tk || (r._tk = fichas(r.t))).forEach(function (w) { df[w] = (df[w] || 0) + 1; }); });
+  var tope = Math.max(3, 0.02 * todas.length);
+  var gs = hs.slice().sort(function (a, b) { return b.rs.length - a.rs.length || a.t0 - b.t0; }).map(function (h) {
+    var tk = {}, nu = {}, lug = {}, isos = {}, t = 0;
+    h.rs.forEach(function (r) {
+      (r._tk || (r._tk = fichas(r.t))).forEach(function (w) { tk[w] = 1; });
+      var n = r._nu || (r._nu = numeros31(r.t)); for (var k in n) nu[k] = 1;
+      fichas((r.dep || '') + ' ' + (r.ciu || '')).forEach(function (w) { lug[w] = 1; });
+      if (isoOk31(r.iso)) isos[r.iso] = (isos[r.iso] || 0) + 1;
+      if (r.ts > t) t = r.ts;
+    });
+    var iso = Object.keys(isos).sort(function (a, b) { return isos[b] - isos[a] || (a < b ? 1 : -1); })[0] || '';
+    return { rs: h.rs.slice(), tk: tk, nu: nu, lug: lug, t: t, iso: iso };
+  });
+  var por = {};
+  gs.forEach(function (g, i) { if (g.iso) (por[g.iso] || (por[g.iso] = [])).push(i); });
+  Object.keys(por).forEach(function (iso) {
+    var ks = por[iso];
+    for (var x = 0; x < ks.length; x++) {
+      var a = gs[ks[x]]; if (!a) continue;
+      for (var y = x + 1; y < ks.length; y++) {
+        var b = gs[ks[y]];
+        if (!b || Math.abs(a.t - b.t) > HORAS31 * H) continue;
+        if (misma31(a, b, df, tope)) {
+          a.rs = a.rs.concat(b.rs);
+          for (var k in b.tk) a.tk[k] = 1; for (k in b.nu) a.nu[k] = 1; for (k in b.lug) a.lug[k] = 1;
+          a.t = Math.max(a.t, b.t); gs[ks[y]] = null;
+        }
+      }
+    }
+  });
+  return gs.filter(Boolean).map(function (g) { return resumen31(g.rs); })
+    .sort(function (a, b) { return b.medios - a.medios || b.n - a.n || b.crit - a.crit; });
+}
+/* Las vistas piden las mismas historias varias veces por pantalla: se guardan las últimas ocho. */
+var CACHE31 = [];
+historias = (function (prev) {
+  return function (rs) {
+    var a = 0, b = 0;
+    for (var i = 0; i < rs.length; i++) { a += rs[i].ts % 1e7; b += (rs[i].t || '').length * (i % 97 + 1); }
+    var k = rs.length + ':' + a + ':' + b;
+    for (var j = 0; j < CACHE31.length; j++) if (CACHE31[j].k === k) return CACHE31[j].v.slice();
+    var v = unir31(prev(rs), rs);
+    CACHE31.unshift({ k: k, v: v }); if (CACHE31.length > 8) CACHE31.pop();
+    return v.slice();
+  };
+})(historias);
+
+/* Los titulares usan la misma agrupación que los conteos, sin otra unión aparte. */
+function agrupar10(rs) {
+  return historias(rs).map(function (h) { h.tu = Math.max.apply(null, h.rs.map(function (r) { return r.ts; })); return h; });
+}
+
+/* «hace 1 día», no «hace 1 días». */
+haceTxt = function (ts) {
+  var mi = Math.max(1, Math.round((now() - ts) / 60000));
+  if (mi < 60) return 'hace ' + mi + ' min';
+  if (mi < 1440) return 'hace ' + Math.round(mi / 60) + ' h';
+  var d = Math.round(mi / 1440);
+  return 'hace ' + d + (d === 1 ? ' día' : ' días');
+};
+
+/* Bogotá D.C. es un solo municipio. */
+toObj = (function (prev) {
+  return function (a) {
+    var r = prev(a);
+    if (r.iso === 'CO-DC' && (!r.ciu || r.ciu === 'Sin ciudad' || r.ciu === 'Sin dato')) r.ciu = 'Bogotá';
+    return r;
+  };
+})(toObj);
+
+(function () {
+  var css = '.nt31 h3{margin:0}.nt31 p{margin:6px 0 0;font-size:13.5px;line-height:1.55;color:var(--ink)}';
+  try { var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); } catch (e) { /* sin estilos */ }
+})();
 
 })();
 </script>

@@ -281,7 +281,7 @@ function pintarMetodo13() {
   m.innerHTML =
     '<h3>Qué es</h3><p>Un radar que lee cada 30 minutos las noticias de medios colombianos verificados y las ordena por tema y por departamento. En Seguridad y Ambiente va un paso más allá: convierte los titulares en <b>hechos contables</b>, cada uno con su tipo, su cifra, su lugar, su fecha y las notas que lo respaldan.</p>' +
     '<h3>De dónde salen los datos</h3><ul>' +
-    '<li><b>Noticias:</b> Google Noticias, filtrado a una lista de medios verificados que es pública en el código' + (nMed ? '; ahora mismo hay notas de ' + fN(nMed) + ' medios' : '') + '.</li>' +
+    '<li><b>Noticias:</b> Google Noticias y canales directos de los medios, siempre de una lista verificada que es pública en el código' + (nMed ? '; ahora mismo hay notas de ' + fN(nMed) + ' medios' : '') + '.</li>' +
     '<li><b>Cifras oficiales:</b> Policía Nacional (SIEDCO), publicadas por MinDefensa en datos.gov.co. Llegan con semanas de rezago y se muestran al lado de la prensa, nunca mezcladas.</li>' +
     '<li><b>Histórico y pronóstico:</b> las mismas reglas aplicadas día por día; el pronóstico compara tres modelos y usa el que menos se equivocó en los últimos 28 días.</li></ul>' +
     '<h3>Cómo se arma un hecho</h3><ul>' +

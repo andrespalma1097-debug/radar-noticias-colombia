@@ -39,7 +39,7 @@ def agrupar(items, clave_titulo="titulo"):
             for g in indice.get(w, ()):
                 cand[g] = cand.get(g, 0) + 1
         mejor, pm = -1, 0.0
-        for g, c in cand.items():
+        for g, c in sorted(cand.items()):
             p = c / (len(ts | reps[g]) or 1)
             if (c >= 5 or (c >= 3 and p >= 0.35)) and p > pm:
                 mejor, pm = g, p
