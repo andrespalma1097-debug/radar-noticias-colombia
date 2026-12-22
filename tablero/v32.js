@@ -67,8 +67,10 @@ pintarMetodo13 = (function (prev) {
       var s = document.createElement('section');
       s.className = 'cd29 cn32';
       s.innerHTML = '<h3>Medios que el radar lee directo</h3><p class="sb29">Además de Google Noticias, el radar lee los canales públicos de ' +
-        CANALES32.medios + ' medios de ' + CANALES32.grupos.length + ' grupos dueños distintos. Se muestran por dueño para que se vea que ningún grupo domina.</p>' +
-        '<div class="gr32">' + CANALES32.grupos.map(function (g) {
+        CANALES32.medios + ' medios de ' + CANALES32.grupos.length + ' grupos dueños distintos' +
+        ((CANALES32.sinDueno || []).length ? ', más ' + CANALES32.sinDueno.length + ' cuyo dueño aún no está anotado' : '') +
+        '. Se muestran por dueño para que se vea que ningún grupo domina.</p>' +
+        '<div class="gr32">' + CANALES32.grupos.concat((CANALES32.sinDueno || []).length ? [['Dueño sin anotar', CANALES32.sinDueno]] : []).map(function (g) {
           return '<div><b>' + esc(g[0]) + '</b><span>' + esc(g[1].join(', ')) + '</span></div>';
         }).join('') + '</div>' +
         '<p class="pi32">Antes de leer cada canal se revisa el archivo robots.txt del medio; si no lo permite, no se lee. Por Google Noticias llegan más medios, siempre de la lista verificada de ' + CANALES32.lista + ' nombres.</p>';

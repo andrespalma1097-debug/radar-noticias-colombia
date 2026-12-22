@@ -926,6 +926,8 @@ MAPAS_NOTICIAS = [
 # internacional), Bloomberg Línea (toda Latinoamérica) y NTN24 (sobre todo Venezuela). Por Google Noticias solo entra
 # lo que tiene que ver con Colombia.
 
+SIN_DUENO = "Dueño sin anotar"
+
 # Grupo dueño de cada medio con canal directo. Sirve para revisar que ningún grupo pese de más.
 GRUPO_MEDIO = {
     "El Tiempo": "Casa Editorial El Tiempo", "Infobae": "Infobae (Argentina)", "Semana": "Grupo Gilinski",
@@ -937,26 +939,26 @@ GRUPO_MEDIO = {
     "Las2orillas": "Las2orillas (independiente)", "La Opinión Cúcuta": "Editorial La Opinión (regional)",
     "LaRepublica.co": "Organización Ardila Lülle (RCN)", "Portafolio": "Casa Editorial El Tiempo",
     "El Nuevo Dia (Colombia)": "El Nuevo Día (regional, Tolima)", "El Meridiano": "El Meridiano (regional, Córdoba y Sucre)",
-    # Sumados el 22 dic 2026. «grupo por confirmar»: cada uno cuenta aparte hasta anotar su dueño real.
+    # Sumados el 22 dic 2026. Sin dueño anotado todavía: no se inventa, se muestran aparte en Método.
     "Telemedellín": "Telemedellín (canal público local)",
     "Teleantioquia": "Teleantioquia (canal público regional)",
-    "Diario La Libertad": "Diario La Libertad (grupo por confirmar)",
-    "Diario Occidente": "Diario Occidente (grupo por confirmar)",
-    "Valora Analitik": "Valora Analitik (grupo por confirmar)",
-    "Publimetro Colombia": "Publimetro Colombia (grupo por confirmar)",
-    "El Nuevo Siglo": "El Nuevo Siglo (grupo por confirmar)",
-    "Ecos del Combeima": "Ecos del Combeima (grupo por confirmar)",
-    "Boyacá 7 Días": "Boyacá 7 Días (grupo por confirmar)",
-    "Crónica del Quindio": "Crónica del Quindio (grupo por confirmar)",
-    "Diario del Norte": "Diario del Norte (grupo por confirmar)",
-    "LA RAZÓN.CO": "LA RAZÓN.CO (grupo por confirmar)",
-    "El Frente": "El Frente (grupo por confirmar)",
-    "hoy diario del magdalena": "hoy diario del magdalena (grupo por confirmar)",
-    "CAMBIO Colombia": "CAMBIO Colombia (grupo por confirmar)",
-    "Forbes Colombia": "Forbes Colombia (grupo por confirmar)",
-    "Kienyke": "Kienyke (grupo por confirmar)",
-    "Noticiero 90 Minutos": "Noticiero 90 Minutos (grupo por confirmar)",
-    "Tolima Online": "Tolima Online (grupo por confirmar)",
+    "Diario La Libertad": SIN_DUENO,
+    "Diario Occidente": SIN_DUENO,
+    "Valora Analitik": SIN_DUENO,
+    "Publimetro Colombia": SIN_DUENO,
+    "El Nuevo Siglo": SIN_DUENO,
+    "Ecos del Combeima": SIN_DUENO,
+    "Boyacá 7 Días": SIN_DUENO,
+    "Crónica del Quindio": SIN_DUENO,
+    "Diario del Norte": SIN_DUENO,
+    "LA RAZÓN.CO": SIN_DUENO,
+    "El Frente": SIN_DUENO,
+    "hoy diario del magdalena": SIN_DUENO,
+    "CAMBIO Colombia": SIN_DUENO,
+    "Forbes Colombia": SIN_DUENO,
+    "Kienyke": SIN_DUENO,
+    "Noticiero 90 Minutos": SIN_DUENO,
+    "Tolima Online": SIN_DUENO,
 }
 
 # Medios sin RSS: su mapa del sitio lista las notas recientes. La foto sale de la etiqueta og:image de cada nota

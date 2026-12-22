@@ -1054,7 +1054,7 @@ body.light .ticker .mov{color:#0F172A}body.light .v6nav button{color:#0F172A}
     <nav class="tabs" id="tabs"></nav>
     <section class="barra" id="barra"></section>
     <main id="vista"><div class="cargando"><div><i></i>Cargando el radar…</div></div></main>
-    <footer class="pie21"><span>Radar Noticias <span id="verTab" title="Compilación 0e39763">v0.67</span> <span class="by30">by Andrés Palma</span></span><span>Sin ideología ni partido. Fuentes: medios verificados, Policía Nacional y SECOP II.</span></footer>
+    <footer class="pie21"><span>Radar Noticias <span id="verTab" title="Compilación cf4a43c">v0.67</span> <span class="by30">by Andrés Palma</span></span><span>Sin ideología ni partido. Fuentes: medios verificados, Policía Nacional y SECOP II.</span></footer>
   </div>
 </div>
 <div id="tip"></div><div id="velo" role="dialog" aria-modal="true" aria-labelledby="veloT"><div class="cajam"><div class="ico">⤓</div><h3 id="veloT">Descarga disponible con cuenta completa</h3><p>Puedes ver el boletín completo con tus filtros. Para descargarlo en PDF o PNG, pide una cuenta completa y te la activamos.</p><div class="acc"><a class="btn pri" id="veloPedir" href="#">Pedir cuenta completa</a><button class="btn" id="veloVer" type="button">Ver el boletín</button></div></div></div>
@@ -8591,7 +8591,7 @@ function todas22(atras) {
    2. Fondo con anillos de radar y líneas onduladas, muy tenue, solo en los espacios vacíos. Es una imagen
       fija detrás de todo: no tapa contenido, no recibe clics y no se imprime. Las figuras se dibujan aquí
       mismo como SVG, sin archivos externos, y funcionan en cualquier navegador moderno. */
-var CANALES32 = {"grupos": [["Casa Editorial El Tiempo", ["El Tiempo", "Portafolio"]], ["Organización Ardila Lülle (RCN)", ["La FM", "La República (Colombia)"]], ["Valorem", ["Blu Radio", "El Espectador"]], ["Editorial La Opinión (regional)", ["La Opinión"]], ["El Colombiano S.A. (regional)", ["El Colombiano"]], ["El Heraldo S.A. (regional)", ["El Heraldo"]], ["El Meridiano (regional, Córdoba y Sucre)", ["El Meridiano"]], ["El Nuevo Día (regional, Tolima)", ["El Nuevo Día (Ibagué)"]], ["El Universal (regional)", ["El Universal (Cartagena)"]], ["Galvis Ramírez (regional)", ["Vanguardia"]], ["Grupo Gilinski", ["Semana"]], ["Grupo de Eduardo Hernández Incháustegui", ["El País Cali"]], ["Infobae (Argentina)", ["Infobae"]], ["La Silla Vacía (independiente)", ["La Silla Vacía"]], ["Las2orillas (independiente)", ["Las2orillas"]], ["Minuto30 (regional digital)", ["Minuto30"]], ["PRISA", ["Caracol Radio"]], ["RTVC (medio público)", ["RTVC Noticias"]]], "medios": 21, "lista": 170};
+var CANALES32 = {"grupos": [["Casa Editorial El Tiempo", ["El Tiempo", "Portafolio"]], ["Organización Ardila Lülle (RCN)", ["La FM", "La República (Colombia)"]], ["Valorem", ["Blu Radio", "El Espectador"]], ["Editorial La Opinión (regional)", ["La Opinión Cúcuta"]], ["El Colombiano S.A. (regional)", ["El Colombiano"]], ["El Heraldo S.A. (regional)", ["El Heraldo"]], ["El Meridiano (regional, Córdoba y Sucre)", ["El Meridiano"]], ["El Nuevo Día (regional, Tolima)", ["El Nuevo Día (Ibagué)"]], ["El Universal (regional)", ["El Universal (Cartagena)"]], ["Galvis Ramírez (regional)", ["Vanguardia"]], ["Grupo Gilinski", ["Semana"]], ["Grupo de Eduardo Hernández Incháustegui", ["El País Cali"]], ["Infobae (Argentina)", ["Infobae"]], ["La Silla Vacía (independiente)", ["La Silla Vacía"]], ["Las2orillas (independiente)", ["Las2orillas"]], ["Minuto30 (regional digital)", ["Minuto30"]], ["PRISA", ["Caracol Radio"]], ["RTVC (medio público)", ["RTVC Noticias"]], ["Teleantioquia (canal público regional)", ["Teleantioquia"]], ["Telemedellín (canal público local)", ["Telemedellín"]]], "sinDueno": ["Boyacá 7 Días", "CAMBIO Colombia", "Crónica del Quindio", "Diario La Libertad", "Diario Occidente", "Diario del Norte", "Ecos del Combeima", "El Frente", "El Nuevo Siglo", "Forbes Colombia", "Hoy Diario del Magdalena", "Kienyke", "La Razón (Montería)", "Noticiero 90 Minutos", "Publimetro Colombia", "Tolima Online", "Valora Analitik"], "medios": 40, "lista": 170};
 function radar32(c, op, fop) {
   var s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" fill="none" stroke="' + c + '" stroke-opacity="' + op + '">' +
     '<defs><radialGradient id="g" cx="300" cy="300" r="280" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="' + c +
@@ -8654,8 +8654,10 @@ pintarMetodo13 = (function (prev) {
       var s = document.createElement('section');
       s.className = 'cd29 cn32';
       s.innerHTML = '<h3>Medios que el radar lee directo</h3><p class="sb29">Además de Google Noticias, el radar lee los canales públicos de ' +
-        CANALES32.medios + ' medios de ' + CANALES32.grupos.length + ' grupos dueños distintos. Se muestran por dueño para que se vea que ningún grupo domina.</p>' +
-        '<div class="gr32">' + CANALES32.grupos.map(function (g) {
+        CANALES32.medios + ' medios de ' + CANALES32.grupos.length + ' grupos dueños distintos' +
+        ((CANALES32.sinDueno || []).length ? ', más ' + CANALES32.sinDueno.length + ' cuyo dueño aún no está anotado' : '') +
+        '. Se muestran por dueño para que se vea que ningún grupo domina.</p>' +
+        '<div class="gr32">' + CANALES32.grupos.concat((CANALES32.sinDueno || []).length ? [['Dueño sin anotar', CANALES32.sinDueno]] : []).map(function (g) {
           return '<div><b>' + esc(g[0]) + '</b><span>' + esc(g[1].join(', ')) + '</span></div>';
         }).join('') + '</div>' +
         '<p class="pi32">Antes de leer cada canal se revisa el archivo robots.txt del medio; si no lo permite, no se lee. Por Google Noticias llegan más medios, siempre de la lista verificada de ' + CANALES32.lista + ' nombres.</p>';

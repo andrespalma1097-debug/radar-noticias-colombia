@@ -49,8 +49,10 @@ def canales_js():
         g = cat.GRUPO_MEDIO.get(medio, nombre)
         if nombre not in por.setdefault(g, []):
             por[g].append(nombre)
+    sin = sorted(por.pop(getattr(cat, "SIN_DUENO", None), []))
     grupos = sorted(([g, sorted(ms)] for g, ms in por.items()), key=lambda x: (-len(x[1]), x[0]))
-    return {"grupos": grupos, "medios": sum(len(ms) for _, ms in grupos), "lista": len(cat.FUENTES_VERIFICADAS)}
+    return {"grupos": grupos, "sinDueno": sin, "medios": sum(len(ms) for _, ms in grupos) + len(sin),
+            "lista": len(cat.FUENTES_VERIFICADAS)}
 
 
 def leer(nombre):
