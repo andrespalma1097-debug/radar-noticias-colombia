@@ -95,6 +95,8 @@ T('auto correo malo',post({a:'autoacceso',nombre:'Ana',empresa:'Acme',correo:'na
 T('auto sin nombre',post({a:'autoacceso',nombre:'',empresa:'Acme',correo:'b@b.co'}).codigo==='datos');
 for(let i=0;i<20;i++)post({a:'autoacceso',nombre:'Persona '+i,empresa:'XY',correo:'p'+i+'@x.co'});
 {const z=post({a:'autoacceso',nombre:'Tarde',empresa:'XY',correo:'tarde@x.co'});if(z.codigo!=='limite')console.log(JSON.stringify(z),props.AUTO_DIA);T('auto cupo',z.codigo==='limite');}
+// Se limpia el contador por minuto: si no, la llamada 27 choca con el tope de 20 por minuto y la prueba depende del reloj.
+for(const k in cache)if(k.startsWith('l_autoacceso_'))delete cache[k];
 props.AUTO_ACCESO='no';props.AUTO_DIA='{}';T('auto apagado',post({a:'autoacceso',nombre:'Ana',empresa:'Acme',correo:'z@z.co'}).codigo==='cerrado');
 delete props.ADMIN_PASS;props.ADMIN_USER='Jefe';delete props.ADMIN_HASH;delete props.ADMIN_SAL;
 T('setup corta',post({a:'login',u:'jefe',p:'corta'}).codigo==='datos');
