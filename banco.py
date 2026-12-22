@@ -1,9 +1,11 @@
 """Banco de titulares etiquetados para medir el motor de hechos.
 
-Dos modos:
+Tres modos:
 
   python banco.py exportar   Toma una muestra fija de 1.000 titulares de Seguridad y Ambiente y la guarda en la
                              hoja privada BANCO. No sobrescribe un banco que ya existe salvo con FORZAR=1.
+  python banco.py errores    Escribe en la hoja privada BANCO_ERRORES los aciertos fallados SOLO de la partición de
+                             ajuste, para revisar reglas sin mirar nunca los titulares de prueba.
   python banco.py evaluar    Cruza las etiquetas de pruebas/banco/etiquetas.csv con lo que detecta hechos.py y
                              publica la precisión y la cobertura por tipo en la hoja CALIDAD.
 
@@ -98,6 +100,22 @@ def evaluar(filas, etiquetas):
     return res
 
 
+def errores(filas, etiquetas):
+    """Fallos del motor solo en la partición de ajuste: [n, real, valor_real, motor, valor_motor, titulo]."""
+    salida = []
+    for n, titulo, categoria in filas:
+        if n not in etiquetas or particion(n) != "ajuste":
+            continue
+        real, vreal = etiquetas[n]
+        hall = [h for h in hx.detectar(titulo, categoria)[0] if h[4] != "anunciado"]
+        pred = hall[0][0]["id"] if hall else "ninguno"
+        vpred = hall[0][1] if hall else None
+        cifra_mal = real == pred and vreal is not None and (vpred is None or abs(vpred - vreal) > 1e-6)
+        if real != pred or cifra_mal:
+            salida.append([n, real, vreal, pred, vpred, titulo])
+    return salida
+
+
 def pct(a, b):
     return round(100 * a / b, 1) if b else None
 
@@ -144,6 +162,18 @@ def main():
     pos = {c: i for i, c in enumerate(v[0])}
     filas = [(int(f[pos["n"]]), f[pos["titulo"]].lstrip("'"), f[pos["categoria"]]) for f in v[1:] if f[pos["n"]].isdigit()]
     et = leer_etiquetas()
+    if modo == "errores":
+        err = errores(filas, et)
+        try:
+            hoja = libro.worksheet("BANCO_ERRORES")
+        except Exception:  # noqa: BLE001
+            hoja = libro.add_worksheet(title="BANCO_ERRORES", rows=max(50, len(err) + 10), cols=6)
+        salida = [["n", "real", "valor_real", "motor", "valor_motor", "titulo"]] + [["" if c is None else c for c in f] for f in err]
+        salida = [[("'" + c) if isinstance(c, str) and c[:1] in "=+-@" else c for c in f] for f in salida]
+        hoja.clear()
+        hoja.update(values=salida, range_name="A1", value_input_option=ValueInputOption.raw)
+        print(f"BANCO_ERRORES: {len(err)} fallos de la partición de ajuste · reglas {hx.VERSION_REGLAS}")
+        return 0
     res = evaluar(filas, et)
     t = tabla(res)
     for f in t:
