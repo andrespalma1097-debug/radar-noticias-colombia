@@ -105,7 +105,7 @@ pintarMetodo13 = function () {
       '<section class="cd29"><h3>Qué hay en cada pestaña</h3><p class="sb29">Todas usan el mismo panel de filtros.</p><ul class="ls29">' +
         '<li><b>Gráficos noticias</b><span>El panorama: cuántas noticias hay, dónde, de qué temas y cómo cambian en el tiempo.</span></li>' +
         '<li><b>Resúmenes</b><span>Un informe corto por tema, con sus cifras, lo principal del periodo y los hechos contados.</span></li>' +
-        '<li><b>Noticias</b><span>La lista de noticias únicas, con todos los medios que las publicaron y el enlace a cada uno.</span></li>' +
+        '<li><b>Noticias</b><span>La lista de noticias únicas, por cantidad de medios o las más recientes, con el enlace a cada medio.</span></li>' +
         '<li><b>Gráficos SECOP</b><span>Qué está contratando el Estado: sectores, lugares, valores y fechas de cierre.</span></li>' +
         '<li><b>Ofertas SECOP</b><span>Los procesos que hoy reciben ofertas, con filtros, descarga en CSV y enlace directo a SECOP.</span></li>' +
       '</ul></section>' +
@@ -121,9 +121,9 @@ pintarMetodo13 = function () {
     '<section class="cd29"><h3>Palabras que vas a ver</h3><p class="sb29">Para leer las cifras sin confusiones.</p><dl class="gl29">' +
       '<div><dt>Nota</dt><dd>Cada artículo que publica un medio.</dd></div>' +
       '<div><dt>Noticia única</dt><dd>Un mismo suceso, aunque lo publiquen varios medios. Se cuenta una sola vez.</dd></div>' +
-      '<div><dt>Tema y foco</dt><dd>Hay ' + fN(nG) + ' temas (' + esc(listaTxt13(temas)) + '). Cada tema reúne focos más específicos.</dd></div>' +
+      '<div><dt>Tema, subtema y asunto</dt><dd>Hay ' + fN(nG) + ' temas (' + esc(listaTxt13(temas)) + '). Cada tema se divide en subtemas, y estos en asuntos como Fútbol o Congreso y leyes.</dd></div>' +
       '<div><dt>Nivel de gravedad</dt><dd>De 1, informativa, a 5, impacto máximo. Sale de las palabras del titular.</dd></div>' +
-      '<div><dt>Tono</dt><dd>Favorable, desfavorable o neutro según las palabras del titular. No es una opinión del radar.</dd></div>' +
+      '<div><dt>Periodo</dt><dd>Las horas que estás mirando: 6, 12, 24 o 48. Todo se cuenta dentro de ese periodo.</dd></div>' +
       '<div><dt>Hecho</dt><dd>Un suceso medible de seguridad o ambiente, con su tipo, cifra, lugar, fecha y las notas que lo respaldan.</dd></div>' +
       '<div><dt>Valor base</dt><dd>El precio que la entidad fija para el contrato en SECOP. No es lo que finalmente se paga.</dd></div>' +
       '<div><dt>Modalidad</dt><dd>La forma legal de elegir al contratista: licitación, mínima cuantía, concurso de méritos y otras.</dd></div>' +
@@ -132,7 +132,7 @@ pintarMetodo13 = function () {
 
     /* 5. Calidad */
     '<section class="cd29"><h3>Cuánto acierta</h3><p class="sb29">El tema, el lugar y la gravedad salen de reglas automáticas. Así se mide el motor de hechos.</p>' +
-      (prec ? '<div class="kp29">' + kp(prec + ' %', 'precisión: de lo que el motor llama hecho, cuánto lo es') + kp((cob || '?') + ' %', 'cobertura: de los hechos reales, cuántos encuentra') + kp('95 % y 85 %', 'meta de precisión y de cobertura') + kp(fN(sem.length), 'hechos en los últimos 7 días') + kp(fN(semVarios), 'de ellos contados por varios medios') + kp(fN(ret), 'retirados al mejorar las reglas') + '</div>'
+      (prec ? '<div class="kp29">' + kp(prec + ' %', 'precisión (meta 95 %): de lo que el motor llama hecho, cuánto lo es') + kp((cob || '?') + ' %', 'cobertura (meta 85 %): de los hechos reales, cuántos encuentra') + kp(fN(sem.length), 'hechos en los últimos 7 días') + kp(fN(semVarios), 'de ellos contados por varios medios') + kp(fN(ret), 'retirados al mejorar las reglas') + '</div>'
         : '<div class="kp29">' + kp(S.H ? fN(sem.length) : '…', 'hechos en los últimos 7 días') + kp(S.H ? fN(semVarios) : '…', 'contados por varios medios') + kp(S.H ? fN(ret) : '…', 'retirados al mejorar las reglas') + '</div><p>La medida de precisión aparece después de la próxima evaluación.</p>') +
       '<p style="margin:12px 0 0">Se prueba con 1.000 titulares reales etiquetados uno por uno; 300 se guardan aparte y solo sirven para medir. Las etiquetas las puso una IA (Claude) sin revisión humana, así que es una referencia y no una auditoría independiente. Mientras no se alcance la meta, los hechos se marcan <b>en prueba</b>' + (reglas ? '. Versión de reglas: ' + esc(reglas) : '') + '.</p>' +
     '</section>' +
@@ -143,7 +143,7 @@ pintarMetodo13 = function () {
       '<li>Agrupa por parecido del titular: si dos medios titulan muy distinto, un mismo suceso puede quedar como dos noticias.</li>' +
       '<li>Un lugar sin medios puede parecer tranquilo sin estarlo.</li>' +
       '<li>Las cifras de prensa no reemplazan las cifras oficiales.</li>' +
-      '<li>El tono y la gravedad describen las palabras del titular, no el estado del país.</li>' +
+      '<li>La gravedad describe las palabras del titular, no el estado del país.</li>' +
       '<li>No toma posición política: cuenta, ubica y muestra la fuente.</li>' +
       '<li>Los hechos medibles cubren por ahora Seguridad y Ambiente.</li>' +
       '<li>En SECOP solo aparecen procesos con fecha de cierre futura, con los datos que publica la entidad.</li>' +
