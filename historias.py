@@ -65,9 +65,17 @@ _NUM = {"dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6, "siete": 7, "oc
 HORAS_UNION = 36
 
 
+_MESES = "enero febrero marzo abril mayo junio julio agosto septiembre setiembre octubre noviembre diciembre".split()
+_DIAS = "lunes martes miercoles jueves viernes sabado domingo".split()
+# Palabras que no prueban que dos titulares cuenten lo mismo: fechas y días.
+_NO_PRUEBAN = set(_MESES) | set(_DIAS) | {"semana", "temporada", "puente", "festivo"}
+_RX_FECHA = re.compile(r"\b(?:del? )?\d{1,2}(?: de)? (?:" + "|".join(_MESES) + r")\b|\bdel? \d{1,2} al \d{1,2}\b|\b(?:"
+                       + "|".join(_DIAS) + r") \d{1,2}\b|\bplacas?(?: terminadas? en)? [\d ,y]+|\b\d{1,2}:\d{2}\b")
+
+
 def numeros(titulo):
-    """Cifras de 2 a 999 del titular, en dígitos o en letras."""
-    t = _norm(titulo)
+    """Cifras de 2 a 999 del titular, en dígitos o en letras. Las fechas, horas y placas no cuentan."""
+    t = _RX_FECHA.sub(" ", _norm(titulo))
     s = {int(x) for x in re.findall(r"(?<![\d.,])\d{1,3}(?![\d.,]\d)", t) if 2 <= int(x) <= 999}
     s |= {_NUM[w] for w in re.findall(r"[a-z]+", t) if w in _NUM}
     return s
@@ -125,8 +133,8 @@ def unir(items, grupos, clave_titulo="titulo", horas=HORAS_UNION):
 
 
 def es_misma(a, b, df, tope):
-    sh = (a["tk"] & b["tk"]) - (a["lug"] | b["lug"])
+    sh = (a["tk"] & b["tk"]) - (a["lug"] | b["lug"]) - _NO_PRUEBAN
     raras = sum(1 for w in sh if w not in _NUM and df.get(w, 0) <= tope)
     nums = len(a["nu"] & b["nu"])
-    return ((len(sh) >= 3 and len(sh) / (len(a["tk"] | b["tk"]) or 1) >= 0.2)
+    return ((len(sh) >= 4 and len(sh) / (len(a["tk"] | b["tk"]) or 1) >= 0.25)
             or (nums >= 2 and raras >= 1) or (nums == 1 and raras >= 2))

@@ -36,3 +36,10 @@ def test_otro_departamento_o_mas_de_36_horas_no_se_une():
 def test_numeros_en_letras_y_digitos():
     assert h.numeros("Masacre deja ocho muertos y 7 heridos") == {8, 7}
     assert h.numeros("1.200 hectáreas y un herido") == set()
+
+
+def test_fechas_y_placas_no_unen():
+    assert h.numeros("Pico y placa en Medellín este lunes 21 de diciembre: carros y motos con placas 5 y 8") == set()
+    gs = _unidos([_it("Pico y placa en Bogotá del 21 al 27 de diciembre", iso="CO-DC", dep="Bogotá D.C.", ciu="Bogotá"),
+                  _it("Cortes de luz en Bogotá este domingo 20 y lunes 21 de diciembre: barrios afectados", iso="CO-DC", dep="Bogotá D.C.", ciu="Bogotá")])
+    assert len(gs) == 2
