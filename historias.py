@@ -51,3 +51,82 @@ def agrupar(items, clave_titulo="titulo"):
                 indice.setdefault(w, []).append(mejor)
         grupos[mejor].append(i)
     return sorted(grupos, key=len, reverse=True)
+
+
+# ---------------------------------------------------------------- segunda unión
+# El primer paso compara cada titular con el que abrió la historia. Dos medios pueden contar el mismo
+# suceso con palabras distintas («Masacre en Irra deja ocho muertos» y «ocho personas asesinadas en
+# Quinchía»). El segundo paso une historias del mismo departamento, de las mismas 36 horas, que
+# comparten cifras y palabras poco comunes. El tablero aplica la misma regla en el navegador (v31.js).
+
+_NUM = {"dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6, "siete": 7, "ocho": 8, "nueve": 9, "diez": 10,
+        "once": 11, "doce": 12, "trece": 13, "catorce": 14, "quince": 15, "veinte": 20, "treinta": 30,
+        "cuarenta": 40, "cincuenta": 50, "cien": 100}
+HORAS_UNION = 36
+
+
+def numeros(titulo):
+    """Cifras de 2 a 999 del titular, en dígitos o en letras."""
+    t = _norm(titulo)
+    s = {int(x) for x in re.findall(r"(?<![\d.,])\d{1,3}(?![\d.,]\d)", t) if 2 <= int(x) <= 999}
+    s |= {_NUM[w] for w in re.findall(r"[a-z]+", t) if w in _NUM}
+    return s
+
+
+def _iso_valido(iso):
+    return bool(re.fullmatch(r"CO-[A-Z]{2,3}", iso or ""))
+
+
+def unir(items, grupos, clave_titulo="titulo", horas=HORAS_UNION):
+    """Segundo paso sobre los grupos de agrupar(). items necesita ts (segundos o datetime), iso,
+    departamento y ciudad. Devuelve los grupos ya unidos, del más grande al más chico."""
+    def seg(x):
+        return x.timestamp() if hasattr(x, "timestamp") else float(x)
+    toks = [palabras(x[clave_titulo]) for x in items]
+    df = {}
+    for ts in toks:
+        for w in ts:
+            df[w] = df.get(w, 0) + 1
+    tope = max(3, 0.02 * len(items))
+    gs = []
+    for g in sorted(grupos, key=len, reverse=True):
+        isos = {}
+        for i in g:
+            iso = items[i].get("iso") or ""
+            if _iso_valido(iso):
+                isos[iso] = isos.get(iso, 0) + 1
+        lug = set()
+        for i in g:
+            lug |= palabras(f"{items[i].get('departamento', '')} {items[i].get('ciudad', '')}")
+        gs.append(dict(idx=list(g), tk=set().union(*(toks[i] for i in g)), nu=set().union(*(numeros(items[i][clave_titulo]) for i in g)),
+                       lug=lug, t=max(seg(items[i]["ts"]) for i in g),
+                       iso=max(isos, key=lambda k: (isos[k], k)) if isos else ""))
+    por_iso = {}
+    for k, g in enumerate(gs):
+        if g["iso"]:
+            por_iso.setdefault(g["iso"], []).append(k)
+    for ks in por_iso.values():
+        for a_i, ka in enumerate(ks):
+            a = gs[ka]
+            if a is None:
+                continue
+            for kb in ks[a_i + 1:]:
+                b = gs[kb]
+                if b is None or abs(a["t"] - b["t"]) > horas * 3600:
+                    continue
+                if es_misma(a, b, df, tope):
+                    a["idx"] += b["idx"]
+                    a["tk"] |= b["tk"]
+                    a["nu"] |= b["nu"]
+                    a["lug"] |= b["lug"]
+                    a["t"] = max(a["t"], b["t"])
+                    gs[kb] = None
+    return sorted((g["idx"] for g in gs if g), key=len, reverse=True)
+
+
+def es_misma(a, b, df, tope):
+    sh = (a["tk"] & b["tk"]) - (a["lug"] | b["lug"])
+    raras = sum(1 for w in sh if w not in _NUM and df.get(w, 0) <= tope)
+    nums = len(a["nu"] & b["nu"])
+    return ((len(sh) >= 3 and len(sh) / (len(a["tk"] | b["tk"]) or 1) >= 0.2)
+            or (nums >= 2 and raras >= 1) or (nums == 1 and raras >= 2))
