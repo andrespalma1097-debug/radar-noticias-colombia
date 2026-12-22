@@ -1,98 +1,118 @@
-# Radar de noticias Colombia: guía de montaje
+# Radar Noticias Colombia: guía de montaje
 
-Resultado: un tablero en Looker Studio con 5 pestañas que se actualiza solo cada hora.
+Resultado: un tablero público y gratuito de noticias y contratación pública (SECOP II) que se actualiza solo cada 30 minutos. No pide cuenta para verlo.
 
-Flujo: Google Noticias RSS, luego Python en GitHub Actions, luego Google Sheets, luego Looker Studio.
+Flujo: medios verificados, luego Python en GitHub Actions, luego Google Sheets, luego Apps Script, luego la página en GitHub Pages.
 
-## 1. Google Sheet
+La primera versión usaba Looker Studio. Desde la etapa 1 el tablero es propio: vive en `apps_script/Tablero.html` y se sirve desde Apps Script.
 
-1. Crea un Google Sheet vacío con el nombre "Radar de noticias".
-2. Copia el ID de la URL. Es el texto entre `/d/` y `/edit`.
+## 1. Qué hay en este repositorio
 
-## 2. Cuenta de servicio de Google
+| Carpeta o archivo | Qué hace |
+|---|---|
+| `noticias_etl.py` | Lee Google Noticias, los canales RSS y los mapas del sitio de los medios verificados. Clasifica, ubica, agrupa y escribe en la hoja. |
+| `catalogos.py` | Todo lo que se mide: consultas, temas, lugares, medios verificados y sus dueños. |
+| `historias.py` | La regla única que une notas del mismo suceso en una sola noticia. |
+| `hechos.py` | Motor de hechos de Seguridad y Ambiente. Publica `hechos.sqlite`. |
+| `historico.py` | Histórico diario, índice de tensión y pronóstico. |
+| `oficial.py` | Cifras de la Policía Nacional (SIEDCO) en datos.gov.co. |
+| `banco.py` | Banco de titulares etiquetados para medir el motor de hechos. |
+| `calentar.py` | Deja listos los datos del tablero apenas termina cada carga. |
+| `apps_script/` | El backend (`Codigo.gs`, `Correo.gs`), el tablero armado (`Tablero.html`) y el manifiesto (`appsscript.json`). |
+| `tablero/` | Las fuentes del tablero. `python3 tablero/construir.py` arma `apps_script/Tablero.html`. |
+| `pruebas/` | Pruebas del ETL, del motor de hechos, del histórico y del backend. |
 
-1. Entra a console.cloud.google.com y crea un proyecto.
-2. Activa la API "Google Sheets API".
-3. En "IAM y administración", "Cuentas de servicio", crea una cuenta.
-4. Dentro de la cuenta, "Claves", "Agregar clave", "JSON". Se descarga un archivo.
-5. Abre el Sheet, pulsa Compartir y agrega el correo de la cuenta de servicio como Editor. Ese correo está dentro del JSON, en `client_email`.
+## 2. Google Sheet y cuenta de servicio
 
-El archivo JSON es una contraseña. No lo subas al repositorio.
+1. Crea un Google Sheet vacío. Copia su ID: el texto entre `/d/` y `/edit` en la URL.
+2. En console.cloud.google.com crea un proyecto y activa "Google Sheets API".
+3. En "IAM y administración", "Cuentas de servicio", crea una cuenta. En "Claves", "Agregar clave", "JSON".
+4. Comparte la hoja con el correo de la cuenta de servicio (`client_email` del JSON) como Editor.
 
-## 3. Repositorio en GitHub
+El JSON es una contraseña. Nunca va en el repositorio ni en un chat.
 
-1. Crea un repositorio público llamado `radar-noticias-colombia`.
-2. Sube `noticias_etl.py` y `requirements.txt` a la raíz.
-3. Crea la ruta `.github/workflows/` y sube dentro `noticias.yml`.
-4. En Settings, Secrets and variables, Actions, crea dos secretos:
-   - `GOOGLE_CREDENTIALS`: pega el contenido completo del JSON.
-   - `SHEET_ID`: pega el ID del Sheet.
-5. En la pestaña Actions, abre "Noticias ETL" y pulsa "Run workflow".
-6. Revisa el Sheet. Deben aparecer las hojas `NOTICIAS` y `PALABRAS`.
+El ETL crea solo sus hojas: NOTICIAS, PALABRAS, CATALOGO, ESTADO, HISTORICO, PRONOSTICO, INDICADORES, CONTROL, HECHOS, OFICIAL y CALIDAD. Las hojas INVITADOS y ACCESOS_LOG las crea Apps Script y tienen datos personales: no se leen ni se descargan.
 
-Desde ahí corre sola cada hora. Si el repositorio queda 60 días sin cambios, GitHub pausa las ejecuciones programadas. Basta con volver a activarlas en Actions.
+## 3. Repositorio y secretos
 
-## 4. Looker Studio
+En Settings, Secrets and variables, Actions, crea dos secretos:
 
-1. Crea un informe en lookerstudio.google.com y agrega dos fuentes de datos con el conector de Google Sheets:
-   - Hoja `NOTICIAS`.
-   - Hoja `PALABRAS`.
-2. En la fuente `NOTICIAS` ajusta los tipos de campo:
-   - `fecha` como Fecha.
-   - `publicado` como Fecha y hora.
-   - `hora` como Número.
-3. Crea un campo calculado llamado `Titular con enlace`:
+- `GOOGLE_CREDENTIALS`: el contenido completo del JSON.
+- `SHEET_ID`: el ID de la hoja.
 
-   `HYPERLINK(enlace, titulo)`
+Todos los flujos usan solo esos dos secretos. Cada flujo fija sus acciones por commit (`actions/checkout` v6.1.0 y `actions/setup-python` v6.3.0, ambas en Node 24) y usa `persist-credentials: false`.
 
-### Páginas 1 a 4: Educación, Economía, Tecnología, Seguridad
+## 4. Cuándo corre cada flujo
 
-Arma la primera página y duplícala tres veces con Página, Duplicar. En cada copia solo cambia el filtro.
+| Flujo | Cuándo | Qué hace |
+|---|---|---|
+| `noticias.yml` | minutos 7 y 37 de cada hora | ETL en vivo y luego `calentar.py` |
+| `hechos.yml` | al terminar el ETL, y cada 2 horas de respaldo | Arma los hechos y publica `hechos.sqlite` en la versión «datos», con una copia diaria y otra mensual |
+| `historico.yml` | 6:17 a. m. de Bogotá, y el día 1 de cada mes en modo control | Histórico, tensión y pronóstico |
+| `oficial.yml` | lunes 8:23 a. m. de Bogotá | Cifras oficiales por mes y departamento |
+| `banco.yml` | a mano | Exporta, revisa o evalúa el banco de titulares |
+| `agrupacion.yml` | a mano | Mide cuánto agrupa la regla de historias |
+| `pruebas.yml` | en cada cambio | Pruebas, tablero igual a sus fuentes y búsqueda de secretos |
 
-- Filtro de la página: `categoria` igual a la categoría de esa página.
-- Control de lista desplegable con `fuente`.
-- Tarjeta "Noticias de hoy": registros con `fecha` igual a hoy.
-- Serie de tiempo: dimensión `fecha`, métrica Record Count.
-- Barras horizontales: dimensión `fuente`, métrica Record Count, las 10 principales.
-- Tabla: campo `Titular con enlace`, `fuente` y `publicado`, ordenada por `publicado` descendente.
+Si el repositorio queda 60 días sin cambios, GitHub pausa los flujos programados. Se reactivan en la pestaña Actions.
 
-### Página 5: Radar de tendencias
+### Qué tan blindada está la carga
 
-Esta página compara todo el tablero.
+- Cada búsqueda de Google Noticias se reintenta si llega vacía o con error. Una búsqueda que falla no cuenta como cero.
+- Si falla más de lo tolerado, la carga se detiene en vez de escribir totales incompletos. La siguiente ejecución lo intenta de nuevo.
+- Las escrituras a Sheets se reintentan solas ante errores pasajeros (cuota 429, 5xx, cortes de red), con esperas que suman unos 67 segundos, muy por debajo del tope del flujo.
+- Antes de leer el canal de un medio se revisa su robots.txt. Si no lo permite, no se lee.
+- Los enlaces de Google Noticias nunca se decodifican con servicios internos de Google.
 
-- Barras apiladas por día, con `fecha` y `categoria`.
-- Barras de las palabras más repetidas, con la fuente `PALABRAS`, dimensión `palabra` y métrica `conteo`. Agrega un control de lista con `categoria`.
-- Mapa de calor con `hora` en filas y `categoria` en columnas. Sirve para ver a qué horas se publica más.
-- Tarjeta con el recuento de fuentes distintas.
+## 5. Apps Script
 
-### Detalles que lo hacen ver bien
+1. Crea un proyecto de Apps Script independiente en tu Drive.
+2. Pega `apps_script/Codigo.gs`, `apps_script/Correo.gs` y `apps_script/Tablero.html` con esos mismos nombres. En "Configuración del proyecto" activa "Mostrar el archivo de manifiesto" y pega `apps_script/appsscript.json`.
+3. Propiedades del proyecto: `SHEET_ID`, `GITHUB_TOKEN` (token de grano fino con permiso de Actions solo en este repositorio), `ADMIN_USER` y, si se quiere, `ADMIN_CORREO`. El resto de propiedades las crea el propio código.
+4. Implementar, Nueva implementación, App web. Ejecutar como: yo. Acceso: cualquiera.
+5. Para publicar un cambio sin cambiar la URL: Implementar, Administrar las implementaciones, Editar, Versión, Nueva versión, Implementar.
 
-- Tema oscuro, con un color por categoría.
-- Actualización de datos cada hora en la configuración de la fuente.
-- Botón de compartir con enlace público de solo lectura.
+### Cómo comprobar que lo publicado es igual al repositorio
 
-## 5. Qué decirle a un reclutador
+El repositorio es la única fuente. Después de cada publicación:
 
-Con datos reales ya puedes escribir viñetas con cifras verificables, sin tocar información de tu empleo. Por ejemplo: cuántas noticias por día procesa el flujo y cuántas fuentes distintas aparecen. Mira esos números en el tablero antes de escribirlos en el CV.
+1. Exporta el proyecto desde Drive con el tipo `application/vnd.google-apps.script+json`. Trae cada archivo con su nombre y su texto.
+2. Compara byte a byte cada archivo con su par en `apps_script/` (`cmp`). Deben ser idénticos.
+3. Abre la página pública y revisa que el pie diga la misma versión que `tablero/Tablero.src.html`.
 
-Nota técnica: el flujo guarda titulares, enlaces y fuentes que entrega Google Noticias. No copia el contenido de los artículos.
+Nunca se edita el tablero directo en Apps Script. Se cambia en `tablero/`, se arma con `construir.py` y se pega el resultado.
 
-## Backend, tablero y pruebas en este repositorio
+## 6. Pruebas antes de cada cambio
 
-Desde la etapa 1 todo el código del radar vive aquí, sin secretos:
+```
+python3 tablero/construir.py
+python3 -m pytest -q pruebas
+node pruebas/backend.test.js
+```
 
-- `apps_script/`: el backend (`Codigo.gs`, `Correo.gs`) y el tablero ya armado (`Tablero.html`), tal como se pegan en Apps Script.
-- `tablero/`: las fuentes del tablero. `python tablero/construir.py` arma `apps_script/Tablero.html`; la versión que muestra el tablero es una huella de las fuentes.
-- `pruebas/`: pruebas del ETL, del histórico y del backend. El flujo `pruebas.yml` las corre en cada cambio y también comprueba que el tablero publicado salga de las fuentes y que no haya secretos en el código.
+Las tres deben pasar. `pruebas.yml` repite lo mismo en GitHub y además falla si `apps_script/Tablero.html` no sale de las fuentes o si aparece algo con forma de secreto.
 
-Propiedades del proyecto de Apps Script: `SHEET_ID` (id de la hoja), `GITHUB_TOKEN` (token de grano fino con permiso de Actions solo en este repositorio), `ADMIN_USER` y, si se quiere, `ADMIN_CORREO`.
+## 7. Versiones del tablero
 
-### Respaldo y restauración
+Cada cambio del tablero sube la versión del pie (por ejemplo v0.66 y v0.67) y va en un archivo `tablero/vNN.js` con un sufijo propio, para que nada choque con lo anterior. El título del pie lleva la huella de las fuentes con que se armó.
+
+- v0.66: ondas de fondo de lado a lado, más visibles y con los bordes desvanecidos.
+- v0.67: el repositorio vuelve a ser la única fuente; el texto de metas de calidad y el manifiesto quedan versionados.
+
+## 8. Qué decirle a un reclutador
+
+Con datos reales puedes escribir viñetas con cifras verificables: cuántas notas procesa el flujo por día, cuántos medios distintos aparecen y cuántas noticias únicas quedan después de agrupar. Mira esos números en el tablero antes de escribirlos en el CV.
+
+Nota técnica: el flujo guarda titulares, enlaces y medios. No copia el contenido de los artículos.
+
+## Respaldo y restauración
 
 Cada madrugada, entre las 2 y las 5, Apps Script reescribe una de 30 copias fijas de la hoja en el Drive del dueño, así quedan 30 días de historia. Después de copiar vuelve a abrir la copia y comprueba que trae las mismas filas y los mismos totales por foco; el resultado queda en la fila 4 de ESTADO y el vigilante avisa por correo si falla o si pasan 30 horas sin copia. `respaldarAhora()` hace una copia de inmediato desde el editor.
 
 Para restaurar: abre la copia más reciente, haz una copia de ella con el nombre que quieras, y pon su id en la propiedad `SHEET_ID` de Apps Script y en el secreto `SHEET_ID` de GitHub. Comparte la hoja nueva con la cuenta de servicio como editor.
 
-### Histórico comparable
+La base de hechos tiene su propio respaldo: la versión «datos» del repositorio guarda `hechos.sqlite`, una copia por día del mes y una copia mensual.
+
+## Histórico comparable
 
 Cada fila del histórico guarda el día en que se pidió a Google Noticias (`capturado`). Una búsqueda que falla no cuenta como cero: si en un día falla más del 30 % de las búsquedas, ese día no se guarda. La tensión usa proporciones y solo suma el volumen total cuando los 28 días de comparación se capturaron con el mismo retraso. El día 1 de cada mes el flujo corre en modo `control`: vuelve a pedir 7 días viejos y publica la diferencia en la hoja CONTROL.
