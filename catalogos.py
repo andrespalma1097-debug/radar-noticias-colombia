@@ -879,7 +879,6 @@ MEDIOS_RSS = [
     ("Eluniversal.com.co", "https://www.eluniversal.com.co/arc/outboundfeeds/rss/?outputType=xml"),
     ("La Silla Vacía", "https://www.lasillavacia.com/feed/"),
     ("La Opinión", "https://laopinion.co/rss.xml"),
-    ("W Radio", "https://www.wradio.com.co/arc/outboundfeeds/rss/?outputType=xml"),
 ]
 
 # Mapas de noticias para buscadores (formato Google News): título, fecha, enlace y a veces foto, como un RSS.
@@ -903,7 +902,7 @@ GRUPO_MEDIO = {
     "La Silla Vacía": "La Silla Vacía (independiente)", "El Espectador": "Valorem", "Blu Radio": "Valorem",
     "La FM": "Organización Ardila Lülle (RCN)", "RTVC Noticias": "RTVC (medio público)",
     "Las2orillas": "Las2orillas (independiente)", "La Opinión": "Editorial La Opinión (regional)",
-    "W Radio": "PRISA", "LaRepublica.co": "Organización Ardila Lülle (RCN)", "Portafolio": "Casa Editorial El Tiempo",
+    "LaRepublica.co": "Organización Ardila Lülle (RCN)", "Portafolio": "Casa Editorial El Tiempo",
 }
 
 # Medios sin RSS: su mapa del sitio lista las notas recientes. La foto sale de la etiqueta og:image de cada nota
