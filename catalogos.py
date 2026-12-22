@@ -878,7 +878,22 @@ MEDIOS_RSS = [
     ("Vanguardia", "https://www.vanguardia.com/arc/outboundfeeds/rss/?outputType=xml"),
     ("Eluniversal.com.co", "https://www.eluniversal.com.co/arc/outboundfeeds/rss/?outputType=xml"),
     ("La Silla Vacía", "https://www.lasillavacia.com/feed/"),
-    ("La Opinión", "https://laopinion.co/rss.xml"),
+    # Con el mismo nombre que usa Google Noticias, para que una nota que llega por los dos lados cuente una sola vez.
+    ("La Opinión Cúcuta", "https://laopinion.co/rss.xml"),
+    # Sumados el 22 dic 2026 para dejar de depender de Google Noticias (ver GUIA.md). Robots.txt revisado: permiten leer.
+    ("Diario La Libertad", "https://diariolalibertad.com/rss"),
+    ("Diario Occidente", "https://occidente.co/rss"),
+    ("Valora Analitik", "https://www.valoraanalitik.com/rss"),
+    ("Publimetro Colombia", "https://www.publimetro.co/arc/outboundfeeds/rss/?outputType=xml"),
+    ("El Nuevo Siglo", "https://www.elnuevosiglo.com.co/rss.xml"),
+    ("Ecos del Combeima", "https://www.ecosdelcombeima.com/rss.xml"),
+    ("Boyacá 7 Días", "https://boyaca7dias.com.co/rss"),
+    ("Crónica del Quindio", "https://www.cronicadelquindio.com/rss"),
+    ("Diario del Norte", "https://diariodelnorte.net/rss"),
+    ("LA RAZÓN.CO", "https://larazon.co/rss"),
+    ("El Frente", "https://www.elfrente.com.co/rss"),
+    ("Telemedellín", "https://telemedellin.tv/rss"),
+    ("Teleantioquia", "https://www.teleantioquia.co/feed/"),
 ]
 
 # Mapas de noticias para buscadores (formato Google News): título, fecha, enlace y a veces foto, como un RSS.
@@ -895,9 +910,21 @@ MAPAS_NOTICIAS = [
     ("El Nuevo Dia (Colombia)", "https://www.elnuevodia.com.co/googlenews.xml"),
     ("El Meridiano", "https://elmeridiano.co/cordoba/sitemap-news.xml"),
     ("El Meridiano", "https://elmeridiano.co/sucre/sitemap-news.xml"),
+    # Sumados el 22 dic 2026 (robots.txt revisado: permiten leer y publican el mapa).
+    ("hoy diario del magdalena", "https://hoydiariodelmagdalena.com.co/news-sitemap.xml"),
+    ("CAMBIO Colombia", "https://cambiocolombia.com/sitemap-news.xml"),
+    ("Forbes Colombia", "https://forbes.co/sitemap/news-sitemap.xml"),
+    ("Kienyke", "https://www.kienyke.com/sitemap_news.xml"),
+    ("Noticiero 90 Minutos", "https://90minutos.co/news-sitemap.xml"),
+    ("Tolima Online", "https://www.tolimaonline.com/news-sitemap.xml"),
 ]
 # Revisados y sin canal directo útil: La Patria (su RSS solo trae avisos y portadas, sin mapa de noticias) y
 # Diario del Huila (su robots.txt cierra /feed/ y no publica mapa de noticias). Siguen llegando por Google Noticias.
+# Revisados el 22 dic 2026 y sin canal directo: HSB Noticias, El Quindiano, Hora 13 Noticias, Zona Cero, El Informador,
+# Seguimiento.co, El Pilón, Canal 1, El Olfato, CONtexto ganadero y El Oriente.
+# Con canal pero sin sumar, porque inundarían el radar de notas que no son de Colombia: Colombia.com (farándula e
+# internacional), Bloomberg Línea (toda Latinoamérica) y NTN24 (sobre todo Venezuela). Por Google Noticias solo entra
+# lo que tiene que ver con Colombia.
 
 # Grupo dueño de cada medio con canal directo. Sirve para revisar que ningún grupo pese de más.
 GRUPO_MEDIO = {
@@ -907,9 +934,29 @@ GRUPO_MEDIO = {
     "Vanguardia": "Galvis Ramírez (regional)", "Eluniversal.com.co": "El Universal (regional)",
     "La Silla Vacía": "La Silla Vacía (independiente)", "El Espectador": "Valorem", "Blu Radio": "Valorem",
     "La FM": "Organización Ardila Lülle (RCN)", "RTVC Noticias": "RTVC (medio público)",
-    "Las2orillas": "Las2orillas (independiente)", "La Opinión": "Editorial La Opinión (regional)",
+    "Las2orillas": "Las2orillas (independiente)", "La Opinión Cúcuta": "Editorial La Opinión (regional)",
     "LaRepublica.co": "Organización Ardila Lülle (RCN)", "Portafolio": "Casa Editorial El Tiempo",
     "El Nuevo Dia (Colombia)": "El Nuevo Día (regional, Tolima)", "El Meridiano": "El Meridiano (regional, Córdoba y Sucre)",
+    # Sumados el 22 dic 2026. «grupo por confirmar»: cada uno cuenta aparte hasta anotar su dueño real.
+    "Telemedellín": "Telemedellín (canal público local)",
+    "Teleantioquia": "Teleantioquia (canal público regional)",
+    "Diario La Libertad": "Diario La Libertad (grupo por confirmar)",
+    "Diario Occidente": "Diario Occidente (grupo por confirmar)",
+    "Valora Analitik": "Valora Analitik (grupo por confirmar)",
+    "Publimetro Colombia": "Publimetro Colombia (grupo por confirmar)",
+    "El Nuevo Siglo": "El Nuevo Siglo (grupo por confirmar)",
+    "Ecos del Combeima": "Ecos del Combeima (grupo por confirmar)",
+    "Boyacá 7 Días": "Boyacá 7 Días (grupo por confirmar)",
+    "Crónica del Quindio": "Crónica del Quindio (grupo por confirmar)",
+    "Diario del Norte": "Diario del Norte (grupo por confirmar)",
+    "LA RAZÓN.CO": "LA RAZÓN.CO (grupo por confirmar)",
+    "El Frente": "El Frente (grupo por confirmar)",
+    "hoy diario del magdalena": "hoy diario del magdalena (grupo por confirmar)",
+    "CAMBIO Colombia": "CAMBIO Colombia (grupo por confirmar)",
+    "Forbes Colombia": "Forbes Colombia (grupo por confirmar)",
+    "Kienyke": "Kienyke (grupo por confirmar)",
+    "Noticiero 90 Minutos": "Noticiero 90 Minutos (grupo por confirmar)",
+    "Tolima Online": "Tolima Online (grupo por confirmar)",
 }
 
 # Medios sin RSS: su mapa del sitio lista las notas recientes. La foto sale de la etiqueta og:image de cada nota

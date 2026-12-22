@@ -64,6 +64,18 @@ Si el repositorio queda 60 días sin cambios, GitHub pausa los flujos programado
 - Antes de leer el canal de un medio se revisa su robots.txt. Si no lo permite, no se lee.
 - Los enlaces de Google Noticias nunca se decodifican con servicios internos de Google.
 
+### Google Noticias: excepción temporal al robots.txt
+
+El robots.txt de news.google.com no permite leer `/rss/search`. Es la única fuente que el radar lee sin ese permiso. Se mantiene por ahora porque el 22 de diciembre de 2026 traía el 54 % de las noticias (7.756 de 14.278 en 7 días): apagarla de golpe dejaría el radar casi vacío.
+
+El plan para cerrarla:
+
+1. Sumar el canal directo (RSS o mapa de noticias) de cada medio verificado que lo tenga y cuyo robots.txt lo permita. Están en `MEDIOS_RSS`, `MAPAS_NOTICIAS` y `FUENTES_SITEMAP` de `catalogos.py`.
+2. Medir cada día qué parte de las noticias llega solo por Google Noticias. Sale en la hoja ESTADO, fila `google`.
+3. Cuando esa parte baje del 20 %, apagar Google Noticias en `noticias_etl.py` y en `historico.py`.
+
+YouTube ya no se lee: su robots.txt cierra `/feeds/videos.xml`.
+
 ## 5. Apps Script
 
 1. Crea un proyecto de Apps Script independiente en tu Drive.

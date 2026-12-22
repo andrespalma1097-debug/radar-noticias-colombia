@@ -896,6 +896,20 @@ def marcar_estado(libro, fila, proceso, detalle):
                 value_input_option=ValueInputOption.raw)
 
 
+def parte_google(cols, hoy, dias=7):
+    """Cuántas noticias de los últimos días llegan solo por Google Noticias (su enlace sigue siendo de Google).
+    Es la medida para apagar esa fuente: su robots.txt no permite leerla. Ver GUIA.md."""
+    desde = hoy - timedelta(days=dias)
+    total = google = 0
+    for f, e in zip(cols["fecha"], cols["enlace"]):
+        d = a_fecha(f)
+        if d is None or d < desde:
+            continue
+        total += 1
+        google += "news.google.com/" in str(e)
+    return google, total, round(100 * google / total, 1) if total else 0.0
+
+
 def guardar_catalogo(libro):
     """Publica la taxonomía para el tablero. Solo escribe si cambió."""
     filas = [COL_CATALOGO]
@@ -969,6 +983,11 @@ def main():
     auditar(hoja_n, len(cols["id"]))
     actualizar_palabras(cols, hoja_p)
     marcar_estado(libro, 2, "noticias", f"{len(cols['id']) - antes} nuevas · {len(cols['id'])} en la hoja")
+    try:
+        g, n, pct = parte_google(cols, hoy)
+        marcar_estado(libro, 9, "google", f"{pct} % solo por Google Noticias · {g} de {n} en 7 días · se apaga bajo 20 %")
+    except Exception as e:  # la medida nunca tumba la carga
+        print(f"Medida de Google Noticias no disponible: {e}")
 
 
 if __name__ == "__main__":

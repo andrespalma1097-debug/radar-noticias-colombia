@@ -111,3 +111,13 @@ def test_palabras_solo_de_la_ultima_semana(noticias):
     cols["fecha"] = [(datetime.now(e.ZONA) - timedelta(days=30)).strftime("%Y-%m-%d")] * len(noticias)
     e.actualizar_palabras(cols, hp)
     assert len(hp.valores) == 1
+
+
+def test_parte_google_cuenta_solo_los_ultimos_dias():
+    from datetime import date
+    hoy = date(2026, 12, 22)
+    cols = {"fecha": ["2026-12-22", "2026-12-21", "2026-12-20", "2026-12-01"],
+            "enlace": ["https://news.google.com/rss/articles/x", "https://www.eltiempo.com/a",
+                       "https://news.google.com/rss/articles/y", "https://news.google.com/rss/articles/z"]}
+    assert e.parte_google(cols, hoy) == (2, 3, 66.7)
+    assert e.parte_google({"fecha": [], "enlace": []}, hoy) == (0, 0, 0.0)
