@@ -874,7 +874,32 @@ MEDIOS_RSS = [
     ("El Colombiano", "https://www.elcolombiano.com/rss/colombia.xml"),
     ("El Heraldo", "https://www.elheraldo.co/arc/outboundfeeds/rss/?outputType=xml"),
     ("Minuto30", "https://www.minuto30.com/feed/"),
+    ("El País Cali", "https://www.elpais.com.co/arc/outboundfeeds/rss/?outputType=xml"),
+    ("Vanguardia", "https://www.vanguardia.com/arc/outboundfeeds/rss/?outputType=xml"),
+    ("Eluniversal.com.co", "https://www.eluniversal.com.co/arc/outboundfeeds/rss/?outputType=xml"),
+    ("La Silla Vacía", "https://www.lasillavacia.com/feed/"),
 ]
+
+# Mapas de noticias para buscadores (formato Google News): título, fecha, enlace y a veces foto, como un RSS.
+# Cada medio los publica en su robots.txt para que los lean. Se aceptan índices de mapas (se toma el más reciente).
+MAPAS_NOTICIAS = [
+    ("El Espectador", "https://www.elespectador.com/arc/outboundfeeds/news-sitemap/?outputType=xml"),
+    ("Blu Radio", "https://www.bluradio.com/content-sitemap-latest.xml"),
+    ("La FM", "https://www.lafm.com.co/sitemapnews"),
+    ("RTVC Noticias", "https://www.rtvcnoticias.com/sitemap-news.xml"),
+    ("Las2orillas", "https://www.las2orillas.co/news-sitemap.xml"),
+]
+
+# Grupo dueño de cada medio con canal directo. Sirve para revisar que ningún grupo pese de más.
+GRUPO_MEDIO = {
+    "El Tiempo": "Casa Editorial El Tiempo", "Infobae": "Infobae (Argentina)", "Semana": "Grupo Gilinski",
+    "Caracol Radio": "PRISA", "El Colombiano": "El Colombiano S.A. (regional)", "El Heraldo": "El Heraldo S.A. (regional)",
+    "Minuto30": "Minuto30 (regional digital)", "El País Cali": "El País S.A. (regional)",
+    "Vanguardia": "Galvis Ramírez (regional)", "Eluniversal.com.co": "El Universal (regional)",
+    "La Silla Vacía": "La Silla Vacía (independiente)", "El Espectador": "Valorem", "Blu Radio": "Valorem",
+    "La FM": "Organización Ardila Lülle (RCN)", "RTVC Noticias": "RTVC (medio público)",
+    "Las2orillas": "Las2orillas (independiente)",
+}
 
 # Medios sin RSS: su mapa del sitio lista las notas recientes. La foto sale de la etiqueta og:image de cada nota
 # (la misma que usan las redes sociales). Sus robots.txt permiten este uso: search=yes, use=reference.

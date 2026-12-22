@@ -23,7 +23,10 @@ import time
 import unicodedata
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
+import urllib.error
+import urllib.parse
 import urllib.request
+import urllib.robotparser
 from urllib.parse import quote_plus
 from zoneinfo import ZoneInfo
 
@@ -317,16 +320,96 @@ def norm_titulo(t):
     return re.sub(r"[^a-z0-9 ]", "", re.sub(r"\s+", " ", t)).strip()[:90]
 
 
-def leer_medios():
-    """Notas de los canales RSS de medios verificados, con enlace directo y foto."""
-    filas, limite, con_foto = [], datetime.now(ZONA) - timedelta(hours=36), 0
-    for medio, url in cat.MEDIOS_RSS:
+ROBOTS = {}
+
+
+def permitido(url):
+    """robots.txt del sitio para el agente RadarNoticias. Si el sitio lo prohíbe, no se lee.
+    401 o 403 al pedir robots.txt cuenta como prohibido; sin robots.txt (404) todo está permitido."""
+    partes = urllib.parse.urlsplit(url)
+    base = f"{partes.scheme}://{partes.netloc}"
+    if base not in ROBOTS:
+        rp = urllib.robotparser.RobotFileParser()
         try:
-            feed = feedparser.parse(url, agent=UA)
+            req = urllib.request.Request(base + "/robots.txt", headers={"User-Agent": UA_RADAR})
+            with urllib.request.urlopen(req, timeout=15) as r:
+                rp.parse(r.read(500000).decode("utf-8", "replace").splitlines())
+        except urllib.error.HTTPError as ex:
+            if ex.code in (401, 403):
+                rp.disallow_all = True
+            else:
+                rp.allow_all = True
+        except Exception:
+            rp.allow_all = True
+        ROBOTS[base] = rp
+    return ROBOTS[base].can_fetch("RadarNoticias", url)
+
+
+_RX_MAPA_URL = re.compile(r"<url>(.*?)</url>", re.S)
+_RX_NO_NOTICIA = re.compile(r"/(?:opinion|columnistas?|columna|caricatur\w*|blogs?|podcasts?)/", re.I)
+
+
+def _etiqueta(bloque, nombre):
+    m = re.search(rf"<{nombre}[^>]*>\s*(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?\s*</{nombre}>", bloque, re.S)
+    return html.unescape(m.group(1)).strip() if m else ""
+
+
+def entradas_mapa(xml, medio):
+    """Convierte un mapa de noticias (formato Google News) en entradas con la misma forma que las de un RSS."""
+    salida = []
+    for bloque in _RX_MAPA_URL.findall(xml):
+        enlace, titulo = _etiqueta(bloque, "loc"), _etiqueta(bloque, "news:title")
+        fecha = _etiqueta(bloque, "news:publication_date") or _etiqueta(bloque, "lastmod")
+        if not enlace or not titulo or not fecha or _RX_NO_NOTICIA.search(enlace):
+            continue
+        try:
+            d = datetime.fromisoformat(fecha.replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if d.tzinfo is None:
+            d = d.replace(tzinfo=ZONA)
+        salida.append({"title": re.sub(r"\s+", " ", titulo), "link": enlace, "source": {"title": medio},
+                       "published_parsed": d.astimezone(timezone.utc).timetuple(), "_img": _etiqueta(bloque, "image:loc")})
+    return salida
+
+
+def leer_mapa(url):
+    """Lee un mapa de noticias. Si es un índice, baja al mapa más reciente (el que dice latest o el primero)."""
+    xml = pedir(url, 3000000)
+    if "<sitemapindex" in xml[:2000]:
+        hijos = re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", xml)
+        hijo = next((h for h in hijos if "latest" in h), hijos[0] if hijos else "")
+        if not hijo or not permitido(hijo):
+            return ""
+        xml = pedir(html.unescape(hijo), 3000000)
+    return xml
+
+
+def canales_directos():
+    """(medio, tipo, entradas) de cada canal directo que el robots.txt del sitio permite leer."""
+    for medio, url in cat.MEDIOS_RSS:
+        if not permitido(url):
+            print(f"Canal de {medio} omitido: su robots.txt no lo permite")
+            continue
+        try:
+            yield medio, "rss", feedparser.parse(url, agent=UA).entries[:100]
         except Exception as ex:
             print(f"RSS {medio}: {ex}")
+    for medio, url in getattr(cat, "MAPAS_NOTICIAS", []):
+        if not permitido(url):
+            print(f"Mapa de {medio} omitido: su robots.txt no lo permite")
             continue
-        for e in feed.entries[:100]:
+        try:
+            yield medio, "mapa", entradas_mapa(leer_mapa(url), medio)[:150]
+        except Exception as ex:
+            print(f"Mapa de noticias de {medio}: {ex}")
+
+
+def leer_medios():
+    """Notas de los canales directos de medios verificados (RSS y mapas de noticias), con enlace directo y foto."""
+    filas, limite, con_foto, por_medio = [], datetime.now(ZONA) - timedelta(hours=36), 0, Counter()
+    for medio, tipo, entradas in canales_directos():
+        for e in entradas:
             titulo = re.sub(r"\s+", " ", e.get("title", "")).strip()
             if len(titulo) < 25 or not e.get("link"):
                 continue
@@ -337,13 +420,21 @@ def leer_medios():
             fila = armar(entrada, "#medio", None)
             if fila:
                 fila["_directa"] = True
-                img = imagen_de_entrada(e)
-                if img:
-                    fila["imagen"] = img
+                img = imagen_de_entrada(e) if tipo == "rss" else e.get("_img", "")
+                if img.startswith("http://"):
+                    img = "https://" + img[7:]
+                if img.startswith("https://"):
+                    fila["imagen"] = img[:900]
                     con_foto += 1
                 filas.append(fila)
+                por_medio[medio] += 1
         time.sleep(0.3)
-    print(f"Notas de RSS de medios: {len(filas)} · con foto: {con_foto}")
+    print(f"Notas de canales directos: {len(filas)} · con foto: {con_foto}")
+    grupos = Counter()
+    for medio, n in por_medio.items():
+        grupos[getattr(cat, "GRUPO_MEDIO", {}).get(medio, medio)] += n
+    print("Por medio: " + ", ".join(f"{m} {n}" for m, n in por_medio.most_common()))
+    print("Por grupo dueño: " + ", ".join(f"{g} {n}" for g, n in grupos.most_common()))
     return filas
 
 
