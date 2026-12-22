@@ -138,3 +138,79 @@ def es_misma(a, b, df, tope):
     nums = len(a["nu"] & b["nu"])
     return ((len(sh) >= 4 and len(sh) / (len(a["tk"] | b["tk"]) or 1) >= 0.25)
             or (nums >= 2 and raras >= 1) or (nums == 1 and raras >= 2))
+
+
+# ---------------------------------------------------------------- tercera unión
+# El 61 % de las historias no tiene departamento (noticias nacionales o del exterior) y la segunda unión
+# solo une dentro de un mismo departamento. La tercera unión junta dos historias de las mismas 36 horas
+# cuando al menos una no tiene departamento y además: comparten un nombre propio (palabra con mayúscula que
+# no abre el titular), tres palabras poco comunes (o dos y una cifra) y se parecen en al menos el 20 %.
+# Medido con 24 horas reales: une ~4 % de las historias y casi no se equivoca. El tablero aplica la misma
+# regla en el navegador (v33.js).
+RARA_NAC = 0.006
+MIN_RARAS_NAC = 3
+MIN_PARECIDO_NAC = 0.2
+_LETRA = "0-9A-Za-zÁÉÍÓÚÑáéíóúñü_"
+_RX_PROPIO = re.compile(f"[A-ZÁÉÍÓÚÑ][{_LETRA}]{{3,}}")
+_RX_NO_LETRA = re.compile(f"[^{_LETRA}]")
+
+
+def propios(titulo):
+    """Nombres propios del titular: palabras con mayúscula inicial que no son la primera palabra."""
+    t = str(titulo or "")
+    pal = [p for p in t.split(" ") if p]
+    ini = _RX_NO_LETRA.sub("", pal[0]) if pal else ""
+    return {_norm(w) for w in _RX_PROPIO.findall(t) if w != ini} - VACIAS
+
+
+def unir_nacional(items, grupos, clave_titulo="titulo", horas=HORAS_UNION):
+    """Tercer paso sobre los grupos de unir(). Devuelve los grupos ya unidos, del más grande al más chico."""
+    def seg(x):
+        return x.timestamp() if hasattr(x, "timestamp") else float(x)
+    toks = [palabras(x[clave_titulo]) for x in items]
+    df = {}
+    for ts in toks:
+        for w in ts:
+            df[w] = df.get(w, 0) + 1
+    tope = max(3, RARA_NAC * len(items))
+    gs = []
+    for g in sorted(grupos, key=len, reverse=True):
+        lug = set()
+        for i in g:
+            lug |= palabras(f"{items[i].get('departamento', '')} {items[i].get('ciudad', '')}")
+        gs.append(dict(idx=list(g), tk=set().union(*(toks[i] for i in g)),
+                       nu=set().union(*(numeros(items[i][clave_titulo]) for i in g)),
+                       pr=set().union(*(propios(items[i][clave_titulo]) for i in g)), lug=lug,
+                       t=max(seg(items[i]["ts"]) for i in g),
+                       iso=any(_iso_valido(items[i].get("iso")) for i in g)))
+    indice = {}
+    for k, g in enumerate(gs):
+        for w in g["tk"]:
+            if df.get(w, 0) <= tope:
+                indice.setdefault(w, []).append(k)
+    for k, a in enumerate(gs):
+        if a is None:
+            continue
+        for kb in sorted({b for w in a["tk"] for b in indice.get(w, ()) if b > k}):
+            b = gs[kb]
+            if b is None or (a["iso"] and b["iso"]) or abs(a["t"] - b["t"]) > horas * 3600:
+                continue
+            if es_misma_nacional(a, b, df, tope):
+                a["idx"] += b["idx"]
+                for c in ("tk", "nu", "pr", "lug"):
+                    a[c] |= b[c]
+                a["t"] = max(a["t"], b["t"])
+                a["iso"] = a["iso"] or b["iso"]
+                gs[kb] = None
+    return sorted((g["idx"] for g in gs if g), key=len, reverse=True)
+
+
+def es_misma_nacional(a, b, df, tope):
+    lugares = a["lug"] | b["lug"]
+    if not (a["pr"] & b["pr"]) - lugares:
+        return False
+    sh = (a["tk"] & b["tk"]) - lugares - _NO_PRUEBAN
+    if len(sh) / (len(a["tk"] | b["tk"]) or 1) < MIN_PARECIDO_NAC:
+        return False
+    raras = sum(1 for w in sh if w not in _NUM and df.get(w, 0) <= tope)
+    return raras >= MIN_RARAS_NAC or (raras >= MIN_RARAS_NAC - 1 and len(a["nu"] & b["nu"]) >= 1)

@@ -43,3 +43,47 @@ def test_fechas_y_placas_no_unen():
     gs = _unidos([_it("Pico y placa en Bogotá del 21 al 27 de diciembre", iso="CO-DC", dep="Bogotá D.C.", ciu="Bogotá"),
                   _it("Cortes de luz en Bogotá este domingo 20 y lunes 21 de diciembre: barrios afectados", iso="CO-DC", dep="Bogotá D.C.", ciu="Bogotá")])
     assert len(gs) == 2
+
+
+# ---------------------------------------------------------------- tercera unión (historias sin departamento)
+def _nac(titulo, horas=0, iso="SIN-DEPTO", dep="", ciu=""):
+    return dict(titulo=titulo, ts=T0 + timedelta(hours=horas), iso=iso, departamento=dep, ciudad=ciu)
+
+
+def _unidos3(items):
+    items = sorted(items, key=lambda x: x["ts"])
+    return [sorted(items[i]["titulo"] for i in g) for g in h.unir_nacional(items, h.unir(items, h.agrupar(items)))]
+
+
+ROCA_A = "El torero Andrés Roca Rey deja los ruedos por tiempo indefinido tras ser operado"
+ROCA_B = "El torero peruano Roca Rey se retira temporalmente de los ruedos tras una cirugía"
+
+
+def test_nacional_misma_noticia_con_otras_palabras_se_une():
+    assert len(_unidos3([_nac(ROCA_A), _nac(ROCA_B, 4)])) == 1
+
+
+def test_nacional_sin_nombre_propio_en_comun_no_se_une():
+    gs = _unidos3([_nac("Millonarios: Rodrigo Contreras rompe el silencio y revela su futuro"),
+                   _nac("Margarita Guerra rompe su silencio sobre Carlos Caicedo y su futuro jurídico", 2)])
+    assert len(gs) == 2
+
+
+def test_nacional_dos_departamentos_distintos_no_se_unen():
+    gs = _unidos3([_nac(ROCA_A, iso="CO-ANT", dep="Antioquia", ciu="Medellín"),
+                   _nac(ROCA_B, 4, iso="CO-VAC", dep="Valle del Cauca", ciu="Cali")])
+    assert len(gs) == 2
+
+
+def test_nacional_mas_de_36_horas_no_se_une():
+    assert len(_unidos3([_nac(ROCA_A), _nac(ROCA_B, 40)])) == 2
+
+
+def test_nacional_una_con_departamento_y_otra_sin_se_une():
+    gs = _unidos3([_nac(ROCA_A, iso="CO-ANT", dep="Antioquia", ciu="Medellín"), _nac(ROCA_B, 4)])
+    assert len(gs) == 1
+
+
+def test_propios_ignora_la_primera_palabra_y_las_vacias():
+    assert h.propios("Millonarios: Rodrigo Contreras rompe el silencio") == {"rodrigo", "contreras"}
+    assert h.propios("Colombia y Ecuador firman acuerdo") == {"ecuador"}
