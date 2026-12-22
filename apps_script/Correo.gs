@@ -468,11 +468,29 @@ function respaldo_(forzar) {
 function reescribirCopia_(origen, copia) {
   origen.getSheets().forEach(function (h) {
     const nombre = h.getName(), vieja = copia.getSheetByName(nombre);
+    if (h.getLastRow() * h.getLastColumn() > 200000) return copiarValores_(h, copia, nombre);
     if (vieja) vieja.setName(nombre + ' (anterior)');
     h.copyTo(copia).setName(nombre);
     if (vieja) copia.deleteSheet(vieja);
   });
   copia.getSheets().forEach(function (h) { if (!origen.getSheetByName(h.getName())) copia.deleteSheet(h); });
+}
+
+/** Pestañas grandes: copyTo entre libros falla con más de unas 30 mil filas. Se copian los valores por bloques en una pestaña nueva y luego se cambia por la vieja. */
+function copiarValores_(h, copia, nombre) {
+  const filas = h.getLastRow(), cols = h.getLastColumn(), tmp = nombre + ' (nueva)';
+  if (copia.getSheetByName(tmp)) copia.deleteSheet(copia.getSheetByName(tmp));
+  const nueva = copia.insertSheet(tmp);
+  if (nueva.getMaxRows() < filas) nueva.insertRowsAfter(nueva.getMaxRows(), filas - nueva.getMaxRows());
+  if (nueva.getMaxColumns() < cols) nueva.insertColumnsAfter(nueva.getMaxColumns(), cols - nueva.getMaxColumns());
+  for (let i = 1; i <= filas; i += 5000) {
+    const n = Math.min(5000, filas - i + 1);
+    const v = h.getRange(i, 1, n, cols).getValues().map(function (f) { return f.map(function (x) { return typeof x === 'string' && x.charAt(0) === '=' ? "'" + x : x; }); });
+    nueva.getRange(i, 1, n, cols).setValues(v);
+  }
+  const vieja = copia.getSheetByName(nombre);
+  if (vieja) copia.deleteSheet(vieja);
+  nueva.setName(nombre);
 }
 
 /** Filas de cada pestaña y noticias por foco: lo mínimo para saber si una copia sirve para restaurar. */

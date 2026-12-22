@@ -256,6 +256,9 @@ _RX_COLA_VIDEO = re.compile(r"\s*(?:\||#|-\s*(?:noticias|canal|el tiempo|el espe
 def leer_videos():
     """Videos recientes de canales de YouTube de medios verificados."""
     filas, limite = [], datetime.now(ZONA) - timedelta(hours=36)
+    if not permitido(URL_VIDEO.format("x")):
+        print("Videos: robots.txt de YouTube no permite leer los feeds; se omiten.")
+        return filas
     for canal, medio in cat.CANALES_VIDEO.items():
         try:
             feed = feedparser.parse(URL_VIDEO.format(canal))

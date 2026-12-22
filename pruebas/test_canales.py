@@ -2,7 +2,6 @@
 import urllib.robotparser
 from datetime import datetime, timedelta, timezone
 
-import pytest
 
 import catalogos as cat
 import noticias_etl as e

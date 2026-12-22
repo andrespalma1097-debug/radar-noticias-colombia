@@ -23,7 +23,6 @@ En modo control vuelve a pedir 7 días viejos, los compara con lo guardado y esc
 en la hoja CONTROL, sin tocar el histórico.
 """
 
-import json
 import math
 import os
 import sys
@@ -33,7 +32,6 @@ import urllib.parse
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 
-import hashlib
 
 import catalogos as cat
 import historias
