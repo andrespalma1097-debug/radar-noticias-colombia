@@ -45,3 +45,11 @@ jobs:
           GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
           SHEET_ID: ${{ secrets.SHEET_ID }}
           MODO: ${{ inputs.modo == 'reprocesar' && 'reprocesar' || 'normal' }}
+
+      # Deja listos los datos del tablero apenas termina la carga, con la API pública y sin secretos.
+      # Nunca hace fallar el flujo; el activador de 5 minutos de Apps Script queda de respaldo.
+      - name: Calentar caché del tablero
+        if: success()
+        continue-on-error: true
+        timeout-minutes: 4
+        run: python calentar.py
