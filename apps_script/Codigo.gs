@@ -95,12 +95,12 @@ function despachar_(req) {
   if (typeof req !== 'object' || !req || typeof req.a !== 'string') throw fallo_('error', 'Solicitud no válida');
   if (req.t) { try { const p = String(req.t).split('.')[0]; limitar_(p.slice(-24), 90, 60); } catch (e) { if (e.codigo === 'limite') throw e; } }
   switch (req.a) {
-    case 'reto':
+    case 'reto': limitar_('reto', 300, 60);
       return reto_();
-    case 'login':
+    case 'login': limitar_('login', 40, 60); // tope global además del bloqueo por usuario
       verificarReto_(req.reto);
       return login_(req);
-    case 'autoacceso':
+    case 'autoacceso': limitar_('autoacceso', 20, 60);
       return autoacceso_(req);
     case 'publico':
       return arranque_(req);
@@ -1090,7 +1090,7 @@ function titulares_(req) {
  * El radar es gratuito: cualquiera entra sin cuenta ni datos personales. La sesión pública es de solo lectura,
  * vence a las 12 horas y no puede crear alertas, guardar preferencias ni ver la administración.
  */
-function arranque_(req) { const r = publico_(); if (req.ui !== 1) return r; r.html = HtmlService.createHtmlOutputFromFile('Tablero').getContent(); registrar_('ui', r.n, r.r, ''); if (req.pre === 1) { try { r.pre = datos_({ r: r.r }, { horas: 48, gz: 1 }); } catch (e) { /* el tablero los pide por su cuenta */ } } return r; } function publico_() {
+/** Activador cada 5 minutos: deja en caché los datos de 48 y 96 horas para que ningún visitante espere a que se armen. */ function calentarCache() { const t = Date.now(); datos_({ r: 'publico' }, { horas: 48, gz: 1 }); const t2 = Date.now(); datos_({ r: 'publico' }, { horas: 96, gz: 1 }); console.log('Caché lista: 48 h en ' + (t2 - t) + ' ms, 96 h en ' + (Date.now() - t2) + ' ms'); } function arranque_(req) { const r = publico_(); if (req.ui !== 1) return r; r.html = HtmlService.createHtmlOutputFromFile('Tablero').getContent(); registrar_('ui', r.n, r.r, ''); if (req.pre === 1) { try { r.pre = datos_({ r: r.r }, { horas: 48, gz: 1 }); } catch (e) { /* el tablero los pide por su cuenta */ } } return r; } function publico_() {
   limitar_('publico', 400, 60);
   if (String(props_().getProperty('ACCESO_LIBRE') || 'si').toLowerCase() === 'no') throw fallo_('cerrado', 'El acceso libre está desactivado.');
   const datos = { r: 'publico', n: 'Visitante', id: 'pub', exp: Date.now() + 12 * 3600 * 1000, x: 1, u: '' };
