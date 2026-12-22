@@ -1,0 +1,89 @@
+# Radar Noticias Colombia
+
+Tablero público y gratuito que muestra qué está pasando en Colombia según los medios verificados, junto a la contratación pública del día en SECOP II. Se actualiza solo cada 30 minutos y no pide cuenta.
+
+**Ver el radar:** https://andrespalma1097-debug.github.io/radar/
+
+Sin ideología ni partido. El radar cuenta, ubica y enlaza la fuente. Varias notas que cuentan el mismo suceso valen como una sola noticia.
+
+![Gráficos de noticias](docs/capturas/graficos.png)
+
+## Qué hace
+
+1. **Lee** cada 30 minutos Google Noticias y los canales públicos (RSS y mapas del sitio) de medios de una lista verificada que está en el código.
+2. **Agrupa** las notas del mismo suceso en una noticia única, con una regla fija y pública (`historias.py`).
+3. **Ordena** cada noticia por tema, subtema, departamento, municipio y nivel de gravedad.
+4. **Muestra** todo en cinco pestañas con un solo panel de filtros: Gráficos noticias, Resúmenes, Noticias, Gráficos SECOP y Ofertas SECOP.
+
+Además cuenta hechos medibles de Seguridad y Ambiente (un homicidio contado por diez medios es un solo hecho), los pone al lado de las cifras oficiales de la Policía Nacional y pronostica el volumen de los próximos 7 días.
+
+Todo corre sin IA y sin costo: GitHub Actions, Google Sheets, Apps Script y GitHub Pages.
+
+## Cómo fluyen los datos
+
+```mermaid
+flowchart LR
+  subgraph F["Fuentes públicas"]
+    GN[Google Noticias]
+    RSS[RSS y mapas del sitio<br/>de medios verificados]
+    PN[Policía Nacional<br/>datos.gov.co]
+    SC[SECOP II<br/>datos.gov.co]
+  end
+  subgraph G["GitHub Actions"]
+    ETL[noticias_etl.py<br/>cada 30 min]
+    HE[hechos.py]
+    HI[historico.py<br/>diario]
+    OF[oficial.py<br/>semanal]
+    CA[calentar.py]
+  end
+  GS[(Google Sheets<br/>almacén)]
+  DB[("hechos.sqlite<br/>versión datos")]
+  AS[Apps Script<br/>API y caché]
+  WEB[Tablero<br/>GitHub Pages]
+
+  GN --> ETL
+  RSS --> ETL
+  ETL --> GS
+  GS --> HE --> GS
+  HE --> DB
+  GN --> HI --> GS
+  PN --> OF --> GS
+  ETL --> CA --> AS
+  GS --> AS --> WEB
+  SC -->|en vivo desde el navegador| WEB
+```
+
+| Capa | Qué guarda o hace |
+|---|---|
+| Extracción | Búsquedas con reintentos y revisión de robots.txt de cada medio. Una búsqueda que falla nunca cuenta como cero. |
+| Transformación | Limpieza, clasificación por reglas públicas, ubicación con reglas de ambigüedad y agrupación en noticias únicas. |
+| Carga | Escritura en Sheets con reintentos ante errores pasajeros. Si la carga sale incompleta se detiene en vez de sesgar totales. |
+| Respaldo | 30 copias diarias de la hoja con verificación de filas y totales; la base de hechos con copia diaria y mensual. |
+| Calidad | Precisión y cobertura del motor de hechos medidas contra un banco de titulares etiquetados (metas: 95 % y 85 %). |
+
+## Capturas
+
+| Noticias | Contratación pública |
+|---|---|
+| ![Noticias](docs/capturas/noticias.png) | ![SECOP](docs/capturas/secop.png) |
+
+Modo claro:
+
+![Modo claro](docs/capturas/claro.png)
+
+## Calidad y seguridad
+
+- 100 pruebas de Python y 58 del backend corren en cada cambio (`pruebas.yml`), junto con una búsqueda de secretos y una comprobación de que el tablero publicado sale de sus fuentes.
+- Acciones de GitHub fijadas por commit y sin credenciales persistentes.
+- Lo que está en Apps Script es idéntico byte a byte a `apps_script/`. Cómo comprobarlo está en `GUIA.md`.
+- Solo se guardan titulares, enlaces y medios. Nunca el contenido de los artículos.
+
+## Documentación
+
+- [`GUIA.md`](GUIA.md): montaje completo, flujos, secretos, publicación y respaldo.
+- [`REPLICAR.md`](REPLICAR.md): cómo llevar el radar a otro país o sector.
+- `docs/capturar.py`: vuelve a tomar las capturas de este README.
+
+## Autor
+
+Andrés Palma, analista de información y datos.
