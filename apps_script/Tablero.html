@@ -1054,7 +1054,7 @@ body.light .ticker .mov{color:#0F172A}body.light .v6nav button{color:#0F172A}
     <nav class="tabs" id="tabs"></nav>
     <section class="barra" id="barra"></section>
     <main id="vista"><div class="cargando"><div><i></i>Cargando el radar…</div></div></main>
-    <footer class="pie21"><span>Radar Noticias <span id="verTab" title="Compilación 03c3e22">v0.60</span> <span class="by30">by Andrés Palma</span></span><span>Sin ideología ni partido. Fuentes: medios verificados, Policía Nacional y SECOP II.</span></footer>
+    <footer class="pie21"><span>Radar Noticias <span id="verTab" title="Compilación 400e40a">v0.60</span> <span class="by30">by Andrés Palma</span></span><span>Sin ideología ni partido. Fuentes: medios verificados, Policía Nacional y SECOP II.</span></footer>
   </div>
 </div>
 <div id="tip"></div><div id="velo" role="dialog" aria-modal="true" aria-labelledby="veloT"><div class="cajam"><div class="ico">⤓</div><h3 id="veloT">Descarga disponible con cuenta completa</h3><p>Puedes ver el boletín completo con tus filtros. Para descargarlo en PDF o PNG, pide una cuenta completa y te la activamos.</p><div class="acc"><a class="btn pri" id="veloPedir" href="#">Pedir cuenta completa</a><button class="btn" id="veloVer" type="button">Ver el boletín</button></div></div></div>
@@ -6795,11 +6795,11 @@ VISTAS.hoy = function () {
   var caja = function (t, s, h, c) { return '<section class="pz21 ' + (c || '') + '"><h3>' + t + '</h3><p class="sb21">' + s + '</p>' + h + '</section>'; };
   var lista = function (a, col) { return a.length ? '<div class="b21">' + a.map(function (x) { return barra21(x[0], x[1], a[0][1], col, x[2], x[3]); }).join('') + '</div>' : '<p class="nt19">Sin datos con estos filtros.</p>'; };
   var asu = top(cnt(hs, function (h) { return h.r.sub === 'Otros temas' ? '' : h.r.sub; }), 9).filter(function (x) { return x[0]; }).slice(0, 8);
-  var mun = top(cnt(hs, function (h) { return h.r.ciu && h.r.ciu !== 'Sin ciudad' && h.r.ciu !== 'Sin dato' ? h.r.ciu + '|' + h.r.iso : ''; }), 9).filter(function (x) { return x[0]; }).slice(0, 8).map(function (x) { var p = x[0].split('|'); return [p[0], x[1], 'data-m19="' + esc(p[0]) + '" data-md19="' + esc(p[1]) + '"', S.f.mun === p[0] ? 'on' : '']; });
+  var mun = top(cnt(hs, function (h) { var l = lugar31(h); return l && l.ciu && l.ciu !== 'Sin ciudad' && l.ciu !== 'Sin dato' ? l.ciu + '|' + l.iso : ''; }), 9).filter(function (x) { return x[0]; }).slice(0, 8).map(function (x) { var p = x[0].split('|'); return [p[0], x[1], 'data-m19="' + esc(p[0]) + '" data-md19="' + esc(p[1]) + '"', S.f.mun === p[0] ? 'on' : '']; });
   var cob = [['En 1 medio', 1, 1], ['En 2 medios', 2, 2], ['En 3 o 4 medios', 3, 4], ['En 5 o más medios', 5, 1e9]].map(function (x) { return [x[0], hs.filter(function (h) { return h.medios >= x[1] && h.medios <= x[2]; }).length]; }), mc = Math.max.apply(null, cob.map(function (x) { return x[1]; }).concat([1]));
   var alto = window.innerWidth < 700 ? 420 : window.innerWidth < 1201 ? 560 : 680, seg = el.indexOf('Seguridad y paz') >= 0, amb = el.indexOf('Ciencia y ambiente') >= 0;
   return filtro + '<div class="cab19"><h2>' + esc(lugar19()) + ' · ' + esc(focoTxt19()) + '</h2><p>' + cap(periodo21()) + ', hasta las ' + hhmm(now()) + '</p></div>' +
-    '<div class="kp21">' + k(hs.length, 'Noticias únicas') + k(ns.length, 'Notas publicadas') + k(nMedios20(ns), 'Medios') + k(hs.filter(function (h) { return h.medios >= 3; }).length, 'En 3 o más medios') + k(hs.filter(function (h) { return h.crit >= 4; }).length, 'Noticias graves') + (S.f.dep ? k(top(cnt(hs, function (h) { return h.r.ciu === 'Sin ciudad' || h.r.ciu === 'Sin dato' ? '' : h.r.ciu; })).filter(function (x) { return x[0]; }).length, 'Municipios con noticias') : k(deps.length, 'Departamentos con noticias')) + '</div>' +
+    '<div class="kp21">' + k(hs.length, 'Noticias únicas') + k(ns.length, 'Notas publicadas') + k(nMedios20(ns), 'Medios') + k(hs.filter(function (h) { return h.medios >= 3; }).length, 'En 3 o más medios') + k(hs.filter(function (h) { return h.crit >= 4; }).length, 'Noticias graves') + (S.f.dep ? k(top(cnt(hs, function (h) { var l = lugar31(h); return !l || !l.ciu || l.ciu === 'Sin ciudad' || l.ciu === 'Sin dato' ? '' : l.ciu; })).filter(function (x) { return x[0]; }).length, 'Municipios con noticias') : k(deps.length, 'Departamentos con noticias')) + '</div>' +
     '<div class="gr21">' + caja('Noticias por departamento', 'Pasa por un departamento para ver sus focos. Tócalo para filtrar.' + (S.f.dep ? ' Filtrado: ' + esc(nomDep(S.f.dep)) + ', tócalo otra vez para quitarlo.' : ''),
       '<div class="ma21"><div>' + reg('m21map', 0, alto, function (c, w, h, T) { return dMapa21(c, w, h, T, ag); }) + '</div>' + (lis.length ? '<div class="b21">' + lis.map(function (d) { return barra21(nomDep(d), ag[d].n, md, '#3B82F6', 'data-d19="' + d + '"', S.f.dep === d ? 'on' : ''); }).join('') + '</div>' : '<p class="nt19">Sin noticias ubicadas en un departamento.</p>') + '</div>') +
     '<div class="co21">' + caja(el.length ? 'Noticias únicas de ' + (el.length === 1 ? 'este foco' : 'estos ' + el.length + ' focos') : 'Noticias únicas por foco', el.length ? 'Cada foco con sus temas.' : 'Toca uno o varios para ver solo esos.', focosHTML21(hs)) + tiempo21(hs) + '</div></div>' +
@@ -7144,7 +7144,7 @@ VISTAS.hoy = (function (prev) {
     var c = function (cl, t, s, h) { return '<section class="pz21 ' + cl + '"><h3>' + t + '</h3><p class="sb21">' + s + '</p>' + h + '</section>'; };
     var cc = cnt(sin22(false, 'cob'), cob22), cn = cnt(sin22(false, 'niv'), function (h) { return String(h.crit); }), sem = semanas22(), F = filas22(), que = F.t === 'tema' ? 'tema' : 'foco';
     var az = tonos22(['#2B4A7F', '#3B6FC9', '#60A5FA', '#BFDBFE'], ['#BFDBFE', '#7DB1F8', '#3B82F6', '#1E40AF']), ro = tonos22(['#5B4448', '#8A4B4F', '#BC5257', '#EF6A5E', '#FFB4A2'], ['#F3D5CF', '#EFA99C', '#E27A6B', '#C9463B', '#8B1E1A']);
-    var mun = top(cnt(hs, function (h) { return h.r.ciu && h.r.ciu !== 'Sin ciudad' && h.r.ciu !== 'Sin dato' ? h.r.ciu + '|' + h.r.iso : ''; }), 10).filter(function (x) { return x[0]; }).slice(0, 9);
+    var mun = top(cnt(hs, function (h) { var l = lugar31(h); return l && l.ciu && l.ciu !== 'Sin ciudad' && l.ciu !== 'Sin dato' ? l.ciu + '|' + l.iso : ''; }), 10).filter(function (x) { return x[0]; }).slice(0, 9);
     // Hechos y cifras de la Policía solo responden a foco y departamento: con otro filtro se ocultan.
     var fijo = hay22() || S.f.mun || S.f.crit > 1 || S.f.q || S.f.tono !== 'Todos', el = focos21(), seg = !fijo && el.indexOf('Seguridad y paz') >= 0, amb = !fijo && el.indexOf('Ciencia y ambiente') >= 0;
     return html.slice(0, i) + '<div class="fi22">' +
@@ -7466,7 +7466,7 @@ function cajaUtil24(hs, n) {
   return '<section class="ca24"><h3>Información útil</h3><ul class="ul24 s24">' + l.map(function (h) { return '<li><div>' + enlace24(lee24(h).r, lee24(h).t) + ' <span>' + esc(lee24(h).r.src) + '</span></div></li>'; }).join('') + '</ul></section>';
 }
 function cajaLugar24(hs) {
-  var l = top(cnt(hs, function (h) { return h.r.ciu && h.r.ciu !== 'Sin ciudad' && h.r.ciu !== 'Sin dato' ? h.r.ciu + '|' + h.r.iso : ''; }), 7).filter(function (x) { return x[0]; }).slice(0, 6); if (l.length < 2) return '';
+  var l = top(cnt(hs, function (h) { var l = lugar31(h); return l && l.ciu && l.ciu !== 'Sin ciudad' && l.ciu !== 'Sin dato' ? l.ciu + '|' + l.iso : ''; }), 7).filter(function (x) { return x[0]; }).slice(0, 6); if (l.length < 2) return '';
   return '<section class="ca24"><h3>Dónde pasa</h3><div class="b21">' + l.map(function (x) { var p = x[0].split('|'); return barra21(p[0], x[1], l[0][1], '#3B82F6', 'data-m19="' + esc(p[0]) + '" data-md19="' + esc(p[1]) + '"', S.f.mun === p[0] ? 'on' : ''); }).join('') + '</div></section>';
 }
 
@@ -7631,7 +7631,7 @@ function cifrasCaja25(hs, n) {
   return caja25('Cifras en los titulares', 'Montos y porcentajes que traen los titulares. Toca el titular para leer la noticia.', '<ul class="ci24">' + c.map(function (x) { return '<li><strong>' + esc(x.c) + '</strong>' + enlace24(x.r, limpio24(x.r)) + ' <span>' + esc(x.r.src) + (x.h.medios > 1 ? ' y ' + pl20(x.h.medios - 1, 'medio más', 'medios más') : '') + '</span></li>'; }).join('') + '</ul>');
 }
 function lugarCaja25(hs) {
-  var l = top(cnt(hs, function (h) { return h.r.ciu && h.r.ciu !== 'Sin ciudad' && h.r.ciu !== 'Sin dato' ? h.r.ciu + '|' + h.r.iso : ''; }), 7).filter(function (x) { return x[0]; }).slice(0, 6); if (l.length < 2) return '';
+  var l = top(cnt(hs, function (h) { var l = lugar31(h); return l && l.ciu && l.ciu !== 'Sin ciudad' && l.ciu !== 'Sin dato' ? l.ciu + '|' + l.iso : ''; }), 7).filter(function (x) { return x[0]; }).slice(0, 6); if (l.length < 2) return '';
   return caja25('Dónde pasa', 'Municipios con más noticias. Toca uno para ver solo ese lugar.', '<div class="b21">' + l.map(function (x) { var p = x[0].split('|'); return barra21(p[0], x[1], l[0][1], '#3B82F6', 'data-m19="' + esc(p[0]) + '" data-md19="' + esc(p[1]) + '"', S.f.mun === p[0] ? 'on' : ''); }).join('') + '</div>');
 }
 /* Se arma con muchas notas; al pintar se dejan solo las que caben junto a la columna izquierda. */
@@ -8566,6 +8566,24 @@ toObj = (function (prev) {
   var css = '.nt31 h3{margin:0}.nt31 p{margin:6px 0 0;font-size:13.5px;line-height:1.55;color:var(--ink)}';
   try { var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); } catch (e) { /* sin estilos */ }
 })();
+
+/* Departamento y municipio de una noticia única: los de su nota principal si está ubicada; si no, los de la
+   primera nota ubicada. Es la misma regla del mapa, así la cifra de un departamento en el mapa es la misma
+   que sale al filtrarlo, y la suma de los departamentos no cuenta dos veces una noticia. */
+function lugar31(h) {
+  var ok = function (r) { return r.amb === 'Regional' && MAPA[r.iso]; };
+  return ok(h.r) ? h.r : (h.rs.filter(ok)[0] || null);
+}
+function todas22(atras) {
+  var f = S.f, k = JSON.stringify([f.h, f.crit, f.amb, f.dep, f.mun, f.q, f.tono, f.med, !!atras]);
+  if (!MEM22[k]) {
+    var g = f.cats, d = f.dep, m = f.mun, hs;
+    f.cats = CATS; f.dep = null; f.mun = null;
+    try { hs = historias(atras ? ventana(f.h, f.h) : ventana(f.h)); } finally { f.cats = g; f.dep = d; f.mun = m; }
+    MEM22[k] = d || m ? hs.filter(function (h) { var l = lugar31(h); return l && (!d || l.iso === d) && (!m || l.ciu === m); }) : hs;
+  }
+  return MEM22[k];
+}
 
 })();
 </script>

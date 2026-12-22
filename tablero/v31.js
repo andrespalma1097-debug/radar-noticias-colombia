@@ -112,3 +112,21 @@ toObj = (function (prev) {
   var css = '.nt31 h3{margin:0}.nt31 p{margin:6px 0 0;font-size:13.5px;line-height:1.55;color:var(--ink)}';
   try { var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); } catch (e) { /* sin estilos */ }
 })();
+
+/* Departamento y municipio de una noticia única: los de su nota principal si está ubicada; si no, los de la
+   primera nota ubicada. Es la misma regla del mapa, así la cifra de un departamento en el mapa es la misma
+   que sale al filtrarlo, y la suma de los departamentos no cuenta dos veces una noticia. */
+function lugar31(h) {
+  var ok = function (r) { return r.amb === 'Regional' && MAPA[r.iso]; };
+  return ok(h.r) ? h.r : (h.rs.filter(ok)[0] || null);
+}
+function todas22(atras) {
+  var f = S.f, k = JSON.stringify([f.h, f.crit, f.amb, f.dep, f.mun, f.q, f.tono, f.med, !!atras]);
+  if (!MEM22[k]) {
+    var g = f.cats, d = f.dep, m = f.mun, hs;
+    f.cats = CATS; f.dep = null; f.mun = null;
+    try { hs = historias(atras ? ventana(f.h, f.h) : ventana(f.h)); } finally { f.cats = g; f.dep = d; f.mun = m; }
+    MEM22[k] = d || m ? hs.filter(function (h) { var l = lugar31(h); return l && (!d || l.iso === d) && (!m || l.ciu === m); }) : hs;
+  }
+  return MEM22[k];
+}

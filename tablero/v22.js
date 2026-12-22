@@ -279,7 +279,7 @@ VISTAS.hoy = (function (prev) {
     var c = function (cl, t, s, h) { return '<section class="pz21 ' + cl + '"><h3>' + t + '</h3><p class="sb21">' + s + '</p>' + h + '</section>'; };
     var cc = cnt(sin22(false, 'cob'), cob22), cn = cnt(sin22(false, 'niv'), function (h) { return String(h.crit); }), sem = semanas22(), F = filas22(), que = F.t === 'tema' ? 'tema' : 'foco';
     var az = tonos22(['#2B4A7F', '#3B6FC9', '#60A5FA', '#BFDBFE'], ['#BFDBFE', '#7DB1F8', '#3B82F6', '#1E40AF']), ro = tonos22(['#5B4448', '#8A4B4F', '#BC5257', '#EF6A5E', '#FFB4A2'], ['#F3D5CF', '#EFA99C', '#E27A6B', '#C9463B', '#8B1E1A']);
-    var mun = top(cnt(hs, function (h) { return h.r.ciu && h.r.ciu !== 'Sin ciudad' && h.r.ciu !== 'Sin dato' ? h.r.ciu + '|' + h.r.iso : ''; }), 10).filter(function (x) { return x[0]; }).slice(0, 9);
+    var mun = top(cnt(hs, function (h) { var l = lugar31(h); return l && l.ciu && l.ciu !== 'Sin ciudad' && l.ciu !== 'Sin dato' ? l.ciu + '|' + l.iso : ''; }), 10).filter(function (x) { return x[0]; }).slice(0, 9);
     // Hechos y cifras de la Policía solo responden a foco y departamento: con otro filtro se ocultan.
     var fijo = hay22() || S.f.mun || S.f.crit > 1 || S.f.q || S.f.tono !== 'Todos', el = focos21(), seg = !fijo && el.indexOf('Seguridad y paz') >= 0, amb = !fijo && el.indexOf('Ciencia y ambiente') >= 0;
     return html.slice(0, i) + '<div class="fi22">' +

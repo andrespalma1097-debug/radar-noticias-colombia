@@ -130,7 +130,7 @@ function cajaUtil24(hs, n) {
   return '<section class="ca24"><h3>Información útil</h3><ul class="ul24 s24">' + l.map(function (h) { return '<li><div>' + enlace24(lee24(h).r, lee24(h).t) + ' <span>' + esc(lee24(h).r.src) + '</span></div></li>'; }).join('') + '</ul></section>';
 }
 function cajaLugar24(hs) {
-  var l = top(cnt(hs, function (h) { return h.r.ciu && h.r.ciu !== 'Sin ciudad' && h.r.ciu !== 'Sin dato' ? h.r.ciu + '|' + h.r.iso : ''; }), 7).filter(function (x) { return x[0]; }).slice(0, 6); if (l.length < 2) return '';
+  var l = top(cnt(hs, function (h) { var l = lugar31(h); return l && l.ciu && l.ciu !== 'Sin ciudad' && l.ciu !== 'Sin dato' ? l.ciu + '|' + l.iso : ''; }), 7).filter(function (x) { return x[0]; }).slice(0, 6); if (l.length < 2) return '';
   return '<section class="ca24"><h3>Dónde pasa</h3><div class="b21">' + l.map(function (x) { var p = x[0].split('|'); return barra21(p[0], x[1], l[0][1], '#3B82F6', 'data-m19="' + esc(p[0]) + '" data-md19="' + esc(p[1]) + '"', S.f.mun === p[0] ? 'on' : ''); }).join('') + '</div></section>';
 }
 
