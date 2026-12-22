@@ -386,3 +386,70 @@ def test_una_nota_vieja_no_corre_la_fecha():
     ns += [n(i, "Masacre en Cali: tres personas fueron asesinadas dentro de una camioneta", 11, 5 + i) for i in range(1, 6)]
     hs, _ = hechos_mod.armar(ns)
     assert [h["fecha_suceso"] for h in hs if h["n_noticias"] >= 4] == ["2026-12-11"]
+
+
+# ---- Reglas 2026-12-22.1: titulares inventados que imitan cada patrón, no copias del banco.
+
+def _tipo(t):
+    r, _ = tipos(t)
+    r = [x for x in r if x[3] not in ("anunciado", "seguimiento")]
+    return r[0][0] if r else "ninguno"
+
+
+def test_intento_fallido_y_familiares_no_crean_atentado():
+    for t in ("Ministro habla sobre intento de atentado contra el gobernador",
+              "Familiares de las víctimas del atentado en Neiva piden justicia",
+              "¿Quién es alias Pepe, señalado por el atentado que dejó dos muertos en Florencia?",
+              "Gobierno celebra el fracaso de un atentado en Arauca"):
+        assert _tipo(t) == "ninguno", t
+
+
+def test_dos_asesinados_no_es_masacre():
+    assert _tipo("Ataque armado en Pasto deja dos personas asesinadas") == "homicidio"
+    assert _tipo("Tres hombres asesinados en diferentes barrios de Cali") == "homicidio"
+
+
+def test_ataque_con_un_dron_es_atentado():
+    assert _tipo("Ataque con dron contra estación rural deja una persona muerta") == "atentado"
+
+
+def test_atentado_contra_policia_que_lo_llama_atentado():
+    assert _tipo("Atentado contra la Policía en Puerto Rico, Caquetá, deja 8 heridos") == "atentado"
+
+
+def test_atentado_con_muertos_y_heridos_cuenta_muertos():
+    r, _ = tipos("Atentado con explosivos en Tibú deja tres muertos y al menos 12 heridos")
+    assert r[0][0] == "atentado" and r[0][1] == 3.0
+
+
+def test_capturan_a_seis_saca_la_cifra():
+    r, _ = tipos("Capturan a 6 ladrones de cable en Ibagué")
+    assert r[0][0] == "captura" and r[0][1] == 6.0
+
+
+def test_banda_que_cae_es_desarticulacion():
+    assert _tipo("Cayó 'Los Pepes', banda criminal que extorsionaba en Cúcuta") == "desarticulacion"
+
+
+def test_capturados_como_sustantivo_no_es_captura():
+    assert _tipo("Alcalde reveló audios entre alias Toto y los capturados antes del robo") == "ninguno"
+
+
+def test_reduccion_y_balances_no_son_hecho():
+    assert _tipo("Policía reporta reducción de homicidios del 30% en diciembre") == "ninguno"
+    assert _tipo("En dos semanas se han registrado 9 ataques con explosivos en el país") == "ninguno"
+
+
+def test_metaforas_y_simulacros():
+    assert _tipo("¿Avalancha de productos importados? La industria pide medidas") == "ninguno"
+    assert _tipo("Simulan secuestro de un bus en el puerto de Cartagena") == "ninguno"
+    assert _tipo("Contaminación auditiva: el ruido que no deja dormir a Bogotá") == "ninguno"
+
+
+def test_hallazgo_de_explosivos_es_incautacion():
+    assert _tipo("Ejército halla escondite con 300 kilos de explosivos en el Cauca") == "incautacion"
+
+
+def test_seguimiento_se_une_pero_no_crea_hecho():
+    r, _ = tipos("Familiares de las víctimas del atentado en Neiva piden justicia")
+    assert all(x[3] == "seguimiento" for x in r)

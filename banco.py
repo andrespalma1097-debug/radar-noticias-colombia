@@ -68,8 +68,8 @@ def evaluar(filas, etiquetas):
         if n not in etiquetas:
             continue
         real, vreal = etiquetas[n]
-        # Un hecho anunciado o hipotético no cuenta como hecho ocurrido, igual que en el tablero.
-        hall = [h for h in hx.detectar(titulo, categoria)[0] if h[4] != "anunciado"]
+        # Un hecho anunciado o un seguimiento no cuenta como hecho nuevo, igual que en el tablero.
+        hall = [h for h in hx.detectar(titulo, categoria)[0] if h[4] not in ("anunciado", "seguimiento")]
         pred = hall[0][0]["id"] if hall else "ninguno"
         vpred = hall[0][1] if hall else None
         p = particion(n)
@@ -107,7 +107,7 @@ def errores(filas, etiquetas):
         if n not in etiquetas or particion(n) != "ajuste":
             continue
         real, vreal = etiquetas[n]
-        hall = [h for h in hx.detectar(titulo, categoria)[0] if h[4] != "anunciado"]
+        hall = [h for h in hx.detectar(titulo, categoria)[0] if h[4] not in ("anunciado", "seguimiento")]
         pred = hall[0][0]["id"] if hall else "ninguno"
         vpred = hall[0][1] if hall else None
         cifra_mal = real == pred and vreal is not None and (vpred is None or abs(vpred - vreal) > 1e-6)
