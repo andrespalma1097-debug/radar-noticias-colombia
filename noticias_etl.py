@@ -907,9 +907,37 @@ def guardar_catalogo(libro):
         print(f"Catálogo actualizado: {len(filas) - 1} subtemas")
 
 
+class ClienteSheetsSeguro(gspread.http_client.HTTPClient):
+    """Cliente de Google Sheets que reintenta cuando el error es pasajero: cuota por minuto (429), tiempo
+    agotado (408), fallas del servidor (500, 502, 503, 504) o la conexión que se cae. Cualquier otro error
+    (permiso, rango mal escrito) se lanza de inmediato. Espera 2, 5, 10, 20 y 30 segundos: a lo sumo
+    unos 67 segundos, muy por debajo del tope de 15 minutos del flujo. Si un reintento repite una fila
+    que sí alcanzó a guardarse, reparar() la quita en la siguiente carga (mismo id)."""
+
+    REINTENTAR = {408, 429, 500, 502, 503, 504}
+    ESPERAS = (2, 5, 10, 20, 30)
+
+    def request(self, *args, **kwargs):
+        for intento, espera in enumerate(self.ESPERAS + (None,), start=1):
+            try:
+                return super().request(*args, **kwargs)
+            except gspread.exceptions.APIError as e:
+                codigo = getattr(getattr(e, "response", None), "status_code", None)
+                if codigo not in self.REINTENTAR or espera is None:
+                    raise
+                motivo = f"código {codigo}"
+            except (ConnectionError, TimeoutError, OSError) as e:
+                if espera is None:
+                    raise
+                motivo = type(e).__name__
+            print(f"Sheets dio un error pasajero ({motivo}); reintento {intento} en {espera} s")
+            time.sleep(espera)
+
+
 def conectar():
     credenciales = json.loads(os.environ["GOOGLE_CREDENTIALS"])
-    cliente = gspread.service_account_from_dict(credenciales)
+    cliente = gspread.service_account_from_dict(credenciales, http_client=ClienteSheetsSeguro)
+    cliente.set_timeout(60)  # ninguna llamada a Sheets se queda colgada más de un minuto
     return cliente.open_by_key(os.environ["SHEET_ID"])
 
 

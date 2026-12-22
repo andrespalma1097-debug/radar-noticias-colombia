@@ -396,9 +396,8 @@ def estado(t):
 # ---------------------------------------------------------------- hojas
 
 def conectar():
-    import gspread
-    cred = json.loads(os.environ["GOOGLE_CREDENTIALS"])
-    return gspread.service_account_from_dict(cred).open_by_key(os.environ["SHEET_ID"])
+    """La misma conexión del ETL: reintenta los errores pasajeros de Google Sheets."""
+    return etl.conectar()
 
 
 def hoja(libro, nombre, cab):
