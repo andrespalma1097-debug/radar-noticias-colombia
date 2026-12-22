@@ -103,7 +103,7 @@ function despachar_(req) {
     case 'autoacceso':
       return autoacceso_(req);
     case 'publico':
-      return publico_();
+      return arranque_(req);
     case 'baja':
       limitar_('baja', 30, 60);
       return baja_(req);
@@ -1090,7 +1090,7 @@ function titulares_(req) {
  * El radar es gratuito: cualquiera entra sin cuenta ni datos personales. La sesión pública es de solo lectura,
  * vence a las 12 horas y no puede crear alertas, guardar preferencias ni ver la administración.
  */
-function publico_() {
+function arranque_(req) { const r = publico_(); if (req.ui !== 1) return r; r.html = HtmlService.createHtmlOutputFromFile('Tablero').getContent(); registrar_('ui', r.n, r.r, ''); if (req.pre === 1) { try { r.pre = datos_({ r: r.r }, { horas: 48, gz: 1 }); } catch (e) { /* el tablero los pide por su cuenta */ } } return r; } function publico_() {
   limitar_('publico', 400, 60);
   if (String(props_().getProperty('ACCESO_LIBRE') || 'si').toLowerCase() === 'no') throw fallo_('cerrado', 'El acceso libre está desactivado.');
   const datos = { r: 'publico', n: 'Visitante', id: 'pub', exp: Date.now() + 12 * 3600 * 1000, x: 1, u: '' };

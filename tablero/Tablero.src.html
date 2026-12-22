@@ -1040,7 +1040,7 @@ body.light .ticker .mov{color:#0F172A}body.light .v6nav button{color:#0F172A}
     <nav class="tabs" id="tabs"></nav>
     <section class="barra" id="barra"></section>
     <main id="vista"><div class="cargando"><div><i></i>Cargando el radar…</div></div></main>
-    <footer class="pie21"><span>Radar Noticias <span id="verTab" title="Compilación __BUILD__">v0.62</span> <span class="by30">by Andrés Palma</span></span><span>Sin ideología ni partido. Fuentes: medios verificados, Policía Nacional y SECOP II.</span></footer>
+    <footer class="pie21"><span>Radar Noticias <span id="verTab" title="Compilación __BUILD__">v0.63</span> <span class="by30">by Andrés Palma</span></span><span>Sin ideología ni partido. Fuentes: medios verificados, Policía Nacional y SECOP II.</span></footer>
   </div>
 </div>
 <div id="tip"></div><div id="velo" role="dialog" aria-modal="true" aria-labelledby="veloT"><div class="cajam"><div class="ico">⤓</div><h3 id="veloT">Descarga disponible con cuenta completa</h3><p>Puedes ver el boletín completo con tus filtros. Para descargarlo en PDF o PNG, pide una cuenta completa y te la activamos.</p><div class="acc"><a class="btn pri" id="veloPedir" href="#">Pedir cuenta completa</a><button class="btn" id="veloVer" type="button">Ver el boletín</button></div></div></div>
@@ -1126,11 +1126,11 @@ function api(a,ex){
     return j;
   });
 }
-// Los datos llegan comprimidos (gzip en base64): pesan cerca de una cuarta parte. Navegadores viejos reciben JSON plano.
+// Los datos llegan comprimidos (gzip en base64): pesan cerca de una cuarta parte. Navegadores viejos reciben JSON plano. La primera carga de 48 horas ya viene con la página (R.pre).
 var GZ=typeof DecompressionStream==='function'&&typeof Blob==='function'&&!!Blob.prototype.stream;
 function desempacar(b64){var bin=atob(b64),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text().then(JSON.parse)}
 function cargar(horas){
-  return api('datos',GZ?{horas:horas,gz:1}:{horas:horas}).then(function(j){
+  var j0=R.pre&&R.pre.ok&&R.pre.gz&&GZ&&horas===48?R.pre:null;R.pre=null;return(j0?Promise.resolve(j0):api('datos',GZ?{horas:horas,gz:1}:{horas:horas})).then(function(j){
     if(!j.ok)throw new Error(j.error||'Sin datos');
     return(j.gz?desempacar(j.gz):Promise.resolve(j.filas||[])).then(function(filas){
       S.rows=filas.map(toObj);S.ultima=j.ultima;S.idUlt=j.idUlt||'';S.hCarga=horas;S.off=j.ahora-Date.now();S.cargado=true;S.etl=j.etl||S.etl||null;S.ultRef=Date.now();S.cargaT=Date.now();
