@@ -876,7 +876,7 @@ MEDIOS_RSS = [
     ("Minuto30", "https://www.minuto30.com/feed/"),
     ("El País Cali", "https://www.elpais.com.co/arc/outboundfeeds/rss/?outputType=xml"),
     ("Vanguardia", "https://www.vanguardia.com/arc/outboundfeeds/rss/?outputType=xml"),
-    ("Eluniversal.com.co", "https://www.eluniversal.com.co/arc/outboundfeeds/rss/?outputType=xml"),
+    # El Universal: su RSS dejó de actualizarse (100 entradas viejas); se lee su mapa de noticias, más abajo.
     ("La Silla Vacía", "https://www.lasillavacia.com/feed/"),
     # Con el mismo nombre que usa Google Noticias, para que una nota que llega por los dos lados cuente una sola vez.
     ("La Opinión Cúcuta", "https://laopinion.co/rss.xml"),
@@ -894,6 +894,8 @@ MEDIOS_RSS = [
     ("El Frente", "https://www.elfrente.com.co/rss"),
     ("Telemedellín", "https://telemedellin.tv/rss"),
     ("Teleantioquia", "https://www.teleantioquia.co/feed/"),
+    # Sumado el 23 dic 2026. Robots.txt revisado: permite leer.
+    ("La Patria", "https://www.lapatria.com/rss.xml"),
 ]
 
 # Mapas de noticias para buscadores (formato Google News): título, fecha, enlace y a veces foto, como un RSS.
@@ -906,6 +908,13 @@ MAPAS_NOTICIAS = [
     ("Las2orillas", "https://www.las2orillas.co/news-sitemap.xml"),
     ("LaRepublica.co", "https://www.larepublica.co/sitemapnews"),
     ("Portafolio", "https://www.portafolio.co/sitemap-google-news.xml"),
+    # Sumados el 23 dic 2026: los medios grandes que más llegaban solo por Google Noticias. Sus RSS por sección
+    # traen 10 notas o están quietos; el mapa de noticias trae todo lo del día. Robots.txt revisado: lo publican y permiten leerlo.
+    ("El Tiempo", "https://www.eltiempo.com/sitemap-google-news.xml"),
+    ("Noticias RCN", "https://www.noticiasrcn.com/sitemapnews"),
+    ("Eluniversal.com.co", "https://www.eluniversal.com.co/arc/outboundfeeds/sitemap-news-index/"),
+    ("Vanguardia", "https://www.vanguardia.com/arc/outboundfeeds/sitemap-news-index/"),
+    ("Semana", "https://www.semana.com/arc/outboundfeeds/news-sitemap/?outputType=xml"),
     # Regionales (revisado el robots.txt de cada uno el 22 dic 2026: permiten leer y publican el mapa).
     ("El Nuevo Dia (Colombia)", "https://www.elnuevodia.com.co/googlenews.xml"),
     ("El Meridiano", "https://elmeridiano.co/cordoba/sitemap-news.xml"),
@@ -942,6 +951,8 @@ GRUPO_MEDIO = {
     # Sumados el 22 dic 2026. Sin dueño anotado todavía: no se inventa, se muestran aparte en Método.
     "Telemedellín": "Telemedellín (canal público local)",
     "Teleantioquia": "Teleantioquia (canal público regional)",
+    "Noticias RCN": "Organización Ardila Lülle (RCN)",
+    "La Patria": SIN_DUENO,
     "Diario La Libertad": SIN_DUENO,
     "Diario Occidente": SIN_DUENO,
     "Valora Analitik": SIN_DUENO,

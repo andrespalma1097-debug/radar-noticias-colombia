@@ -121,3 +121,16 @@ def test_parte_google_cuenta_solo_los_ultimos_dias():
                        "https://news.google.com/rss/articles/y", "https://news.google.com/rss/articles/z"]}
     assert e.parte_google(cols, hoy) == (2, 3, 66.7)
     assert e.parte_google({"fecha": [], "enlace": []}, hoy) == (0, 0, 0.0)
+
+
+def test_clave_nota_cruza_firma_y_el_pais_de_cali():
+    a = e.clave_nota("Medellín: una ciudad atrapada en su propia movilidad | El Colombiano", "El Colombiano")
+    assert a == e.clave_nota("Medellín: una ciudad atrapada en su propia movilidad", "El Colombiano")
+    assert e.clave_nota("Alcalde de Cali anuncia obras", "El País") == e.clave_nota("Alcalde de Cali anuncia obras", "El País Cali")
+    # Una barra que no es la firma del medio se queda.
+    assert e.sin_firma("Petro | Uribe: el debate", "Semana") == "Petro | Uribe: el debate"
+
+
+def test_separar_fuente_quita_la_firma():
+    t, f = e.separar_fuente({"title": "Cae alias X en Bello | El Colombiano - El Colombiano", "source": {"title": "El Colombiano"}})
+    assert (t, f) == ("Cae alias X en Bello", "El Colombiano")

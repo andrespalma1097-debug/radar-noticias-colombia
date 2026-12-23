@@ -102,6 +102,8 @@ def separar_fuente(entrada):
     fuente = (entrada.get("source") or {}).get("title", "").strip()
     if fuente and titulo.endswith(" - " + fuente):
         titulo = titulo[: -len(fuente) - 3].strip()
+    if fuente:
+        titulo = sin_firma(titulo, fuente)
     elif not fuente and " - " in titulo:
         titulo, fuente = [t.strip() for t in titulo.rsplit(" - ", 1)]
     return titulo, fuente
@@ -403,7 +405,8 @@ def canales_directos():
             print(f"Mapa de {medio} omitido: su robots.txt no lo permite")
             continue
         try:
-            yield medio, "mapa", entradas_mapa(leer_mapa(url), medio)[:150]
+            # Un medio grande publica más de 300 notas en 36 horas: con menos, las de ayer no alcanzan a cruzarse.
+            yield medio, "mapa", entradas_mapa(leer_mapa(url), medio)[:600]
         except Exception as ex:
             print(f"Mapa de noticias de {medio}: {ex}")
 
@@ -671,11 +674,22 @@ def medio_canon(fuente):
     f = "".join(ch for ch in f if not unicodedata.combining(ch))
     f = re.sub(r"^www\.|\.(com\.co|gov\.co|org\.co|com|co|net|org)$", "", f.strip())
     f = re.sub(r"^revista\s+", "", f)
-    return re.sub(r"[^a-z0-9]", "", f)
+    f = re.sub(r"[^a-z0-9]", "", f)
+    # Google Noticias llama «El País» al de Cali; su canal directo se llama «El País Cali».
+    return MISMO_MEDIO.get(f, f)
+
+
+MISMO_MEDIO = {"elpaiscali": "elpais"}
+
+
+def sin_firma(titulo, fuente):
+    """Quita la firma del medio al final del titular («… | El Colombiano»), que Google Noticias a veces deja."""
+    cabeza, _, cola = str(titulo).rpartition(" | ")
+    return cabeza.strip() if cabeza and medio_canon(cola) == medio_canon(fuente) else str(titulo)
 
 
 def clave_nota(titulo, fuente):
-    return (norm_titulo(titulo), medio_canon(fuente))
+    return (norm_titulo(sin_firma(titulo, fuente)), medio_canon(fuente))
 
 
 def preparar_hoja(hoja, modo):

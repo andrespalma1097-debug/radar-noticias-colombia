@@ -76,6 +76,14 @@ El plan para cerrarla:
 
 YouTube ya no se lee: su robots.txt cierra `/feeds/videos.xml`.
 
+Cómo se cruza una nota de Google con la del medio: mismo titular normalizado y mismo medio (`clave_nota` en `noticias_etl.py`). Si coinciden, la fila guarda el enlace directo y deja de contar como «solo Google». Por eso ayudan tres cosas, sumadas el 23 de diciembre de 2026:
+
+- Leer el mapa de noticias completo de los medios grandes (El Tiempo, Noticias RCN, El Universal, Vanguardia, Semana). Sus RSS por sección traen 10 notas o están quietos.
+- Leer hasta 600 notas por mapa: un medio grande publica más de 300 en 36 horas.
+- Quitar la firma «… | El Colombiano» que Google deja en algunos titulares y tratar «El País» de Google como «El País Cali».
+
+Sin cruce por ahora: La FM e Infobae (casi ninguno de sus titulares en Google aparece igual en sus canales) y Noticias Caracol (no publica RSS ni mapa de noticias).
+
 ## 5. Apps Script
 
 1. Crea un proyecto de Apps Script independiente en tu Drive.
