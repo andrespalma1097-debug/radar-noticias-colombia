@@ -453,3 +453,49 @@ def test_hallazgo_de_explosivos_es_incautacion():
 def test_seguimiento_se_une_pero_no_crea_hecho():
     r, _ = tipos("Familiares de las víctimas del atentado en Neiva piden justicia")
     assert all(x[3] == "seguimiento" for x in r)
+
+
+# ---- Reglas 2026-12-23.1: titulares inventados que imitan cada patrón, no copias del banco.
+
+def test_un_pasado_a_cifra_no_rompe_los_patrones():
+    # «un» se vuelve «1» al normalizar; «muere en un ataque» debe seguir siendo un atentado.
+    assert _tipo("Joven muere en un ataque contra una caravana en Arauca") == "atentado"
+
+
+def test_comillas_tipograficas_no_esconden_palabras():
+    assert _tipo("Gobernador fue blanco de un ataque ‘terrorista’ con dron en Cúcuta") == "atentado"
+
+
+def test_ataque_que_deja_victimas_e_ileso_tras_ataque():
+    assert _tipo("Ataque en Tame deja muertos y heridos, según la Defensoría") == "atentado"
+    assert _tipo("Concejal salió ileso tras ataque en Saravena") == "atentado"
+
+
+def test_remate_en_pregunta_no_vuelve_hipotesis_el_hecho():
+    assert _tipo("Investigan homicidio de un hombre en el centro de Tuluá ¿qué pasó?") == "homicidio"
+    assert _tipo("Asesinan a comerciante en Yopal: investigan posible extorsión") == "homicidio"
+    # La duda en la frase del hecho sí lo deja como anunciado.
+    assert _tipo("Posible homicidio de un hombre en Pereira") == "ninguno"
+
+
+def test_concierto_para_delinquir_no_es_espectaculo():
+    assert _tipo("Joyero asesinado en Montería tenía anotación por concierto para delinquir") == "homicidio"
+
+
+def test_habria_sido_asesinado_es_homicidio_y_detras_es_seguimiento():
+    assert _tipo("Mujer habría sido asesinada por su expareja en Neiva") == "homicidio"
+    assert _tipo("¿Quiénes estuvieron detrás del ataque en Tame que dejó 10 heridos?") == "ninguno"
+
+
+def test_atentado_fallido_con_muertos_es_hecho():
+    assert _tipo("Gobernador denunció un fallido atentado en su contra: un escolta murió en el ataque") == "atentado"
+    assert _tipo("Alcalde denunció un intento de atentado en su contra") == "ninguno"
+
+
+def test_permiten_capturar_es_captura():
+    assert _tipo("Controles en la vía permiten capturar a un requerido por homicidio en Tunja") == "captura"
+
+
+def test_velitas_un_solo_muerto_no_es_balance():
+    assert _tipo("Murió joven herido tras ataque sicarial durante la noche de velitas en Soledad") == "homicidio"
+    assert _tipo("Noche de velitas dejó 12 quemados y 3 homicidios en Bogotá") == "ninguno"

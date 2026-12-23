@@ -31,3 +31,26 @@ Cada titular lleva un tipo de hecho de `hechos.py` o `ninguno`, y la cifra cuand
 - Cifra correcta: de los aciertos con cifra etiquetada, en cuántos el motor sacó la misma cifra.
 
 El banco mide la detección por titular. No mide si el motor une bien varias notas en un mismo hecho; eso se revisa aparte con los hechos reales.
+
+## Ajustes medidos
+
+Cada ajuste se hace mirando solo la partición de ajuste. La de prueba se mide una vez, al final.
+
+| Reglas | Ajuste: precisión / cobertura | Prueba: precisión / cobertura |
+|---|---|---|
+| 2026-12-22.1 | 97,8 % / 86,1 % | 81,5 % / 80,3 % |
+| 2026-12-23.1 | 97,6 % / 90,6 % | 81,3 % / 82,6 % |
+
+Qué cambió en 2026-12-23.1, siempre con reglas generales y no con titulares sueltos:
+
+- Al normalizar, «un» pasa a «1»; los patrones que decían «en un ataque» ya aceptan las dos formas.
+- Las comillas tipográficas (‘ ’ “ ” « ») se quitan antes de buscar, para que «ataque ‘terrorista’» se lea.
+- Son atentado: «ataque … deja muertos o heridos», «ataque con drones», «ileso tras el ataque», «blanco de un ataque».
+- La duda («posible», «¿qué pasó?») se mira solo en la frase del hecho. «Asesinan a X: investigan posible hurto» es homicidio.
+- «Concierto para delinquir» no se toma por espectáculo. «Habría sido asesinado» es homicidio.
+- «Fallido atentado» con muertos es un atentado; sin muertos sigue como seguimiento.
+- «Quiénes estuvieron detrás del ataque» es seguimiento aunque traiga cifras.
+- La noche de velitas solo es balance cuando hay cifras de varios hechos.
+- «Permiten capturar a» cuenta como captura.
+
+La distancia entre ajuste (97,6 %) y prueba (81,3 %) en precisión muestra que más reglas a la medida del ajuste no suben la prueba. Los falsos positivos de prueba están sobre todo en atentado y captura. Para acercarse a la meta del 95 % hace falta revisar a mano las etiquetas, que hoy pone una IA sin revisión humana, y ampliar el banco, no más patrones.

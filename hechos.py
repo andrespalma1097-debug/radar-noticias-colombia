@@ -34,7 +34,7 @@ import catalogos as cat
 
 ZONA_TXT = "America/Bogota"
 FOCOS = ("Seguridad y orden público", "Ambiente y clima")
-VERSION_REGLAS = "2026-12-22.1"
+VERSION_REGLAS = "2026-12-23.1"
 
 # ---------------------------------------------------------------- 1. normalizar
 
@@ -52,6 +52,7 @@ _RX_NUM_LETRAS = re.compile(r"\b(" + "|".join(sorted(_NUM, key=len, reverse=True
 def normalizar(titulo):
     """Copia para buscar: minúsculas, sin tildes, cifras en letras pasadas a números y miles sin puntos."""
     t = cat.norm(titulo or "")
+    t = re.sub(r"[‘’“”«»\"]", "", t)                       # 'terrorista' -> terrorista
     t = re.sub(r"(?<=\d)[.,](?=\d{3}\b)", "", t)          # 1.200 -> 1200
     t = _RX_NUM_LETRAS.sub(lambda m: str(_NUM[m.group(1)]), t)
     return re.sub(r"\s+", " ", t).strip()
@@ -111,7 +112,9 @@ TIPOS = [
          si=_r(r"atentado", r"explosivo", r"carro bomba", r"moto ?bomba", r"motocicleta bomba", r"\bgranada\b(?! \()", r"dron(?:es)? (?:con |cargad\w+ (?:con|de) )?explosiv",
                r"ataques? con dron(?:es)?\b", r"hostigamiento", r"explot", r"explosion",
                r"ataque (?:sicarial|armado|a bala|a tiros|con arma)", r"atentado a bala", r"atacaron a (?:tiros|machetazos)", r"balead[oa]",
-               r"ataques? terrorista", r"acto terrorista", r"(?:muere|murio|murieron|mueren) en (?:un |el )?ataque\b"),
+               r"ataques? terrorista", r"acto terrorista", r"(?:muere|murio|murieron|mueren) en (?:un |1 |el )?ataque\b",
+               r"ataques? (?:\w+ ){0,4}(?:deja|dejo|dejaron) (?:\w+ )?(?:muert|herid|victimas)", r"ataques? (?:terrorista )?con drone?s?\b",
+               r"ileso tras (?:el |1 )?(?:ataque|atentado)", r"blanco de (?:1 )?ataque"),
          no=_r(r"frustr", r"desactiv", r"(?:es|fue|son|fueron) destruid", r"destruy\w* (?:\w+ ){0,2}(?:artefacto|explosivo|material|minas?|deposito)", r"destruccion controlada", r"neutraliz", r"hallan artefacto", r"encuentran artefacto", r"bombardeo", r"controlada",
                r"hallan", r"hallaron", r"hallazgo", r"escondite", r"incaut",
                r"deposito", r"manipulacion de explosivos", r"informatico", r"microsoft", r"servidores"),
@@ -140,7 +143,7 @@ TIPOS = [
                r"\d+ capturas", r"arrestad", r"arrestan", r"detenid[oa]s?", r"detienen", r"aprehend", r"recaptur",
                r"\bcay(?:o|eron) (?:alias|el presunto|la presunta|los presuntos|en|con|la banda)", r"\bcayo [«'\"]?\w", r"\bcaen (?:\w+ )?(?:presuntos|sospechosos|integrantes|alias)",
                r"\bcayo .* (?:capturad|requerid|banda)", r"terminaron? capturad",
-               r"\bcayeron (?:\d+ )?(?:presuntos|sospechosos|delincuentes|ladrones)", r"la captura se", r"\blo buscaban"),
+               r"\bcayeron (?:\d+ )?(?:presuntos|sospechosos|delincuentes|ladrones)", r"la captura se", r"\blo buscaban", r"permit\w+ (?:capturar|ubicar|detener)"),
          no=_r(r"cayo (?:con )?(?:el|un) (?:dron|explosivo)", r"cayo el cargamento", r"exfiscal .* (?:defensa|juicio|abogado)",
                r"(?:los|las) capturad[oa]s (?:antes|despues)", r"recordad[oa] por la captura", r"llevo a la captura", r"reporta \d+ capturas"),
          cifra=r"(?:personas|capturad[oa]s|presuntos?|integrantes|detenid[oa]s|capturas|hombres|mujeres|ladrones|delincuentes|implicados|senalados|sospechosos|supuestos)"),
@@ -206,7 +209,7 @@ RX_HIPOTESIS = _r(r"podria", r"podrian", r"amenaz\w+ con", r"posible", r"posible
 RX_VIEJO = _r(r"hace \d+ anos", r"aniversario", r"se cumplen \d+ anos", r"\d+ anos despues", r"recuerd\w+ (?:la|el)",
               r"memoria de", r"conmemor")
 RX_METAFORA = _r(r"goleada", r"gol(?:es)?\b", r"partido (?:entre|contra|de futbol)", r"partidazo", r"liga betplay", r"seleccion colombia", r"millonarios", r"atletico nacional",
-                 r"america de cali", r"junior\b", r"atletico", r"taquilla", r"pelicula", r"serie\b", r"novela", r"concierto", r"cancion")
+                 r"america de cali", r"junior\b", r"atletico", r"taquilla", r"pelicula", r"serie\b", r"novela", r"concierto(?! para delinquir)", r"cancion")
 # Seguimiento: recompensas, perfiles, investigaciones y reacciones. Se unen a un hecho que ya existe, pero no crean uno nuevo.
 RX_SEGUIMIENTO = _r(r"recompensa", r"ofrecen \$?\d+", r"quien (?:es|era)", r"perfil de", r"responsables de", r"investigan", r"investigacion por",
                     r"rechaz\w+ (?:el|la|los)", r"condena\w* (?:el|la) (?:ataque|atentado|asesinato|masacre)", r"homenaje", r"sepelio", r"velorio",
@@ -222,7 +225,9 @@ RX_ANUNCIO = _r(r"anuncia", r"anuncian", r"promete", r"prometen", r"proyecta", r
 RX_AGREGADO = _r(r"ola de (?:atentados|ataques)", r"atentados como", r"hecho con ia", r"homicidios y masacres", r"entre ataques", r"masacres? y ataques", r"\bvan \d+", r"\d+ (?:atentados|ataques|homicidios|masacres|incidentes|hechos de violencia) (?:en|durante|desde|y)\b",
                  r"homicidios? (?:bajan|bajaron|caen|cayeron|aumentan|bajaron)", r"(?:reduccion|disminucion|reducir|reduce|aumento) (?:de|del|en) (?:\d+|los)",
                  r"balance", r"esclarecid", r"registra \d+", r"en \d+ meses", r"\d+ (?:dias|meses) sin", r"en lo que va", r"en 2026\b",
-                 r"ola de violencia", r"(?:primeros|ultimos) \d+ dias", r"durante (?:el )?(?:puente|la noche de velitas|el dia de las velitas)",
+                 r"ola de violencia", r"(?:primeros|ultimos) \d+ dias",
+                 r"\d+ (?:\w+ ){0,3}(?:muertos|homicidios|heridos|quemados|lesionados|casos|rinas)\b.{0,60}durante (?:el )?(?:puente|la noche de velitas|el dia de las velitas)",
+                 r"(?:puente|noche de velitas|dia de las velitas) (?:\w+ ){0,3}(?:deja|dejo|dejaron|cierra|cerro) \d+",
                  r"\d+ capturas y", r"riesgo extremo", r"cifras", r"se han registrado", r"en \d+ (?:dias|semanas)\b",
                  r"reduccion de homicidios", r"(?:menos|mas) homicidios")
 # Decisiones judiciales sobre hechos pasados: a prisión, imputación, juicio.
@@ -240,10 +245,29 @@ RX_SEGUIMIENTO_FUERTE = _r(r"(?:intento|tentativa) de atentado", r"fallid\w* ate
                            r"senalad[oa]s? (?:por|como responsables?)", r"familiar(?:es)? de", r"iban a atentar", r"planeaban atentar",
                            r"alerta por", r"nueva amenaza", r"responsables? del? (?:el )?(?:asesinato|homicidio|atentado|ataque)",
                            r"teme que", r"donde cayo", r"promete", r"responde", r"polemica", r"celebra\b", r"agradec", r"clamor",
-                           r"habla sobre", r"sobre (?:el |la |los )?(?:atentado|ataque)", r"desenlace", r"debatiendose", r"habria sido")
+                           r"habla sobre", r"sobre (?:el |la |los )?(?:atentado|ataque)", r"desenlace", r"debatiendose", r"habria sido(?! (?:asesinad|atacad|baleado|herid))",
+                           r"(?:estuvieron|estaria|estarian|esta) detras")
 RX_DATOS = _r(r"\d+ (?:\w+ )?(?:muert|herid|personas|victimas|fallecid|asesinad)", VICTIMAS, HERIDOS, r"murio", r"murieron", r"muere", r"fallecio", r"herid", r"muert")
 CRIMENES = ("masacre", "feminicidio", "homicidio", "secuestro", "extorsion", "hurto", "atentado", "ataque_fuerza_publica", "desaparicion")
 RX_TERROR = _r(r"terroris")
+RX_INTENTO = _r(r"(?:intento|tentativa) de atentado", r"fallid\w* atentado", r"atentado fallido")
+RX_HUBO_MUERTOS = _r(r"muri", r"muert", r"fallec", r"sin vida", r"le arrebato la vida")
+RX_REMATE = re.compile(r"\s*¿?(?:que (?:paso|se sabe|sabemos|dijo)|quien (?:era|es)|como (?:ocurrio|paso|fue))\?$")
+
+
+def frase_del_hecho(tn, tipo):
+    """La parte del titular donde está el hecho: se corta en «:», «;», « | » y « - », y se quita el remate en pregunta."""
+    tn = RX_REMATE.sub("", tn)
+    m = tipo["si"].search(tn)
+    if not m:
+        return tn
+    ini = 0
+    for c in re.finditer(r":\s|;\s|\s\|\s|\s-\s", tn):
+        if c.start() < m.start():
+            ini = c.end()
+        else:
+            return tn[ini:c.start()]
+    return tn[ini:]
 RX_EXPLOSIVO = _r(r"explosiv", r"\w*bomba", r"dron", r"granada", r"explot", r"explosion", r"detonac")
 
 
@@ -350,7 +374,11 @@ def detectar(titulo, categoria):
     if "medida_orden_publico" in tipos and TIPO["medida_orden_publico"]["si"].search(tn):
         hallados = [TIPO["medida_orden_publico"]] + [t for t in hallados if t["id"] != "medida_orden_publico"]
     principal = hallados[0]
-    seguimiento = principal["id"] in CRIMENES and bool(RX_SEGUIMIENTO_FUERTE.search(tn))
+    fuerte = RX_SEGUIMIENTO_FUERTE.search(tn)
+    seguimiento = principal["id"] in CRIMENES and bool(fuerte)
+    # «Fallido atentado… una mujer murió»: si hubo muertos, el ataque es un hecho aunque no lograra su objetivo.
+    if seguimiento and RX_INTENTO.search(tn) and not RX_SEGUIMIENTO_FUERTE.search(RX_INTENTO.sub(" ", tn)) and RX_HUBO_MUERTOS.search(tn):
+        seguimiento = False
     if not seguimiento and principal["id"] in CRIMENES and RX_REACCION.search(tn) and not (RX_DATOS.search(tn) and not TIPO["captura"]["si"].search(tn)):
         return [], "reacción o seguimiento"
     # Un ataque con explosivos o drones es un atentado aunque deje muertos; si es contra la fuerza pública, ese tipo manda.
@@ -372,7 +400,8 @@ def detectar(titulo, categoria):
             elegidos.append(t)
             break
     salida = []
-    hip = bool(RX_HIPOTESIS.search(tn))
+    # La duda se mira en la frase del hecho, no en un remate como «¿qué pasó?» ni en «investigan posible hurto» tras los dos puntos.
+    hip = bool(RX_HIPOTESIS.search(frase_del_hecho(tn, principal)))
     neg = bool(RX_NEGACION.search(tn))
     for t in elegidos:
         valor, clase, frag = sacar_cifra(tn, t)
