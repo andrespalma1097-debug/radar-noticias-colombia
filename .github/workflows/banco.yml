@@ -2,18 +2,20 @@ name: Banco de titulares
 
 # exportar: guarda una muestra fija de 1.000 titulares de Seguridad y Ambiente en la hoja privada BANCO.
 # errores: lista en la hoja privada BANCO_ERRORES los fallos de la partición de ajuste (nunca los de prueba).
+# ampliar: agrega al final de BANCO las noticias listadas en pruebas/banco/ampliacion_*.txt (solo id en el repositorio).
 # evaluar: mide el motor de hechos contra las etiquetas de pruebas/banco/etiquetas.csv y publica CALIDAD.
 on:
   workflow_dispatch:
     inputs:
       modo:
-        description: "exportar crea el banco (no lo sobrescribe). errores lista los fallos de ajuste. evaluar mide el motor."
+        description: "exportar crea el banco (no lo sobrescribe). ampliar agrega las filas de pruebas/banco/ampliacion_*.txt. errores lista los fallos de ajuste. evaluar mide el motor."
         type: choice
         default: evaluar
         options:
           - evaluar
           - errores
           - exportar
+          - ampliar
   push:
     branches: [main]
     paths:

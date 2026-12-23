@@ -23,3 +23,17 @@ def test_muestra_sin_repetidos_y_con_tope_por_medio():
                categoria="Seguridad y orden público") for i in range(400)]
     m = b.muestra(ns, n=100)
     assert len({x["titulo"] for x in m}) == len(m) and max(sum(1 for x in m if x["fuente"] == f) for f in "AB") <= 25
+
+
+def test_ids_ampliacion_en_orden_sin_repetir(tmp_path):
+    (tmp_path / "ampliacion_20261223.txt").write_text("# comentario\nb1\na2\nb1\n", encoding="utf-8")
+    (tmp_path / "ampliacion_20270110.txt").write_text("c3\na2\n", encoding="utf-8")
+    (tmp_path / "otro.txt").write_text("z9\n", encoding="utf-8")
+    assert b.ids_ampliacion(str(tmp_path)) == ["b1", "a2", "c3"]
+
+
+def test_ampliacion_real_tiene_500_id_y_etiquetas():
+    ids = b.ids_ampliacion()
+    et = b.leer_etiquetas()
+    assert len(ids) == 500 and len(set(ids)) == 500
+    assert set(range(1, 1501)) <= set(et)

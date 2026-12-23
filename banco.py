@@ -4,6 +4,8 @@ Tres modos:
 
   python banco.py exportar   Toma una muestra fija de 1.000 titulares de Seguridad y Ambiente y la guarda en la
                              hoja privada BANCO. No sobrescribe un banco que ya existe salvo con FORZAR=1.
+  python banco.py ampliar    Agrega al final de BANCO las noticias cuyos id están en pruebas/banco/ampliacion_*.txt, en ese
+                             orden y con el número de fila siguiente. Si una fila ya está, no la repite.
   python banco.py errores    Escribe en la hoja privada BANCO_ERRORES los aciertos fallados SOLO de la partición de
                              ajuste, para revisar reglas sin mirar nunca los titulares de prueba.
   python banco.py evaluar    Cruza las etiquetas de pruebas/banco/etiquetas.csv con lo que detecta hechos.py y
@@ -25,6 +27,17 @@ import hechos as hx
 N_BANCO = 1000
 COL_BANCO = ["n", "id", "titulo", "fuente", "categoria", "departamento", "particion"]
 RUTA_ETIQUETAS = os.path.join(os.path.dirname(__file__), "pruebas", "banco", "etiquetas.csv")
+DIR_BANCO = os.path.join(os.path.dirname(__file__), "pruebas", "banco")
+
+
+def ids_ampliacion(directorio=DIR_BANCO):
+    """Los id de las ampliaciones, en orden de archivo y de línea, sin repetir."""
+    salida = []
+    for nombre in sorted(os.listdir(directorio)):
+        if nombre.startswith("ampliacion_") and nombre.endswith(".txt"):
+            with open(os.path.join(directorio, nombre), encoding="utf-8") as f:
+                salida += [x.strip() for x in f if x.strip() and not x.startswith("#")]
+    return list(dict.fromkeys(salida))
 
 
 def particion(n):
@@ -157,6 +170,29 @@ def main():
         salida = [[("'" + str(c)) if isinstance(c, str) and c[:1] in "=+-@" else c for c in f] for f in salida]
         hoja.update(values=salida, range_name="A1", value_input_option=ValueInputOption.raw)
         print(f"BANCO: {len(sel)} titulares · {sum(1 for i in range(len(sel)) if particion(i + 1) == 'prueba')} de prueba")
+        return 0
+    if modo == "ampliar":
+        hoja = libro.worksheet("BANCO")
+        v = hoja.get_all_values()
+        pos = {c: i for i, c in enumerate(v[0])}
+        ya = {f[pos["id"]].lstrip("'") for f in v[1:]}
+        ultimo = max([int(f[pos["n"]]) for f in v[1:] if f[pos["n"]].isdigit()] or [0])
+        por_id = {x["id"]: x for x in hx.leer_noticias(libro)}
+        nuevos, faltan = [], []
+        for i in ids_ampliacion():
+            if i in ya:
+                continue
+            (nuevos if i in por_id else faltan).append(i)
+        if faltan:
+            print(f"No están en NOTICIAS: {len(faltan)} id. No se agrega nada para no correr la numeración.")
+            return 1
+        salida = [[ultimo + k + 1, "'" + x["id"], x["titulo"], x["fuente"], x["categoria"], x["departamento"], particion(ultimo + k + 1)]
+                  for k, x in enumerate(por_id[i] for i in nuevos)]
+        salida = [[("'" + c) if isinstance(c, str) and c[:1] in "=+-@" else c for c in f] for f in salida]
+        if salida:
+            hoja.add_rows(len(salida))
+            hoja.update(values=salida, range_name=f"A{len(v) + 1}", value_input_option=ValueInputOption.raw)
+        print(f"BANCO: {len(salida)} filas nuevas · ahora {ultimo + len(salida)} titulares")
         return 0
     v = libro.worksheet("BANCO").get_all_values()
     pos = {c: i for i, c in enumerate(v[0])}

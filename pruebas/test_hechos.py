@@ -414,7 +414,10 @@ def test_ataque_con_un_dron_es_atentado():
 
 
 def test_atentado_contra_policia_que_lo_llama_atentado():
-    assert _tipo("Atentado contra la Policía en Puerto Rico, Caquetá, deja 8 heridos") == "atentado"
+    # Guía, regla 5: contra una estación o con carro o moto bomba es atentado; contra los policías, ataque a la fuerza pública.
+    assert _tipo("Atentado contra la estación de Policía en Puerto Rico, Caquetá, deja 8 heridos") == "atentado"
+    assert _tipo("Atentado con moto bomba en Puerto Rico, Caquetá, deja policías heridos") == "atentado"
+    assert _tipo("Atentado contra la Policía en Puerto Rico, Caquetá, deja 8 heridos") == "ataque_fuerza_publica"
 
 
 def test_atentado_con_muertos_y_heridos_cuenta_muertos():
@@ -499,3 +502,68 @@ def test_permiten_capturar_es_captura():
 def test_velitas_un_solo_muerto_no_es_balance():
     assert _tipo("Murió joven herido tras ataque sicarial durante la noche de velitas en Soledad") == "homicidio"
     assert _tipo("Noche de velitas dejó 12 quemados y 3 homicidios en Bogotá") == "ninguno"
+
+
+# ---- Reglas 2026-12-23.2: titulares inventados que imitan cada patrón, no copias del banco.
+
+def test_formas_de_contar_un_homicidio():
+    for t in ("Sicarios le quitaron la vida a un mototaxista en Sincelejo",
+              "Ataque de sicarios acabó con la vida de un tendero en Montería",
+              "Hallan cuerpo calcinado de un hombre en la vía a Puerto Boyacá",
+              "Hallaron el cuerpo de un joven con disparos en la cabeza en Tumaco",
+              "Joven murió tras ataque con arma blanca en un bar de Honda"):
+        assert _tipo(t) == "homicidio", t
+
+
+def test_asesinan_a_trece_es_masacre():
+    assert _tipo("Asesinan a 13 personas en zona rural de Tumaco") == "masacre"
+
+
+def test_militares_muertos_es_ataque_a_la_fuerza_publica():
+    assert _tipo("Mueren seis militares por un ataque con drones en Tibú") == "ataque_fuerza_publica"
+    assert _tipo("Dos soldados y un cabo, heridos en ataque con drones en Briceño") == "ataque_fuerza_publica"
+    assert _tipo("Mueren tres militares en un incendio en un cuartel de Rusia") == "ninguno"
+
+
+def test_ataque_a_estacion_es_atentado():
+    assert _tipo("Atacaron con fusiles y drones la estación de Policía de Suárez, en Cauca") == "atentado"
+
+
+def test_capturados_por_el_atentado_es_seguimiento():
+    for t in ("Presentan a los capturados por el atentado contra el gobernador en Neiva",
+              "A prisión el quinto capturado por el ataque al helicóptero en Pasto",
+              "Gobierno extraditará a los tres señalados del atentado en Neiva"):
+        assert _tipo(t) == "ninguno", t
+    assert _tipo("Capturan a exalcalde tras pedido de extradición de Ecuador") == "captura"
+    assert _tipo("Cayó alias Pepe, primer capturado por los ataques a peajes del Cauca") == "captura"
+
+
+def test_mas_formas_de_captura():
+    assert _tipo("Retuvieron a presunto ladrón afuera de un centro comercial en Neiva") == "captura"
+    assert _tipo("¡Cayeron 6 en Garzón!") == "captura"
+    assert _tipo("Detuvieron a un hombre acusado de un asalto en Popayán") == "captura"
+
+
+def test_toneladas_de_droga_son_incautacion():
+    assert _tipo("¡2,1 toneladas de cocaína al mar! Armada frena envío en Tumaco") == "incautacion"
+
+
+def test_granada_es_arma_y_no_ciudad():
+    assert _tipo("Feria de emprendimiento llegó a Granada y Capri con 200 negocios") == "ninguno"
+    assert _tipo("Lanzaron una granada contra una vivienda en Soledad") == "atentado"
+
+
+def test_condecoracion_no_es_rescate_y_relato_no_es_secuestro():
+    assert _tipo("Condecoran a policías que participaron en el rescate de rehenes en Neiva") == "ninguno"
+    assert _tipo("Tras estar 10 meses secuestrado, ingeniero contó cómo fue su cautiverio") == "ninguno"
+
+
+def test_medida_tras_dos_puntos_no_tapa_la_masacre():
+    assert _tipo("Masacre en Tumaco deja 5 muertos: convocan consejo de seguridad") == "masacre"
+    assert _tipo("Tras ataque, gobernador ordenó militarizar tres municipios del Cauca") == "medida_orden_publico"
+
+
+def test_alertas_y_hechos_ambientales_no_son_anuncio():
+    assert _tipo("Aumenta el riesgo de incendios forestales en Tolima: 30 municipios en alerta roja") == "alerta_ambiental"
+    assert _tipo("Incendio forestal deja 40 hectáreas afectadas y amenaza con extenderse a Chía") == "incendio_forestal"
+    assert _tipo("Lluvias en Perú dejan 20 fallecidos") == "inundacion"

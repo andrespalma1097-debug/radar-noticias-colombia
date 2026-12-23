@@ -1,12 +1,12 @@
 # Guía de etiquetado del banco de titulares
 
-El banco tiene 1.000 titulares de Seguridad y orden público y de Ambiente y clima, tomados de la hoja NOTICIAS con una muestra fija (`banco.py exportar`). Los titulares están solo en la hoja privada BANCO; aquí se guardan las etiquetas por número de fila.
+El banco tiene 1.500 titulares de Seguridad y orden público y de Ambiente y clima, tomados de la hoja NOTICIAS con una muestra fija. Las filas 1 a 1.000 salieron de `banco.py exportar` el 12 de diciembre de 2026. Las filas 1.001 a 1.500 son noticias publicadas desde el 13 de diciembre que no estaban en el banco; sus id están en `ampliacion_20261223.txt` y `banco.py ampliar` las copia a la hoja. Los titulares están solo en la hoja privada BANCO; aquí se guardan las etiquetas por número de fila y los id.
 
-Las etiquetas las puso Claude, leyendo cada titular sin ver lo que respondía el motor, el 12 de diciembre de 2026. No tuvieron revisión humana. Por eso la precisión y la cobertura que salen de este banco se publican como una medida de referencia, no como una auditoría independiente.
+Las etiquetas las puso Claude, leyendo cada titular sin ver lo que respondía el motor: las filas 1 a 1.000 el 12 de diciembre y las filas 1.001 a 1.500 el 23 de diciembre de 2026. No tuvieron revisión humana. Por eso la precisión y la cobertura que salen de este banco se publican como una medida de referencia, no como una auditoría independiente.
 
 ## Partición
 
-Las filas cuyo número termina en 7, 8 o 9 (300 titulares) son de prueba: sirven solo para medir y nunca para ajustar reglas. Las demás (700) son de ajuste.
+Las filas cuyo número termina en 7, 8 o 9 (450 titulares) son de prueba: sirven solo para medir y nunca para ajustar reglas. Las demás (1.050) son de ajuste.
 
 ## Qué etiqueta lleva cada titular
 
@@ -40,6 +40,9 @@ Cada ajuste se hace mirando solo la partición de ajuste. La de prueba se mide u
 |---|---|---|
 | 2026-12-22.1 | 97,8 % / 86,1 % | 81,5 % / 80,3 % |
 | 2026-12-23.1 | 97,6 % / 90,6 % | 81,3 % / 82,6 % |
+| 2026-12-23.2, banco de 1.000 revisado | 97,6 % / 93,0 % | 82,6 % / 84,5 % |
+| 2026-12-23.2, filas nuevas 1.001 a 1.500 | 91,7 % / 96,3 % | 65,9 % / 70,1 % |
+| 2026-12-23.2, banco completo de 1.500 | 95,4 % / 94,2 % | 76,2 % / 79,1 % |
 
 Qué cambió en 2026-12-23.1, siempre con reglas generales y no con titulares sueltos:
 
@@ -54,3 +57,18 @@ Qué cambió en 2026-12-23.1, siempre con reglas generales y no con titulares su
 - «Permiten capturar a» cuenta como captura.
 
 La distancia entre ajuste (97,6 %) y prueba (81,3 %) en precisión muestra que más reglas a la medida del ajuste no suben la prueba. Los falsos positivos de prueba están sobre todo en atentado y captura. Para acercarse a la meta del 95 % hace falta revisar a mano las etiquetas, que hoy pone una IA sin revisión humana, y ampliar el banco, no más patrones.
+
+## Revisión de etiquetas del 23 de diciembre
+
+Se releyeron todas las etiquetas de atentado, ataque a la fuerza pública, homicidio, masacre y captura contra esta guía, sin mirar lo que respondía el motor. Catorce no la cumplían y se corrigieron:
+
+- A `ninguno` por ser reacción, perfil, investigación, recompensa o balance (regla 2): filas 11, 51, 157, 169, 596, 634, 645, 655, 925, 937 y 990.
+- Fila 495 a `captura`: una captura es captura aunque el delito sea un homicidio (regla 6).
+- Fila 468 a `atentado`: explosivos contra una estación (regla 5).
+- Fila 676 a `ataque_fuerza_publica`: «atentado contra la Policía», sin estación ni explosivo nombrado (regla 5).
+
+Regla 5 en detalle, como la aplica ahora el motor: contra policías o militares es `ataque_fuerza_publica`; contra una estación, un CAI o una sede, o con carro o moto bomba, es `atentado`.
+
+## Qué dice la ampliación
+
+Con las reglas 2026-12-23.2 el motor pasa las metas en la partición de ajuste (95,4 % y 94,2 %), pero no en la de prueba (76,2 % y 79,1 %). En las 150 filas nuevas de prueba, que el motor nunca había visto, queda en 65,9 % y 70,1 %. La diferencia dice que las reglas siguen aprendiendo los titulares de ajuste más que el idioma de las noticias. Lo que hace falta ahora no es otra ronda de patrones, sino que una persona revise las etiquetas de prueba, sobre todo atentado frente a ataque a la fuerza pública, captura frente a seguimiento judicial y balances frente a hechos.

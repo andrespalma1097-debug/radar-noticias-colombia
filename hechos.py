@@ -34,7 +34,7 @@ import catalogos as cat
 
 ZONA_TXT = "America/Bogota"
 FOCOS = ("Seguridad y orden público", "Ambiente y clima")
-VERSION_REGLAS = "2026-12-23.1"
+VERSION_REGLAS = "2026-12-23.2"
 
 # ---------------------------------------------------------------- 1. normalizar
 
@@ -71,7 +71,8 @@ HERIDOS = r"(?:herid[oa]s|lesionad[oa]s)"
 TIPOS = [
     # ----- Seguridad y orden público
     dict(id="masacre", foco="Seguridad y orden público", nombre="Masacre", efecto="desfavorable", unidad="víctimas",
-         si=_r(r"masacre", r"triple homicidio", r"(?:[3-9]|\d{2,}) (?:personas|hombres|cuerpos) (?:fueron )?(?:asesinad|incinerad)", r"cuerpos incinerados"),
+         si=_r(r"masacre", r"triple homicidio", r"(?:[3-9]|\d{2,}) (?:personas|hombres|cuerpos) (?:fueron )?(?:asesinad|incinerad)", r"cuerpos incinerados",
+               r"asesin\w+ a (?:[3-9]|\d{2,}) (?:personas|hombres|jovenes|mujeres|indigenas|campesinos|hermanos)"),
          no=_r(r"masacre (?:de|en) (?:goles|la cancha)", r"alias \S+ masacre", r"\bkevin masacre", r"masacres? de el aro", r"bananeras",
                r"ola de masacres", r"fort hood", r"indagatoria",
                r"masacres\b", r"masacre de(?:l| el) aro", r"hamas", r"israel", r"7 de octubre", r"implicad\w+ en la masacre",
@@ -89,7 +90,12 @@ TIPOS = [
                r"(?:hallad[oa]|encontrad[oa]|hallan|encuentran|encontraron) sin vida .*(?:secuestr|herid|tiros|bala)", r"secuestr\w+ .*(?:hallad\w+|encontrad\w+) sin vida",
                r"sin vida (?:a|al) (?:\w+ ){0,3}(?:secuestrad|que (?:habia sido|permanecio))",
                r"(?:deja|dejo|dejaron) (?:un|una|\d+) (?:hombre|mujer|persona|joven|menor)e?s? muert", r"aparecier(?:on|o) muert", r"\b1 (?:hombre|mujer|persona|joven) muert[oa]\b",
-               r"(?:hallan|encuentran|hallaron|encontraron) (?:\d+ )?(?:muertos|cadaveres)\b"),
+               r"(?:hallan|encuentran|hallaron|encontraron) (?:\d+ )?(?:muertos|cadaveres)\b",
+               r"(?:quitaron|quito|acab(?:o|aron)) (?:con )?la vida", r"acribill", r"\blinch", r"embolsad", r"calcinad", r"manos atadas", r"maniatad",
+               r"(?:cuerpo|cadaver)\w* (?:\w+ ){0,4}con (?:disparos|heridas de arma|impactos de bala)",
+               r"(?:muere|murio|fallecio|murieron) .*(?:balead|atentado sicarial|ataque con arma|ataque armado)",
+               r"\d+ muert\w* (?:\w+ ){0,6}(?:dejan|dejaron) ataques? (?:sicariales|armados|a bala)",
+               r"ataque sicarial .*(?:muri|fallec)"),
          no=_r(r"intento de homicidio", r"tentativa de homicidio", r"homicidio culposo", r"por poco", r"sobreviv", r"intent\w+ (?:de )?(?:asesinar|matar)",
                r"captur", r"judicializ", r"condena", r"aseguramiento", r"imputa", r"juicio", r"fiscalia acusa", r"cayo alias", r"cae alias",
                r"bombarde", r"operacion militar", r"abati", r"fuera de combate", r"accidente", r"choque", r"deslizamiento", r"avalancha",
@@ -99,81 +105,92 @@ TIPOS = [
          si=_r(r"secuestr(?:an|ado|ada|ados|adas|o\b|aron)"), no=_r(r"liberad", r"liberan", r"rescat", r"captur", r"condena", r"judicializ",
             r"muri", r"falleci", r"sobreviv", r"excongresista", r"sin vida", r"secuestradores", r"implicados", r"videos?", r"reunion",
             r"velaton", r"desmient", r"liberar", r"siguen secuestrad", r"pruebas de supervivencia", r"revela", r"recuper",
-            r"simula", r"^los secuestrados$"),
+            r"simula", r"^los secuestrados$", r"tras (?:estar|quedar)", r"quedar libre", r"cautiverio", r"conto como"),
          cifra=r"(?:personas|secuestrad[oa]s|soldados|policias|militares|menores|ninos)"),
     dict(id="extorsion", foco="Seguridad y orden público", nombre="Extorsión", efecto="desfavorable", unidad="eventos",
          si=_r(r"extorsion(?!ista)", r"extorsionan", r"vacuna(?:s)? (?:a|en) comerciantes"), no=_r(r"captur", r"desarticul", r"\bcay", r"operativos? contra",
-            r"amenazas a", r"engan", r"disminucion", r"reduc", r"disputan", r"ofensiva", r"evito", r"red de extorsion", r"entre la extorsion"),
+            r"amenazas a", r"engan", r"disminucion", r"reduc", r"disputan", r"ofensiva", r"evito", r"red de extorsion", r"entre la extorsion",
+            r"se hacia pasar", r"para extorsionar"),
          cifra=r"(?:comerciantes|denuncias|casos)"),
     dict(id="hurto", foco="Seguridad y orden público", nombre="Hurto", efecto="desfavorable", unidad="eventos",
-         si=_r(r"hurto", r"roban", r"robaron", r"asalt(?:an|o\b|aron|o a)", r"atrac(?:an|o\b|aron)", r"fleteo"),
-         no=_r(r"captur", r"recuper", r"desarticul", r"hurto de energia", r"circular roja"), cifra=r"(?:casos|hurtos|robos)"),
+         si=_r(r"hurto", r"roban", r"robaron", r"asalt(?:an|o\b|aron|o a)", r"atrac(?:an|o\b|aron)", r"fleteo", r"\b1 robo\b"),
+         no=_r(r"captur", r"recuper", r"desarticul", r"hurto de energia", r"circular roja", r"frustr", r"preven"), cifra=r"(?:casos|hurtos|robos)"),
     dict(id="atentado", foco="Seguridad y orden público", nombre="Atentado", efecto="desfavorable", unidad="víctimas",
-         si=_r(r"atentado", r"explosivo", r"carro bomba", r"moto ?bomba", r"motocicleta bomba", r"\bgranada\b(?! \()", r"dron(?:es)? (?:con |cargad\w+ (?:con|de) )?explosiv",
+         si=_r(r"atentado", r"explosivo", r"carro bomba", r"moto ?bomba", r"motocicleta bomba", r"(?:lanz\w+|explot\w+|detono|detonaron|activaron|con) (?:1 |una )?granadas?\b", r"granadas? (?:de fragmentacion|contra)", r"dron(?:es)? (?:con |cargad\w+ (?:con|de) )?explosiv",
                r"ataques? con dron(?:es)?\b", r"hostigamiento", r"explot", r"explosion",
                r"ataque (?:sicarial|armado|a bala|a tiros|con arma)", r"atentado a bala", r"atacaron a (?:tiros|machetazos)", r"balead[oa]",
-               r"ataques? terrorista", r"acto terrorista", r"(?:muere|murio|murieron|mueren) en (?:un |1 |el )?ataque\b",
+               r"ataques? terrorista", r"acto terrorista", r"atac\w+ (?:con [\w ]{0,25})?(?:la |a la |el )?(?:estacion|subestacion|cai)\b", r"(?:muere|murio|murieron|mueren) en (?:un |1 |el )?ataque\b",
                r"ataques? (?:\w+ ){0,4}(?:deja|dejo|dejaron) (?:\w+ )?(?:muert|herid|victimas)", r"ataques? (?:terrorista )?con drone?s?\b",
                r"ileso tras (?:el |1 )?(?:ataque|atentado)", r"blanco de (?:1 )?ataque"),
          no=_r(r"frustr", r"desactiv", r"(?:es|fue|son|fueron) destruid", r"destruy\w* (?:\w+ ){0,2}(?:artefacto|explosivo|material|minas?|deposito)", r"destruccion controlada", r"neutraliz", r"hallan artefacto", r"encuentran artefacto", r"bombardeo", r"controlada",
                r"hallan", r"hallaron", r"hallazgo", r"escondite", r"incaut",
-               r"deposito", r"manipulacion de explosivos", r"informatico", r"microsoft", r"servidores"),
+               r"deposito", r"manipulacion de explosivos", r"informatico", r"microsoft", r"servidores", r"polvoreria", r"pirotecn", r"fabrica"),
          cifra=VICTIMAS + "|" + HERIDOS),
     dict(id="ataque_fuerza_publica", foco="Seguridad y orden público", nombre="Ataque a la fuerza pública",
          efecto="desfavorable", unidad="víctimas",
          si=_r(r"(?:atacan|ataque|emboscada|asesinan|asesinado|matan|hieren) (?:a |contra )?(?:una? |\d+ )?(?:patrulla|policias?|soldados?|militares?|estacion de policia|batallon|uniformados?)",
                r"(?:\d+ |dos |tres |cuatro |cinco |un |una )?(?:policias?|soldados?|militar(?:es)?|uniformados?|patrullero|subintendente)(?: de la policia)? (?:\w+ )?(?:fue |fueron |resultaron |quedan |quedaron )?(?:asesinad|herid|muert|perdio la vida)",
                r"(?:asesin\w+|mato|matan|muere) (?:a )?(?:un |una |otro |\d+ )?(?:patrullero|policia|soldado|militar|uniformado|subintendente|agente)",
-               r"francotirador", r"emboscada", r"contra (?:la )?(?:fuerza publica|policia\b|militares|el ejercito|uniformados)", r"ataque contra militares"),
+               r"francotirador", r"emboscada", r"contra (?:la )?(?:fuerza publica|policia\b|militares|el ejercito|uniformados)", r"ataque contra militares",
+               r"(?:mueren|murieron|muere|murio) (?:\d+ )?(?:militares|soldados|policias|uniformados|patrulleros)",
+               r"(?:militares|soldados|policias|uniformados|patrulleros) (?:\w+ ){0,2}(?:murieron|mueren|fallecid|lesionad)", r"\bmilitar muerto",
+               r"ataque (?:a|al) (?:1 )?cai\b", r"(?:asesinato|homicidio) de (?:\d+ )?(?:policias?|soldados?|militares?|patrulleros?|uniformados?)",
+               r"(?:soldados|militares|policias|uniformados)\b.{0,25}\bherid", r"contra (?:1 |un |el )?(?:vehiculo|camioneta|canton|base|bases) (?:del ejercito|militar)", r"(?:canton|bases?) militar"),
+         no=_r(r"(?:en|por) (?:1 |un )?incendio", r"accidente", r"\bchoque\b", r"se estrell"),
          cifra=r"(?:policias|soldados|militares|uniformados|muert[oa]s|herid[oa]s)"),
     dict(id="desaparicion", foco="Seguridad y orden público", nombre="Desaparición", efecto="desfavorable", unidad="personas",
-         si=_r(r"desaparecid[oa]s?", r"desaparicion"), no=_r(r"encontrad", r"aparecio", r"hallad[oa] con vida"),
+         si=_r(r"desaparecid[oa]s?", r"desaparicion"), no=_r(r"encontrad", r"aparecio", r"hallad[oa] con vida", r"lluvias", r"inundac", r"avalancha", r"deslizamiento", r"creciente"),
          cifra=r"(?:personas|desaparecid[oa]s)"),
     dict(id="rescate", foco="Seguridad y orden público", nombre="Personas rescatadas o liberadas", efecto="favorable",
          unidad="personas", si=_r(r"rescat(?:an|ado|ada|ados|adas|aron|e de|o a)", r"liberad[oa]s?", r"liberan", r"liberaron",
                                    r"(?:permitio|logro|lograron) (?:\w+ ){0,3}liberar", r"recuper\w+ a (?:\w+ ){0,3}(?:secuestrad|ciudadanos|personas)",
                                    r"hallad[oa] con vida", r"encontrad[oa] con vida"),
-         no=_r(r"animal", r"perr", r"gat[oa]s?\b", r"fauna", r"especie", r"tortuga", r"mineros? atrapad", r"ternero", r"manati", r"mono\b", r"rescatar"),
+         no=_r(r"animal", r"perr", r"gat[oa]s?\b", r"fauna", r"especie", r"tortuga", r"mineros? atrapad", r"ternero", r"manati", r"mono\b", r"rescatar", r"condecor", r"particip"),
          cifra=r"(?:personas|secuestrad[oa]s|menores|ninos|ninas|mujeres|soldados|policias|migrantes|victimas)"),
     dict(id="recuperacion", foco="Seguridad y orden público", nombre="Bienes robados recuperados", efecto="favorable",
-         unidad="bienes", si=_r(r"recuper(?:an|aron|ado|ados|ada|adas)"), no=_r(r"economia", r"salud", r"paciente"),
+         unidad="bienes", si=_r(r"recuper(?:an|aron|ado|ados|ada|adas)"), no=_r(r"economia", r"salud", r"paciente", r"cadaver", r"cuerpo"),
          cifra=r"(?:vehiculos|motos|celulares|carros|cabezas de ganado|bienes)"),
     dict(id="captura", foco="Seguridad y orden público", nombre="Captura", efecto="sin efecto", unidad="personas",
          si=_r(r"captur(?:an|ado|ada|ados|adas|aron|a de|a a|o a|a \w+ (?:a|al)\b)", r"captur(?:as|a) (?:tras|por|en flagrancia)", r"capturas? (?:de|en)\b",
                r"\d+ capturas", r"arrestad", r"arrestan", r"detenid[oa]s?", r"detienen", r"aprehend", r"recaptur",
                r"\bcay(?:o|eron) (?:alias|el presunto|la presunta|los presuntos|en|con|la banda)", r"\bcayo [«'\"]?\w", r"\bcaen (?:\w+ )?(?:presuntos|sospechosos|integrantes|alias)",
                r"\bcayo .* (?:capturad|requerid|banda)", r"terminaron? capturad",
-               r"\bcayeron (?:\d+ )?(?:presuntos|sospechosos|delincuentes|ladrones)", r"la captura se", r"\blo buscaban", r"permit\w+ (?:capturar|ubicar|detener)"),
+               r"\bcayeron (?:\d+ )?(?:presuntos|sospechosos|delincuentes|ladrones)", r"la captura se", r"\blo buscaban", r"permit\w+ (?:capturar|ubicar|detener)", r"detuv(?:o|ieron)", r"retuv(?:o|ieron) a",
+               r"\bcayeron \d+\b", r"hubo capturas"),
          no=_r(r"cayo (?:con )?(?:el|un) (?:dron|explosivo)", r"cayo el cargamento", r"exfiscal .* (?:defensa|juicio|abogado)",
-               r"(?:los|las) capturad[oa]s (?:antes|despues)", r"recordad[oa] por la captura", r"llevo a la captura", r"reporta \d+ capturas"),
+               r"(?:los|las) capturad[oa]s (?:antes|despues)", r"recordad[oa] por la captura", r"llevo a la captura", r"reporta \d+ capturas",
+            r"(?:los|las|\d+|quinto) capturad[oa]s? (?:por|en el|del?) (?:el |la )?(?:atentado|ataque)", r"extradit(?:an|aran|ara|ados?|adas?)", r"(?:su|la) extradicion de", r"particip\w+ en (?:la )?captura",
+            r"(?:ofrec\w+|recompensa) .*captura", r"capturas (?:acumul|registran)", r"(?:se veia venir|sus procesos)"),
          cifra=r"(?:personas|capturad[oa]s|presuntos?|integrantes|detenid[oa]s|capturas|hombres|mujeres|ladrones|delincuentes|implicados|senalados|sospechosos|supuestos)"),
     dict(id="incautacion", foco="Seguridad y orden público", nombre="Incautación", efecto="sin efecto", unidad="kilos",
          si=_r(r"incaut", r"decomis", r"(?:hallan|ubican|encuentran|hallaron|hallazgo de|ubica) (?:\w+ ){0,3}depositos?", r"cargamento",
-               r"laboratorio con", r"(?:caen|cayeron) toneladas",
+               r"laboratorio con", r"(?:caen|cayeron) (?:\d+ )?(?:toneladas|kilos|litros)", r"\d+(?:[.,]\d+)? toneladas de (?:droga|cocaina|marihuana|coca)",
+               r"narcoencomienda", r"destru\w+ (?:en \w+ )?depositos?",
                r"(?:halla|hallan|hallaron|encuentra|encuentran|encontraron) (?:\w+ ){0,5}(?:explosivos|fusiles|municion)", r"deposito de (?:explosivos|armas)",
                r"retir\w+ (?:\w+ ){0,3}\d+ (?:kilos|kilogramos|toneladas)"), cifra=r"(?:kilos|toneladas|kg|kilogramos|armas|fusiles|galones)"),
     dict(id="desarticulacion", foco="Seguridad y orden público", nombre="Banda desarticulada", efecto="sin efecto",
          unidad="eventos", si=_r(r"desarticul", r"desmantel", r"\bcay(?:o|eron|en) .{0,25}(?:banda|estructura) criminal"), cifra=r"(?:bandas|estructuras|redes)"),
     dict(id="medida_orden_publico", foco="Seguridad y orden público", nombre="Medida de orden público",
          efecto="sin efecto", unidad="eventos", si=_r(r"toque de queda", r"ley seca", r"consejo de seguridad",
-                                                       r"militariz", r"pico y parrillero")),
+                                                       r"militariz", r"pico y parrillero", r"prohib\w+ (?:el uso|la circulacion|el porte|el parrillero)")),
     # ----- Ambiente y clima
     dict(id="incendio_forestal", foco="Ambiente y clima", nombre="Incendio forestal", efecto="desfavorable",
          unidad="hectáreas", si=_r(r"incendio forestal", r"incendios forestales", r"incendio de cobertura vegetal",
                                     r"incendio en (?:el )?(?:cerro|paramo|bosque|reserva|parque)", r"conflagracion"),
-         no=_r(r"vivienda", r"apartamento", r"fabrica", r"bodega"), cifra=r"(?:hectareas|ha\b)"),
+         no=_r(r"vivienda", r"apartamento", r"fabrica", r"bodega", r"riesgo de incendios?", r"prevenir", r"reportarlos"), cifra=r"(?:hectareas|ha\b)"),
     dict(id="deforestacion", foco="Ambiente y clima", nombre="Deforestación", efecto="desfavorable", unidad="hectáreas",
          si=_r(r"deforest", r"tala ilegal"), no=_r(r"reduc", r"baja la", r"cae la", r"disminu"), cifra=r"(?:hectareas|ha\b)"),
     dict(id="inundacion", foco="Ambiente y clima", nombre="Inundación", efecto="desfavorable", unidad="familias",
-         si=_r(r"inundacion", r"inundad[oa]s?", r"desbordamiento", r"se desbord", r"creciente subita", r"avenida torrencial"),
+         si=_r(r"inundacion", r"inundad[oa]s?", r"desbordamiento", r"se desbord", r"creciente subita", r"avenida torrencial",
+               r"lluvias (?:\w+ ){0,3}dej\w+ \d+ (?:muertos|fallecidos|damnificados|desaparecidos)"),
          cifra=r"(?:familias|personas|damnificad[oa]s|viviendas|afectad[oa]s|municipios)"),
     dict(id="deslizamiento", foco="Ambiente y clima", nombre="Deslizamiento", efecto="desfavorable", unidad="familias",
-         si=_r(r"deslizamiento", r"derrumbe", r"alud", r"remocion en masa", r"avalancha"), no=_r(r"avalancha de (?:calzado|productos|importaciones|ofertas|quejas)"),
+         si=_r(r"deslizamiento", r"derrumbe", r"alud", r"remocion en masa", r"avalancha"), no=_r(r"avalancha de (?:calzado|productos|importaciones|ofertas|quejas)", r"terremoto", r"sismo"),
          cifra=r"(?:familias|personas|damnificad[oa]s|viviendas|muert[oa]s|desaparecid[oa]s)"),
     dict(id="sismo", foco="Ambiente y clima", nombre="Sismo", efecto="sin efecto", unidad="magnitud",
          si=_r(r"sismo", r"temblor", r"terremoto"), no=_r(r"simulacro", r"damnificad", r"reconstru", r"\bmeses\b", r"despues del", r"tras el (?:terremoto|sismo)",
-            r"aseguradora", r"subsidio", r"vivienda", r"ayudas", r"sobreviviente", r"demolic", r"aplazamiento", r"(?:por|del) (?:el )?terremoto",
-            r"peligro inesperado", r"afectad", r"recursos", r"reparan", r"perdio", r"cuando el (?:terremoto|sismo)", r"evocan?"), cifra=r"(?:de magnitud|magnitud)"),
+            r"aseguradora", r"subsidio", r"viviendas? (?:para|nuevas?|gratis|propias?|entregad|reconstruid)", r"ayudas", r"sobreviviente", r"demolic", r"aplazamiento", r"(?:por|del) (?:el )?terremoto",
+            r"peligro inesperado", r"afectad", r"recursos", r"reparan?", r"perdio", r"cuando el (?:terremoto|sismo)", r"evocan?", r"invertir"), cifra=r"(?:de magnitud|magnitud)"),
     dict(id="contaminacion", foco="Ambiente y clima", nombre="Contaminación", efecto="desfavorable", unidad="eventos",
          si=_r(r"contamin", r"derrame de (?:crudo|petroleo)", r"mortandad de peces", r"calidad del aire"),
          no=_r(r"reduc", r"mejora", r"auditiva", r"ruido")),
@@ -186,14 +203,16 @@ TIPOS = [
     dict(id="rescate_especies", foco="Ambiente y clima", nombre="Especies rescatadas", efecto="favorable", unidad="animales",
          si=_r(r"rescat\w* (?:\d+ )?(?:animales|especies|tortugas|aves|monos|perezosos|fauna|ejemplares)",
                r"rescat\w* (?:de |a )?(?:un |una )?(?:\w+ )?(?:mono|ternero|manati|perezoso|tortuga|oso|jaguar|venado|zarigueya)",
-               r"liberad\w* (?:\d+ )?(?:tortugas|aves|ejemplares|animales)"),
+               r"liberad\w* (?:\d+ )?(?:tortugas|aves|ejemplares|animales)",
+               r"rescat\w* (?:1 |un |una )?(?:\w+ )?(?:caracara|ave|aguila|halcon|buho|lechuza|serpiente|boa|iguana|zorro|babilla|ardilla)"),
          cifra=r"(?:animales|especies|tortugas|aves|ejemplares|monos|perezosos)"),
     dict(id="alerta_ambiental", foco="Ambiente y clima", nombre="Alerta o calamidad", efecto="sin efecto", unidad="eventos",
          si=_r(r"alerta (?:roja|naranja|amarilla)", r"ideam", r"fenomeno de (?:el )?nino", r"fenomeno de (?:la )?nina",
                r"calamidad publica", r"declaran? (?:la )?emergencia", r"\bola de calor", r"sequia", r"alertan? por (?:incendios|lluvias|sequia|calor)",
                r"emergencia por lluvias", r"temporal", r"desabastecimiento", r"ahorrar agua", r"lluvias (?:torrenciales|de alta intensidad)",
-               r"alerta (?:amarilla|naranja|roja) por", r"vendaval"),
-         no=_r(r"pronostico", r"regresa la lluvia", r"deficit de lluvias", r"\bclima (?:en|para|del)", r"\bgas\b", r"electric", r"termica", r"carros", r"dengue", r"fauna", r"cosechas")),
+               r"alerta (?:amarilla|naranja|roja) por", r"vendaval", r"temperaturas? (?:historicas|record)", r"records? de temperatura",
+               r"alerta (?:en|por) .*(?:disminucion|bajo nivel|nivel) del rio"),
+         no=_r(r"pronostico", r"regresa la lluvia", r"deficit de lluvias", r"\bclima (?:en|para|del)", r"\bgas\b", r"electric", r"termica", r"carros", r"dengue", r"fauna", r"cosechas", r"termino la", r"se acabo")),
 ]
 TIPO = {t["id"]: t for t in TIPOS}
 # Orden de prioridad cuando un titular activa varios tipos del mismo foco: lo más específico primero.
@@ -229,27 +248,30 @@ RX_AGREGADO = _r(r"ola de (?:atentados|ataques)", r"atentados como", r"hecho con
                  r"\d+ (?:\w+ ){0,3}(?:muertos|homicidios|heridos|quemados|lesionados|casos|rinas)\b.{0,60}durante (?:el )?(?:puente|la noche de velitas|el dia de las velitas)",
                  r"(?:puente|noche de velitas|dia de las velitas) (?:\w+ ){0,3}(?:deja|dejo|dejaron|cierra|cerro) \d+",
                  r"\d+ capturas y", r"riesgo extremo", r"cifras", r"se han registrado", r"en \d+ (?:dias|semanas)\b",
-                 r"reduccion de homicidios", r"(?:menos|mas) homicidios")
+                 r"reduccion de homicidios", r"(?:menos|mas) homicidios", r"al alza", r"se redujeron", r"escalada de",
+                 r"no paran", r"nuevos ataques .*mantienen")
 # Decisiones judiciales sobre hechos pasados: a prisión, imputación, juicio.
 RX_JUDICIAL = _r(r"a prision", r"a la carcel", r"tras las rejas", r"imputa", r"judicializ", r"aseguramiento", r"\bjuicio\b", r"indagatoria",
-                 r"condenad[oa]", r"prision preventiva", r"envian a", r"enviados? a prision")
+                 r"condenad[oa]", r"prision preventiva", r"envian a", r"enviados? a prision", r"extradi(?:t|cion)", r"a la carcel")
 # Reacciones, análisis y perfiles que solo nombran el hecho, sin datos de víctimas.
 RX_REACCION = _r(r"rechaz", r"condena\b", r"condeno", r"repudi", r"solidari", r"se pronunci", r"reaccion", r"pulla", r"cuestiona", r"silencio",
                  r"agradece", r"lamenta", r"amenaza a", r"mensaje", r"habl[oó]", r"conversaron", r"llamada", r"recompensa", r"perfil",
                  r"quien (?:es|era|esta)", r"quienes", r"detras", r"pistas", r"antidrones", r"desafio", r"rezago", r"evidencia", r"encrucijada",
                  r"preocupa", r"exige", r"pide", r"piden", r"insiste", r"advierte", r"ordena", r"ordeno", r"anuncia", r"autoriza", r"denuncian que",
                  r"retaliacion", r"identifican", r"familiar", r"estado de salud", r"esta vivo", r"revelan? nuevos detalles", r"nuevos detalles",
-                 r"agitó", r"agito", r"genera", r"militarizacion", r"verifica", r"investigan? (?:si|origen)", r"objetivo militar")
+                 r"agitó", r"agito", r"genera", r"militarizacion", r"verifica", r"investigan? (?:si|origen)", r"objetivo militar", r"alertan? por amenazas")
 # Seguimiento que no crea hecho aunque traiga cifras: intentos fallidos, perfiles, familiares, reacciones sobre el hecho.
 RX_SEGUIMIENTO_FUERTE = _r(r"(?:intento|tentativa) de atentado", r"fallid\w* atentado", r"atentado fallido", r"fracaso de", r"quien es alias",
                            r"senalad[oa]s? (?:por|como responsables?)", r"familiar(?:es)? de", r"iban a atentar", r"planeaban atentar",
                            r"alerta por", r"nueva amenaza", r"responsables? del? (?:el )?(?:asesinato|homicidio|atentado|ataque)",
                            r"teme que", r"donde cayo", r"promete", r"responde", r"polemica", r"celebra\b", r"agradec", r"clamor",
                            r"habla sobre", r"sobre (?:el |la |los )?(?:atentado|ataque)", r"desenlace", r"debatiendose", r"habria sido(?! (?:asesinad|atacad|baleado|herid))",
-                           r"(?:estuvieron|estaria|estarian|esta) detras")
-RX_DATOS = _r(r"\d+ (?:\w+ )?(?:muert|herid|personas|victimas|fallecid|asesinad)", VICTIMAS, HERIDOS, r"murio", r"murieron", r"muere", r"fallecio", r"herid", r"muert")
+                           r"(?:estuvieron|estaria|estarian|esta) detras", r"capturad[oa]s? (?:por|en el) (?:el |la )?(?:fallido )?(?:atentado|ataque)",
+                           r"^(?:el|ella) era\b", r"quienes son", r"las pistas", r"recompensa", r"ofrec\w+ \$?\d", r"respondio")
+RX_DATOS = _r(r"\d+ (?:\w+ )?(?:muert|herid|personas|victimas|fallecid|asesinad|policias|soldados|militares|uniformados|patrulleros)", VICTIMAS, HERIDOS, r"murio", r"murieron", r"muere", r"fallecio", r"herid", r"muert")
 CRIMENES = ("masacre", "feminicidio", "homicidio", "secuestro", "extorsion", "hurto", "atentado", "ataque_fuerza_publica", "desaparicion")
 RX_TERROR = _r(r"terroris")
+RX_SEDE = _r(r"(?:moto|carro|motocicleta) ?bomba", r"estacion(?! de servicio)", r"subestacion", r"\bcai\b", r"sede", r"alcaldia", r"comando de (?:policia|atencion)")
 RX_INTENTO = _r(r"(?:intento|tentativa) de atentado", r"fallid\w* atentado", r"atentado fallido")
 RX_HUBO_MUERTOS = _r(r"muri", r"muert", r"fallec", r"sin vida", r"le arrebato la vida")
 RX_REMATE = re.compile(r"\s*¿?(?:que (?:paso|se sabe|sabemos|dijo)|quien (?:era|es)|como (?:ocurrio|paso|fue))\?$")
@@ -258,6 +280,8 @@ RX_REMATE = re.compile(r"\s*¿?(?:que (?:paso|se sabe|sabemos|dijo)|quien (?:era
 def frase_del_hecho(tn, tipo):
     """La parte del titular donde está el hecho: se corta en «:», «;», « | » y « - », y se quita el remate en pregunta."""
     tn = RX_REMATE.sub("", tn)
+    if re.match(r"¿?(?:que se sabe|que paso|como fue|como ocurrio|lo que se sabe)\b", tn) and RX_DATOS.search(tn):
+        tn = tn.rstrip("?")
     m = tipo["si"].search(tn)
     if not m:
         return tn
@@ -358,6 +382,15 @@ def detectar(titulo, categoria):
         prim = "captura" if pc < pi else "incautacion"
         hallados = [TIPO[prim]] + [t for t in hallados if t["id"] != prim]
         tipos = [t["id"] for t in hallados]
+    # Rescate y captura en el mismo titular: manda el que el titular dice primero.
+    if "captura" in tipos and "rescate" in tipos:
+        prim = "captura" if TIPO["captura"]["si"].search(tn).start() < TIPO["rescate"]["si"].search(tn).start() else "rescate"
+        hallados = [TIPO[prim]] + [t for t in hallados if t["id"] != prim]
+        tipos = [t["id"] for t in hallados]
+    # «A prisión el quinto capturado»: si la decisión judicial va antes que la captura, es una decisión judicial.
+    jud = RX_JUDICIAL.search(tn)
+    if tipos[0] == "captura" and jud and jud.start() < TIPO["captura"]["si"].search(tn).start() and "legaliz" not in tn:
+        return [], "decisión judicial"
     # Si el titular cuenta una captura, el hecho del titular es la captura, no el delito que la motivó.
     if "captura" in tipos and tipos[0] in CRIMENES:
         captura, otro = TIPO["captura"], hallados[0]
@@ -370,8 +403,14 @@ def detectar(titulo, categoria):
         if TIPO["desarticulacion"]["si"].search(tn).start() <= TIPO["captura"]["si"].search(tn).start():
             hallados = [TIPO["desarticulacion"]] + [t for t in hallados if t["id"] != "desarticulacion"]
             tipos = [t["id"] for t in hallados]
-    # Una medida de orden público tomada tras un hecho es la noticia del titular.
-    if "medida_orden_publico" in tipos and TIPO["medida_orden_publico"]["si"].search(tn):
+    # Una medida de orden público tomada tras un hecho es la noticia del titular, salvo que el hecho abra el titular
+    # y la medida venga después de dos puntos: «Masacre en Padilla deja 13 muertos: convocan consejo de seguridad» es la masacre.
+    if "medida_orden_publico" in tipos and hallados[0]["id"] != "medida_orden_publico":
+        pm, ph = TIPO["medida_orden_publico"]["si"].search(tn).start(), hallados[0]["si"].search(tn).start()
+        medida_manda = not (ph < pm and re.search(r"[:;]", tn[ph:pm]))
+    else:
+        medida_manda = "medida_orden_publico" in tipos
+    if medida_manda:
         hallados = [TIPO["medida_orden_publico"]] + [t for t in hallados if t["id"] != "medida_orden_publico"]
     principal = hallados[0]
     fuerte = RX_SEGUIMIENTO_FUERTE.search(tn)
@@ -385,7 +424,8 @@ def detectar(titulo, categoria):
     # Lo mismo si el titular lo llama atentado (no «atentado a bala» ni sicarial) o deja muchos heridos.
     atent = bool(re.search(r"\batentado\b(?! (?:a bala|sicarial))", tn) or RX_TERROR.search(tn))
     muchos_heridos = re.search(r"(\d+) (?:\w+ ){0,2}" + HERIDOS, tn)
-    if principal["id"] == "ataque_fuerza_publica" and "atentado" in tipos and atent:
+    # Guía, regla 5: contra policías o militares es ataque a la fuerza pública; contra una estación, un CAI o una sede es atentado.
+    if principal["id"] == "ataque_fuerza_publica" and "atentado" in tipos and RX_SEDE.search(tn):
         hallados = [TIPO["atentado"]] + [t for t in hallados if t["id"] != "atentado"]
     elif principal["id"] == "homicidio" and (atent or (muchos_heridos and int(muchos_heridos.group(1)) >= 5)) and re.search(r"atentado|ataque", tn):
         hallados = [TIPO["atentado"]] + [t for t in hallados if t["id"] not in ("atentado",)]
@@ -401,7 +441,10 @@ def detectar(titulo, categoria):
             break
     salida = []
     # La duda se mira en la frase del hecho, no en un remate como «¿qué pasó?» ni en «investigan posible hurto» tras los dos puntos.
-    hip = bool(RX_HIPOTESIS.search(frase_del_hecho(tn, principal)))
+    # Una alerta ambiental habla de riesgo por naturaleza: la duda no la vuelve anuncio.
+    # En ambiente, «deja 60 hectáreas… y amenaza con extenderse» o «sacudió Japón… posibles réplicas» ya ocurrió.
+    ya_ocurrio = principal["foco"] == "Ambiente y clima" and re.search(r"\b(?:deja|dejo|consume|consumio|afecta|afecto|arrasa|sacudio|sacude)\b", tn)
+    hip = principal["id"] != "alerta_ambiental" and not ya_ocurrio and bool(RX_HIPOTESIS.search(frase_del_hecho(tn, principal)))
     neg = bool(RX_NEGACION.search(tn))
     for t in elegidos:
         valor, clase, frag = sacar_cifra(tn, t)
