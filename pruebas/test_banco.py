@@ -32,8 +32,18 @@ def test_ids_ampliacion_en_orden_sin_repetir(tmp_path):
     assert b.ids_ampliacion(str(tmp_path)) == ["b1", "a2", "c3"]
 
 
-def test_ampliacion_real_tiene_500_id_y_etiquetas():
+def test_ampliaciones_reales_tienen_1300_id_y_etiquetas():
     ids = b.ids_ampliacion()
     et = b.leer_etiquetas()
-    assert len(ids) == 500 and len(set(ids)) == 500
-    assert set(range(1, 1501)) <= set(et)
+    assert len(ids) == 1300 and len(set(ids)) == 1300
+    assert set(range(1, 2301)) <= set(et)
+
+
+def test_ciegas_y_texto_de_calidad():
+    c = b.leer_ciegas()
+    assert c and all(0 < x["precision_pct"] <= 100 and x["titulares"] >= 300 for x in c)
+    res = {"todo": {"_total": dict(vp=9, fp=1, fn=1, n=20)}, "prueba": {"_total": dict(vp=3, fp=1, fn=0, n=6)}}
+    t = b.texto_calidad(res, [dict(precision_pct=76.3, cobertura_pct=82.3, titulares=300)], "x.1")
+    assert t.startswith("a ciegas: precisión 76.3 % · cobertura 82.3 % · 300 titulares") and "banco: precisión 90.0 %" in t and t.endswith("reglas x.1")
+    assert b.texto_calidad(res, [], "x.1").startswith("prueba: precisión 75.0 %")
+    assert len(t) <= 250

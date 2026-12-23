@@ -567,3 +567,27 @@ def test_alertas_y_hechos_ambientales_no_son_anuncio():
     assert _tipo("Aumenta el riesgo de incendios forestales en Tolima: 30 municipios en alerta roja") == "alerta_ambiental"
     assert _tipo("Incendio forestal deja 40 hectáreas afectadas y amenaza con extenderse a Chía") == "incendio_forestal"
     assert _tipo("Lluvias en Perú dejan 20 fallecidos") == "inundacion"
+
+
+def test_reglas_2026_12_24():
+    # Guía, regla 5: ataque a bala con un muerto es homicidio; contra policías es ataque a la fuerza pública.
+    assert _tipo("Atentado a bala en Montería dejó una víctima mortal") == "homicidio"
+    assert _tipo("Ataque armado en Suárez deja dos policías muertos frente a la estación") == "ataque_fuerza_publica"
+    assert _tipo("Asesinan a cabo del Ejército en Tame cuando salía de su casa") == "ataque_fuerza_publica"
+    # Guía, regla 4: varias muertes en ataques distintos no son masacre; tres en el mismo ataque sí.
+    assert _tipo("Cuatro personas asesinadas en ataques sicariales en Sincelejo") == "homicidio"
+    assert _tipo("Ataque armado en Tierralta: cinco muertos y dos heridos") == "masacre"
+    assert _tipo("Hallaron muertos a cuatro mineros que estaban secuestrados en Segovia") == "masacre"
+    # Reacciones y seguimientos sin datos del hecho.
+    assert _tipo("Senador respalda al alcalde tras el atentado en Cali") == "ninguno"
+    assert _tipo("Exministro pone en duda el atentado contra el gobernador") == "ninguno"
+    assert _tipo("Más de 40 prófugos han sido capturados en Pereira este año") == "ninguno"
+    # Ambiente: cifras de lluvias, récords y recuperación tras un sismo.
+    assert _tipo("Las lluvias asociadas a La Niña dejan 30 muertos en Bolivia") == "inundacion"
+    assert _tipo("Ideam registra 9 nuevos récords de temperatura en la costa") == "alerta_ambiental"
+    assert _tipo("Gobierno destina recursos para colegios tras terremoto") == "ninguno"
+    assert _tipo("Liberan 12 tortugas carey en playas de San Andrés") == "rescate_especies"
+    # Hallazgos y destrucción en el sitio.
+    assert _tipo("Ejército halló depósito con explosivos del ELN en Teorama") == "incautacion"
+    assert _tipo("Detonan artefacto explosivo encontrado en una vía de Florencia") == "ninguno"
+    assert _tipo("Capturan a dos hombres tras hurto a un supermercado: recuperaron mercancía") == "captura"

@@ -121,8 +121,8 @@ var bloqueBase13 = function () {
     }).join('') : '<div class="h11t"><span>Ninguno reportado</span></div>') + '</div>';
   };
   var lista = hs.slice().sort(function (a, b) { return b.nivel - a.nivel || b.medios - a.medios || fechaHecho11(b.ultima) - fechaHecho11(a.ultima); }).slice(0, 8);
-  var cal = S.H.calidad ? '<span>Calidad del motor: ' + esc(S.H.calidad.replace(/^prueba: /, '').split(' · ').slice(0, 2).join(' · ').replace(/(\d)\.(\d)/g, '$1,$2')) +
-    ayuda('Mil titulares reales etiquetados uno por uno, sin ver la respuesta del motor; 300 se apartan solo para medir. Las etiquetas las puso Claude, sin revisión humana. La meta es 95 % de precisión y 85 % de cobertura; mientras no se alcance, el bloque sigue marcado como prueba.') + '</span>' : '';
+  var cal = S.H.calidad ? '<span>Calidad del motor: ' + esc(S.H.calidad.replace(/^(?:prueba|a ciegas): /, '').split(' · ').slice(0, 2).join(' · ').replace(/(\d)\.(\d)/g, '$1,$2')) +
+    ayuda('Medida a ciegas: titulares reales que el motor no había visto, etiquetados uno por uno antes de mirar su respuesta. Las etiquetas las puso Claude, sin revisión humana. La meta es 95 % de precisión y 85 % de cobertura; mientras no se alcance, el bloque sigue marcado como prueba.') + '</span>' : '';
   return '<div class="p h11">' + titulo + resumen13(hs) + acciones +
     '<div class="h11res"><span>Las cifras son las reportadas en titulares y se ven hecho por hecho</span>' + cal + '</div>' +
     '<div class="h11col">' + col('desfavorable', 'ne', 'Efecto desfavorable') + col('favorable', 'po', 'Efecto favorable') + col('sin efecto', 'si', 'Sin efecto marcado') + '</div>' +
@@ -292,7 +292,7 @@ function pintarMetodo13() {
     '<li>Cuando las reglas mejoran y un hecho ya no se detecta, no se borra: queda retirado con su motivo y deja de contarse' + (ret ? '. Hoy hay ' + fN(ret) + ' retirados' : '') + '.</li></ul>' +
     '<h3>Cuánto acierta el motor</h3>' +
     (prec ? '<div class="gq">' + gq(prec + ' %', 'precisión (meta 95 %): de lo que el motor llama hecho, cuánto lo es') + gq((cob || '?') + ' %', 'cobertura (meta 85 %): de los hechos reales, cuántos encuentra') + gq('95 % y 85 %', 'meta de precisión y de cobertura') + '</div>' : '<p>La medida de calidad aparece después de la próxima evaluación.</p>') +
-    '<p>Se mide con un banco de 1.000 titulares reales etiquetados uno por uno sin ver la respuesta del motor. 300 se apartan y nunca se usan para ajustar reglas: solo sirven para medir. Las etiquetas las puso Claude, sin revisión humana, así que es una medida de referencia y no una auditoría independiente. Mientras no se alcance la meta, los hechos siguen marcados <b>en prueba</b>' + (reglas ? '. Versión de reglas: ' + esc(reglas) : '') + '.</p>' +
+    '<p>Se mide a ciegas: con titulares reales que el motor no había visto, etiquetados uno por uno antes de mirar su respuesta. Las etiquetas las puso Claude, sin revisión humana, así que es una medida de referencia y no una auditoría independiente. Mientras no se alcance la meta, los hechos siguen marcados <b>en prueba</b>' + (reglas ? '. Versión de reglas: ' + esc(reglas) : '') + '.</p>' +
     '<h3>Cobertura de los últimos 7 días</h3>' +
     '<div class="gq">' + gq(fN(sem.length), 'hechos vigentes') + gq(fN(varios), 'contados por varios medios') + gq(fN(conCifra), 'con cifra en el titular') + gq(fN(Object.keys(dep).length) + ' de ' + fN(lugares.length), 'departamentos y Bogotá con al menos un hecho') + '</div>' +
     (sinDep.length ? '<p>Sin hechos registrados esta semana: ' + esc(listaTxt13(sinDep.map(nomDep).sort(function (a, b) { return a.localeCompare(b, 'es'); }))) + '. Eso significa que ningún titular los reportó de forma medible, no que no haya pasado nada.</p>' : '') +

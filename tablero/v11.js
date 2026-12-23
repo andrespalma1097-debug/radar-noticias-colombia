@@ -90,7 +90,7 @@ function bloqueHechos11() {
   };
   return '<div class="p h11">' + titulo +
     '<div class="h11res"><span><b>' + fN(hs.length) + '</b> hechos a partir de <b>' + fN(notas) + '</b> notas</span><span>Las cifras son las reportadas en titulares</span>' +
-    (S.H.calidad ? '<span>Calidad del motor: ' + esc(S.H.calidad.replace(/^prueba: /, '').split(' · ').slice(0, 2).join(' · ').replace(/(\d)\.(\d)/g, '$1,$2')) + ayuda('Mil titulares reales etiquetados uno por uno, sin ver la respuesta del motor; 300 se apartan solo para medir. Las etiquetas las puso Claude, sin revisión humana. La meta es 95 % de precisión y 85 % de cobertura; mientras no se alcance, el bloque sigue marcado como prueba.') + '</span>' : '') + '</div>' +
+    (S.H.calidad ? '<span>Calidad del motor: ' + esc(S.H.calidad.replace(/^(?:prueba|a ciegas): /, '').split(' · ').slice(0, 2).join(' · ').replace(/(\d)\.(\d)/g, '$1,$2')) + ayuda('Medida a ciegas: titulares reales que el motor no había visto, etiquetados uno por uno antes de mirar su respuesta. Las etiquetas las puso Claude, sin revisión humana. La meta es 95 % de precisión y 85 % de cobertura; mientras no se alcance, el bloque sigue marcado como prueba.') + '</span>' : '') + '</div>' +
     '<div class="h11col">' + col('desfavorable', 'ne', 'Efecto desfavorable') + col('favorable', 'po', 'Efecto favorable') + col('sin efecto', 'si', 'Sin efecto marcado') + '</div>' +
     '<div class="h11l"><h4>Los hechos con más efecto · toca uno para ver sus notas</h4>' + lista.map(fila).join('') + '</div></div>';
 }

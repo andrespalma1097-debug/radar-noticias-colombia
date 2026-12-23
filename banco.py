@@ -15,7 +15,8 @@ Los titulares quedan solo en la hoja privada. El repositorio guarda las etiqueta
 
 Cómo se etiquetó: cada titular se leyó sin ver lo que respondía el motor y se le asignó el tipo de hecho que reporta
 (o «ninguno»), la cifra si la trae y si el hecho ya ocurrió. Las etiquetas las puso Claude, sin revisión humana.
-El 30 % del banco (filas con número terminado en 7, 8 o 9) es de prueba: nunca se usa para ajustar reglas, solo para medir.
+El 30 % del banco (filas con número terminado en 7, 8 o 9) es de prueba. Desde el 23 de diciembre de 2026 esa partición ya se miró,
+así que la cifra honesta es la medida a ciegas (pruebas/banco/ciegas.csv): titulares nuevos medidos una sola vez antes de ver sus errores.
 """
 import csv
 import hashlib
@@ -27,6 +28,7 @@ import hechos as hx
 N_BANCO = 1000
 COL_BANCO = ["n", "id", "titulo", "fuente", "categoria", "departamento", "particion"]
 RUTA_ETIQUETAS = os.path.join(os.path.dirname(__file__), "pruebas", "banco", "etiquetas.csv")
+RUTA_CIEGAS = os.path.join(os.path.dirname(__file__), "pruebas", "banco", "ciegas.csv")
 DIR_BANCO = os.path.join(os.path.dirname(__file__), "pruebas", "banco")
 
 
@@ -70,6 +72,29 @@ def leer_etiquetas(ruta=RUTA_ETIQUETAS):
             v = fila.get("valor", "").strip()
             et[int(fila["n"])] = (fila["tipo"].strip(), float(v.replace(",", ".")) if v else None)
     return et
+
+
+def leer_ciegas(ruta=RUTA_CIEGAS):
+    """Mediciones a ciegas: titulares nuevos que se etiquetaron y se midieron una sola vez, antes de mirar los errores.
+    Es la cifra honesta; después esas filas entran al banco y ya sirven para ajustar."""
+    if not os.path.exists(ruta):
+        return []
+    with open(ruta, encoding="utf-8") as f:
+        return [dict(r, precision_pct=float(r["precision_pct"]), cobertura_pct=float(r["cobertura_pct"]), titulares=int(r["titulares"]))
+                for r in csv.DictReader(f)]
+
+
+def texto_calidad(res, ciegas, reglas):
+    """Línea de ESTADO: primero la última medida a ciegas, si la hay; después el banco completo."""
+    g = res.get("todo", {}).get("_total", {})
+    banco = (f"banco: precisión {pct(g.get('vp', 0), g.get('vp', 0) + g.get('fp', 0))} % · "
+             f"cobertura {pct(g.get('vp', 0), g.get('vp', 0) + g.get('fn', 0))} % · {g.get('n', 0)} titulares · reglas {reglas}")
+    if not ciegas:
+        p = res.get("prueba", {}).get("_total", {})
+        return (f"prueba: precisión {pct(p.get('vp', 0), p.get('vp', 0) + p.get('fp', 0))} % · "
+                f"cobertura {pct(p.get('vp', 0), p.get('vp', 0) + p.get('fn', 0))} % · {p.get('n', 0)} titulares · reglas {reglas}")
+    c = ciegas[-1]
+    return f"a ciegas: precisión {c['precision_pct']} % · cobertura {c['cobertura_pct']} % · {c['titulares']} titulares no vistos · {banco}"
 
 
 def evaluar(filas, etiquetas):
@@ -222,10 +247,7 @@ def main():
     salida = [["" if c is None else c for c in f] for f in salida]
     hoja.clear()
     hoja.update(values=salida, range_name="A1", value_input_option=ValueInputOption.raw)
-    g = res.get("prueba", {}).get("_total", {})
-    prec = pct(g.get("vp", 0), g.get("vp", 0) + g.get("fp", 0))
-    cob = pct(g.get("vp", 0), g.get("vp", 0) + g.get("fn", 0))
-    etl.marcar_estado(libro, 8, "calidad", f"prueba: precisión {prec} % · cobertura {cob} % · {g.get('n', 0)} titulares · reglas {hx.VERSION_REGLAS}")
+    etl.marcar_estado(libro, 8, "calidad", texto_calidad(res, leer_ciegas(), hx.VERSION_REGLAS))
     return 0
 
 
