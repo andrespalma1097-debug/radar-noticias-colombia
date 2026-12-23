@@ -186,7 +186,7 @@ def main():
         if faltan:
             print(f"No están en NOTICIAS: {len(faltan)} id. No se agrega nada para no correr la numeración.")
             return 1
-        salida = [[ultimo + k + 1, "'" + x["id"], x["titulo"], x["fuente"], x["categoria"], x["departamento"], particion(ultimo + k + 1)]
+        salida = [[ultimo + k + 1, x["id"], x["titulo"], x["fuente"], x["categoria"], x["departamento"], particion(ultimo + k + 1)]
                   for k, x in enumerate(por_id[i] for i in nuevos)]
         salida = [[("'" + c) if isinstance(c, str) and c[:1] in "=+-@" else c for c in f] for f in salida]
         if salida:
