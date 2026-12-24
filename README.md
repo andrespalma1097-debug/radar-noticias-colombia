@@ -59,7 +59,7 @@ flowchart LR
 | Transformación | Limpieza, clasificación por reglas públicas, ubicación con reglas de ambigüedad y agrupación en noticias únicas. |
 | Carga | Escritura en Sheets con reintentos ante errores pasajeros. Si la carga sale incompleta se detiene en vez de sesgar totales. |
 | Respaldo | 30 copias diarias de la hoja con verificación de filas y totales; la base de hechos con copia diaria y mensual. |
-| Calidad | Precisión y cobertura del motor de hechos medidas contra un banco de titulares etiquetados (metas: 95 % y 85 %). |
+| Calidad | El motor de hechos combina reglas de texto y un clasificador entrenado con 2.900 titulares etiquetados (`modelo.py`, Python puro). Precisión y cobertura se miden a ciegas con titulares nuevos (metas: 95 % y 85 %). |
 
 ## Capturas
 

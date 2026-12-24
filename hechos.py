@@ -31,10 +31,11 @@ import sys
 from datetime import date, datetime, timedelta, timezone
 
 import catalogos as cat
+import modelo
 
 ZONA_TXT = "America/Bogota"
 FOCOS = ("Seguridad y orden público", "Ambiente y clima")
-VERSION_REGLAS = "2026-12-24.1"
+VERSION_REGLAS = "2026-12-24.3"
 
 # ---------------------------------------------------------------- 1. normalizar
 
@@ -381,8 +382,8 @@ def sacar_cifra(tn, tipo):
 
 # ---------------------------------------------------------------- detector por noticia
 
-def detectar(titulo, categoria):
-    """Lo que dice un titular: [(tipo, valor, clase, fragmento, estado)] o [] si no reporta ningún hecho medible.
+def detectar_reglas(titulo, categoria):
+    """Solo las reglas de texto. Lo que dice un titular: [(tipo, valor, clase, fragmento, estado)] o [] si no reporta ningún hecho medible.
     También devuelve el motivo cuando se descartó por un caso difícil."""
     tn = normalizar(titulo)
     motivo = caso_dificil(tn)
@@ -484,6 +485,29 @@ def detectar(titulo, categoria):
             "actualizado" if RX_ACTUALIZA.search(tn) else "ocurrido")
         salida.append((t, valor, clase, frag, estado))
     return salida, None
+
+
+def detectar(titulo, categoria):
+    """Lo que dice un titular según las reglas y el clasificador de modelo.py, que puede descartar un hecho o añadir uno
+    cuando ningún patrón encaja (ver modelo.py).
+    Devuelve [(tipo, valor, clase, fragmento, estado)] y el motivo cuando no hay hecho."""
+    salida, motivo = detectar_reglas(titulo, categoria)
+    try:
+        prob = modelo.probabilidades(normalizar(titulo), categoria)
+    except OSError:
+        return salida, motivo
+    contados = [h for h in salida if h[4] not in ("anunciado", "seguimiento")]
+    regla = contados[0][0]["id"] if contados else "ninguno"
+    final = modelo.decidir(regla, prob, puede_agregar=not salida and motivo == "sin hecho")
+    if final == regla:
+        return salida, motivo
+    if final == "ninguno":
+        return [h for h in salida if h[4] in ("anunciado", "seguimiento")], "descartado por el modelo"
+    tn = normalizar(titulo)
+    valor, clase, frag = sacar_cifra(tn, TIPO[final])
+    if RX_NEGACION.search(tn) and TIPO[final]["unidad"] in ("víctimas",):
+        valor, clase, frag = None, None, None
+    return [(TIPO[final], valor, clase, frag, "ocurrido")], None
 
 
 # ---------------------------------------------------------------- 6. uniones

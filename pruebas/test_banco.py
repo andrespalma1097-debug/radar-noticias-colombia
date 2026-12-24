@@ -32,11 +32,11 @@ def test_ids_ampliacion_en_orden_sin_repetir(tmp_path):
     assert b.ids_ampliacion(str(tmp_path)) == ["b1", "a2", "c3"]
 
 
-def test_ampliaciones_reales_tienen_1300_id_y_etiquetas():
+def test_ampliaciones_reales_tienen_1900_id_y_etiquetas():
     ids = b.ids_ampliacion()
     et = b.leer_etiquetas()
-    assert len(ids) == 1300 and len(set(ids)) == 1300
-    assert set(range(1, 2301)) <= set(et)
+    assert len(ids) == 1900 and len(set(ids)) == 1900
+    assert set(range(1, 2901)) <= set(et)
 
 
 def test_ciegas_y_texto_de_calidad():

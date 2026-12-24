@@ -1,6 +1,6 @@
 # Guía de etiquetado del banco de titulares
 
-El banco tiene 1.500 titulares de Seguridad y orden público y de Ambiente y clima, tomados de la hoja NOTICIAS con una muestra fija. Las filas 1 a 1.000 salieron de `banco.py exportar` el 12 de diciembre de 2026. Las filas 1.001 a 1.500 son noticias publicadas desde el 13 de diciembre que no estaban en el banco; sus id están en `ampliacion_20261223.txt` y `banco.py ampliar` las copia a la hoja. Los titulares están solo en la hoja privada BANCO; aquí se guardan las etiquetas por número de fila y los id.
+El banco empezó con 1.500 titulares de Seguridad y orden público y de Ambiente y clima, tomados de la hoja NOTICIAS con una muestra fija. Las filas 1 a 1.000 salieron de `banco.py exportar` el 12 de diciembre de 2026. Las filas 1.001 a 1.500 son noticias publicadas desde el 13 de diciembre que no estaban en el banco; sus id están en `ampliacion_20261223.txt` y `banco.py ampliar` las copia a la hoja. Los titulares están solo en la hoja privada BANCO; aquí se guardan las etiquetas por número de fila y los id.
 
 Las etiquetas las puso Claude, leyendo cada titular sin ver lo que respondía el motor: las filas 1 a 1.000 el 12 de diciembre y las filas 1.001 a 1.500 el 23 de diciembre de 2026. No tuvieron revisión humana. Por eso la precisión y la cobertura que salen de este banco se publican como una medida de referencia, no como una auditoría independiente.
 
@@ -45,6 +45,7 @@ Cada ajuste se hace mirando solo la partición de ajuste. La de prueba se mide u
 | 2026-12-23.2, banco completo de 1.500 | 95,4 % / 94,2 % | 76,2 % / 79,1 % |
 | 2026-12-24.1, banco de 1.500 (prueba ya mirada) | 95,8 % / 94,4 % | 87,9 % / 87,9 % |
 
+
 Qué cambió en 2026-12-23.1, siempre con reglas generales y no con titulares sueltos:
 
 - Al normalizar, «un» pasa a «1»; los patrones que decían «en un ataque» ya aceptan las dos formas.
@@ -79,12 +80,15 @@ Con las reglas 2026-12-23.2 el motor pasa las metas en la partición de ajuste (
 Desde el 23 de diciembre de 2026 la partición de prueba ya se miró para corregir reglas, así que dejó de ser una medida limpia.
 La cifra honesta sale de titulares nuevos: se sacan de NOTICIAS sin repetir el banco, se etiquetan sin correr el motor y se miden
 una sola vez, antes de ver sus errores. El resultado queda en `ciegas.csv` y `banco.py evaluar` lo publica primero en ESTADO.
-Después esas filas entran al banco (`ampliacion_20261224.txt`, filas 1.501 a 2.300) y ya sirven para ajustar.
+Después esas filas entran al banco (`ampliacion_20261224.txt`, filas 1.501 a 2.300; `ampliacion_20261224b.txt`, 2.301 a 2.600;
+`ampliacion_20261224c.txt`, 2.601 a 2.900) y ya sirven para ajustar y entrenar.
 
 | Muestra | Reglas medidas | Precisión / cobertura a ciegas | Después de ajustar con ellas |
 |---|---|---|---|
 | Filas 1.501 a 2.000 (500 titulares, 244 hechos) | 2026-12-23.3, intermedia | 76,6 % / 79,1 % | 97,9 % / 93,9 % |
 | Filas 2.001 a 2.300 (300 titulares, 141 hechos) | 2026-12-23.4, intermedia | 76,3 % / 82,3 % | 91,0 % / 91,0 % |
+| Filas 2.301 a 2.600 (300 titulares, 144 hechos) | 2026-12-24.2, reglas + modelo, intermedia | 79,7 % / 70,8 % (solo reglas: 72,1 % / 73,6 %) | no se ajustó: solo entrenan el modelo |
+| Filas 2.601 a 2.900 (300 titulares, 122 hechos) | **2026-12-24.3, reglas + modelo, publicada** | **77,9 % / 83,6 %** (solo reglas: 67,4 % / 79,5 %) | no se ajustó: solo entrenan el modelo |
 
 Lectura honesta: con titulares que nunca vio, el motor acierta cerca de 3 de cada 4 veces que dice «hecho» y encuentra cerca de
 4 de cada 5 hechos. Cada ronda sube mucho lo ya visto y poco lo nuevo: las reglas de texto se quedan cortas ante la variedad de
@@ -109,3 +113,29 @@ Qué cambió en 2026-12-24.1, siempre con reglas generales:
   temperatura, emergencias declaradas, glaciares, «en alerta por incendios». No: planes para prevenir, permisos, alumbrados.
   Sismo: no cuentan la reconstrucción «tras terremoto», los balances del año ni las metáforas («terremoto en el fútbol»).
 - Cifras agregadas: porcentajes, «oleada de», «durante el fin de semana».
+
+## El clasificador (reglas 2026-12-24.3)
+
+Más reglas ya no subían la medida a ciegas, así que desde 2026-12-24.3 un clasificador vota junto a ellas (`modelo.py`).
+Es una regresión logística sobre palabras y trozos de palabras del titular, entrenada con las etiquetas de este banco. Corre en
+Python puro desde `modelo_hechos.json.gz`; scikit-learn solo hace falta para volver a entrenarlo.
+
+- Si las reglas ven un hecho y el modelo da más de 90 % a «ninguno», el hecho se descarta.
+- Si ningún patrón encaja y el modelo da más de 60 % a un tipo, se añade ese hecho.
+- El modelo nunca cambia el tipo de las reglas ni revive un titular que ellas descartaron a propósito (reacción, seguimiento,
+  decisión judicial, caso difícil). Esas distinciones salen de esta guía.
+
+Cómo se eligió, sin mirar la medida final: la regularización y los umbrales se probaron entrenando con las filas 1 a 1.500 y
+midiendo en 1.501 a 2.000 con las reglas de esa fecha; se confirmaron con 1 a 2.000 contra 2.001 a 2.300. La primera versión
+(2026-12-24.2) también dejaba al modelo cambiar el tipo y descartaba desde 80 %. Su medida a ciegas (filas 2.301 a 2.600) subió la
+precisión pero bajó la cobertura, y en las pruebas cambiaba «asesinan a 13 personas» de masacre a homicidio. Se corrigió el diseño
+y la versión publicada se midió con 300 titulares nuevos (filas 2.601 a 2.900), etiquetados antes de correrla: **77,9 % de precisión
+y 83,6 % de cobertura**, frente a 67,4 % y 79,5 % de las reglas solas con esos mismos titulares. Esa medida usó el modelo entrenado
+con 2.600 titulares; el publicado se volvió a entrenar con los 2.900, con la misma configuración.
+
+Lectura honesta: el modelo sube unos diez puntos la precisión sin perder cobertura, pero la meta del 95 % sigue lejos y los hechos
+siguen **en prueba**. Lo que más falla ahora: alertas de El Niño (advertencia frente a nota de servicio), sismos de portales que repiten
+«terremoto hoy», y la frontera entre atentado y ataque a la fuerza pública. Las etiquetas siguen sin revisión humana.
+
+Para volver a entrenar (en un equipo con scikit-learn): exportar la hoja BANCO como lista de `{"n", "titulo", "categoria"}` y correr
+`python modelo.py entrenar titulares.json`.

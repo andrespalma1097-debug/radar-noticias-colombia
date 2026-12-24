@@ -137,10 +137,10 @@ pintarMetodo13 = function () {
     '</dl></section>' +
 
     /* 5. Calidad */
-    '<section class="cd29"><h3>Cuánto acierta</h3><p class="sb29">El tema, el lugar y la gravedad salen de reglas automáticas. Así se mide el motor de hechos.</p>' +
+    '<section class="cd29"><h3>Cuánto acierta</h3><p class="sb29">El tema, el lugar y la gravedad salen de reglas automáticas. Los hechos salen de reglas y de un clasificador entrenado con titulares etiquetados uno por uno. Así se mide.</p>' +
       (prec ? '<div class="kp29">' + kp(prec + ' %', 'precisión (meta 95 %): de lo que el motor llama hecho, cuánto lo es') + kp((cob || '?') + ' %', 'cobertura (meta 85 %): de los hechos reales, cuántos encuentra') + kp(fN(sem.length), 'hechos en los últimos 7 días') + kp(fN(semVarios), 'de ellos contados por varios medios') + kp(fN(ret), 'retirados al mejorar las reglas') + '</div>'
         : '<div class="kp29">' + kp(S.H ? fN(sem.length) : '…', 'hechos en los últimos 7 días') + kp(S.H ? fN(semVarios) : '…', 'contados por varios medios') + kp(S.H ? fN(ret) : '…', 'retirados al mejorar las reglas') + '</div><p>La medida de precisión aparece después de la próxima evaluación.</p>') +
-      '<p style="margin:12px 0 0">' + (ciega35 ? 'Se mide a ciegas con ' + fN(nP29) + ' titulares reales que el motor no había visto, etiquetados uno por uno antes de mirar su respuesta. Es la cifra honesta' + (banco35 ? ': con el banco completo de ' + fN(+banco35[3]) + ' titulares, que ya se usó para ajustar las reglas, da ' + banco35[1].replace('.', ',') + ' % y ' + banco35[2].replace('.', ',') + ' %' : '') + '.'
+      '<p style="margin:12px 0 0">' + (ciega35 ? 'Se mide a ciegas con ' + fN(nP29) + ' titulares reales que el motor no había visto, etiquetados uno por uno antes de mirar su respuesta. Es la cifra honesta' + (banco35 ? ': con el banco completo de ' + fN(+banco35[3]) + ' titulares, que ya se usó para ajustar las reglas y entrenar el clasificador, da ' + banco35[1].replace('.', ',') + ' % y ' + banco35[2].replace('.', ',') + ' %' : '') + '.'
         : 'Se prueba con ' + (nP29 ? fN(Math.round(nP29 / 0.3)) : 'más de 1.000') + ' titulares reales etiquetados uno por uno; ' + (nP29 ? fN(nP29) : 'el 30 %') + ' se guardan aparte y solo sirven para medir.') + ' Las etiquetas las puso una IA (Claude) sin revisión humana, así que es una referencia y no una auditoría independiente. Mientras no se alcance la meta, los hechos se marcan <b>en prueba</b>' + (reglas ? '. Versión de reglas: ' + esc(reglas) : '') + '.</p>' +
     '</section>' +
 

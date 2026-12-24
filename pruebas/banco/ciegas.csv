@@ -1,3 +1,5 @@
 fecha,filas,reglas,precision_pct,cobertura_pct,titulares
 2026-12-23,1501-2000,2026-12-23.3 (intermedia sin publicar),76.6,79.1,500
 2026-12-23,2001-2300,2026-12-23.4 (intermedia sin publicar),76.3,82.3,300
+2026-12-23,2301-2600,2026-12-24.2 (reglas 2026-12-24.1 + modelo; intermedia sin publicar),79.7,70.8,300
+2026-12-23,2601-2900,2026-12-24.3 (reglas 2026-12-24.1 + modelo con 2.600 titulares),77.9,83.6,300
