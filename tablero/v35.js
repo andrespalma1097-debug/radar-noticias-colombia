@@ -159,7 +159,7 @@ tiempo21 = (function (base) {
     var viejo = serie19; serie19 = function () { return r; };
     var html; try { html = base(hs); } finally { serie19 = viejo; }
     var c = A35.cif, i = c.fechas.indexOf(c.hoy), hoyN = i >= 0 ? suma(Object.keys(c.grupo).map(function (g) { return c.grupo[g][i] || 0; })) : 0;
-    if (todos19() && !S.rango35) html = html.replace(/<\/section>$/, '<p class="to35">Desde el ' + largo35(c.fechas[0]) + ': <b>' + fN(c.total) + '</b> notas analizadas' + (hoyN ? ', ' + fN(hoyN) + ' de ellas hoy' : '') + '. Es la misma cifra de la hoja de vida.</p></section>');
+    if (todos19() && !S.rango35) html = html.slice(0, html.lastIndexOf('</section>')) + ('<p class="to35">Desde el ' + largo35(c.fechas[0]) + ': <b>' + fN(c.total) + '</b> notas analizadas' + (hoyN ? ', ' + fN(hoyN) + ' de ellas hoy' : '') + '. Es la misma cifra de la hoja de vida.</p></section>');
     return html;
   };
 })(tiempo21);
