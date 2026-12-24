@@ -711,11 +711,12 @@ function notasPorDia35_(hoja) {
   const o = { cab: cab, pos: p, total: {}, filas: {}, tema: {}, grupo: {} };
   if (n < 2 || !('fecha' in p)) return o;
   const col = function (c) { return c in p ? hoja.getRange(2, p[c] + 1, n - 1, 1).getDisplayValues() : null; };
-  const fe = col('fecha'), te = col('categoria'), gr = col('grupo'), ti = col('tipo_contenido');
+  const fe = col('fecha'), te = col('categoria'), gr = col('grupo'), ti = col('tipo_contenido'), hoy = hoy35_();
   const sumar = function (m, d, k) { const x = m[d] || (m[d] = {}); x[k] = (x[k] || 0) + 1; };
   for (let i = 0; i < fe.length; i++) {
     const d = dia35_(fe[i][0]);
-    if (!d) continue;
+    // Una nota con fecha futura es un error de la fuente: no cuenta.
+    if (!d || d > hoy) continue;
     o.total[d] = (o.total[d] || 0) + 1;
     (o.filas[d] || (o.filas[d] = [])).push(i + 2);
     // El entretenimiento se ve en el tablero pero no se mide, igual que en el HISTORICO.
@@ -732,7 +733,7 @@ function guardarConteo35_(ss, info) {
   const m = {}, hoy = hoy35_();
   const poner = function (d, t, k, v, f) { const c = d + '|' + t + '|' + k, a = m[c]; if (!a || v > a[3]) m[c] = [d, t, k, v, f]; };
   if (h && h.getLastRow() >= 2) {
-    h.getRange(2, 1, h.getLastRow() - 1, 5).getDisplayValues().forEach(function (f) { const d = dia35_(f[0]); if (d) poner(d, f[1], f[2], Number(f[3]) || 0, f[4] || 'notas'); });
+    h.getRange(2, 1, h.getLastRow() - 1, 5).getDisplayValues().forEach(function (f) { const d = dia35_(f[0]); if (d && d <= hoy) poner(d, f[1], f[2], Number(f[3]) || 0, f[4] || 'notas'); });
   } else {
     if (!h) h = ss.insertSheet(ARCH35.CONTEO);
     // Primera vez: los días que ya salieron de NOTICIAS se toman de la muestra diaria del HISTORICO.
@@ -754,7 +755,8 @@ function guardarConteo35_(ss, info) {
 
 function hojaArchivo35_(ss) {
   let h = ss.getSheetByName(ARCH35.HOJA);
-  if (!h) { h = ss.insertSheet(ARCH35.HOJA); h.getRange(1, 1, 1, 4).setNumberFormat('@').setValues([['fecha', 'notas', 'partes', 'datos comprimidos']]); h.setFrozenRows(1); }
+  if (!h) h = ss.insertSheet(ARCH35.HOJA);
+  if (h.getLastRow() < 1) { h.getRange(1, 1, 1, 4).setNumberFormat('@').setValues([['fecha', 'notas', 'partes', 'datos comprimidos']]); h.setFrozenRows(1); SpreadsheetApp.flush(); }
   return h;
 }
 
@@ -767,21 +769,23 @@ function leerArchivo35_(h) {
 }
 
 /** Arma un día con las mismas columnas que «datos» y lo guarda en una fila de ARCHIVO, partido en trozos de 45.000 caracteres. */
-function archivarDia35_(ss, hoja, info, d, ha, prev) {
+function archivarDia35_(ss, hoja, info, d, ha, prev, limite) {
   const pos = info.pos, ncol = hoja.getLastColumn(), idx = info.filas[d] || [], filas = [];
   const mesPrimero = /^en_US/.test(String(ss.getSpreadsheetLocale ? ss.getSpreadsheetLocale() : ''));
   const txt = function (v, n) { return String(v == null ? '' : v).slice(0, n); };
   const url = function (v, re) { v = String(v || ''); return re.test(v) ? v.slice(0, 2000) : ''; };
-  // Las filas de un día suelen ir seguidas: se leen por tramos para no traer la hoja entera.
+  // Las filas de un día suelen ir seguidas: se leen por tramos cortos (máximo 400 filas) para que la hoja responda rápido.
   let k = 0;
   while (k < idx.length) {
     let fin = k;
-    while (fin + 1 < idx.length && idx[fin + 1] - idx[fin] < 200) fin++;
-    const a = idx[k], b = idx[fin], vals = hoja.getRange(a, 1, b - a + 1, ncol).getValues(), vis = hoja.getRange(a, 1, b - a + 1, ncol).getDisplayValues();
+    if (limite && Date.now() > limite) return -1;
+    while (fin + 1 < idx.length && idx[fin + 1] - idx[fin] < 25 && idx[fin + 1] - idx[k] < 400) fin++;
+    const a = idx[k], b = idx[fin], vals = hoja.getRange(a, 1, b - a + 1, ncol).getValues(), pub = hoja.getRange(a, pos.publicado + 1, b - a + 1, 1).getDisplayValues(), quiero = {};
+    for (let j = k; j <= fin; j++) quiero[idx[j] - a] = 1;
     for (let i = 0; i < vals.length; i++) {
       const f = vals[i];
-      if (dia35_(vis[i][pos.fecha]) !== d) continue;
-      const ts = fechaTexto_(vis[i][pos.publicado], mesPrimero) || fechaBogota_(f[pos.publicado], 'UTC');
+      if (!quiero[i]) continue;
+      const ts = fechaTexto_(pub[i][0], mesPrimero) || fechaBogota_(f[pos.publicado], 'UTC');
       // Mismo orden de columnas que datos_(): el tablero las lee igual.
       filas.push([
         ts, txt(f[pos.categoria], 60), txt(f[pos.subcategoria], 80), txt(f[pos.titulo], 400), txt(f[pos.fuente], 80), txt(f[pos.actor], 80),
@@ -825,7 +829,8 @@ function archivar35() {
     // Solo días cerrados. Un día se vuelve a archivar si llegaron notas nuevas; si NOTICIAS lo está depurando (tiene menos), se deja como estaba.
     const pend = Object.keys(info.total).filter(function (d) { return d < hoy && info.total[d] > (ya[d] ? ya[d][1] : 0); }).sort();
     for (let i = 0; i < pend.length && Date.now() - t0 < 20000; i++) {
-      const n = archivarDia35_(ss, hoja, info, pend[i], ha, ya[pend[i]]);
+      const n = archivarDia35_(ss, hoja, info, pend[i], ha, ya[pend[i]], Date.now() + 25000);
+      if (n < 0) { console.log('Archivo: ' + pend[i] + ' no alcanzó, sigue en la próxima vuelta'); break; }
       console.log('Archivo: ' + pend[i] + ' con ' + n + ' notas');
       if (!ya[pend[i]]) ya[pend[i]] = [ha.getLastRow(), n, 0];
     }
