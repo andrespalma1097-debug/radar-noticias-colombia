@@ -825,10 +825,10 @@ function archivar35() {
     const cache = CacheService.getScriptCache();
     if (cache.get('ARCH35_RECIENTE')) return;
     cache.put('ARCH35_RECIENTE', '1', ARCH35.CADA_MIN * 60);
-    const ha = hojaArchivo35_(ss), ya = leerArchivo35_(ha), hoy = hoy35_();
+    const ha = hojaArchivo35_(ss), ya = leerArchivo35_(ha), hoy = hoy35_(), t1 = Date.now();
     // Solo días cerrados. Un día se vuelve a archivar si llegaron notas nuevas; si NOTICIAS lo está depurando (tiene menos), se deja como estaba.
     const pend = Object.keys(info.total).filter(function (d) { return d < hoy && info.total[d] > (ya[d] ? ya[d][1] : 0); }).sort();
-    for (let i = 0; i < pend.length && Date.now() - t0 < 20000; i++) {
+    for (let i = 0; i < pend.length && Date.now() - t1 < 20000; i++) {
       const n = archivarDia35_(ss, hoja, info, pend[i], ha, ya[pend[i]], Date.now() + 25000);
       if (n < 0) { console.log('Archivo: ' + pend[i] + ' no alcanzó, sigue en la próxima vuelta'); break; }
       console.log('Archivo: ' + pend[i] + ' con ' + n + ' notas');
