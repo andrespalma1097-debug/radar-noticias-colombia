@@ -1,4 +1,4 @@
-/* ---------- v0.66: ondas del fondo más visibles y sin cortes ----------
+/* ---------- v0.66: ondas del fondo; v0.68: retiradas a pedido del dueño, queda solo el radar ----------
    Antes las ondas medían 540 px, empezaban 110 px fuera del borde derecho (por eso se veían cortadas)
    y tenían 12 % de opacidad (casi no se notaban). Ahora son una franja que cruza todo el ancho arriba,
    se desvanece en los dos extremos para que nunca termine en seco, y se ven unas 4 veces más.
@@ -32,10 +32,10 @@ function ondas34(c, op, fase, grosor) {
   try {
     var st = document.createElement('style');
     st.textContent =
-      'body::before{background-image:' + uri32(radar32('#22D3EE', .16, .12)) + ',' + uri32(ondas34('#A78BFA', .55, 0, 1.8)) + ',' + uri32(ondas34('#22D3EE', .34, 1.7, 1.2)) + ';' +
-      'background-repeat:no-repeat;background-position:left -190px bottom -230px,center 56px,center 96px;background-size:620px auto,100% 300px,100% 260px}' +
-      'body.light::before{background-image:' + uri32(radar32('#0B4A6F', .10, .06)) + ',' + uri32(ondas34('#0E7490', .34, 0, 1.8)) + ',' + uri32(ondas34('#6D28D9', .18, 1.7, 1.2)) + '}' +
-      '@media (max-width:760px){body::before{background-position:left -150px bottom -170px,center 48px,center 80px;background-size:380px auto,100% 200px,100% 170px}}';
+      'body::before{background-image:' + uri32(radar32('#22D3EE', .16, .12)) + ';' +
+      'background-repeat:no-repeat;background-position:left -190px bottom -230px;background-size:620px auto}' +
+      'body.light::before{background-image:' + uri32(radar32('#0B4A6F', .10, .06)) + '}' +
+      '@media (max-width:760px){body::before{background-position:left -150px bottom -170px;background-size:380px auto}}';
     document.head.appendChild(st);
   } catch (e) { /* sin estilos: queda el fondo anterior */ }
 })();

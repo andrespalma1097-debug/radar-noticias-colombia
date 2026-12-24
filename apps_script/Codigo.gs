@@ -148,6 +148,12 @@ function despachar_(req) {
       return alertaBorrar_(sesion_(req.t), req);
     case 'admin_metricas':
       return admin_(sesion_(req.t), metricas_);
+    case 'cifras':
+      sesion_(req.t);
+      return cifras35_();
+    case 'archivo':
+      sesion_(req.t);
+      return archivo35_(req);
     case 'evento': {
       const s = sesion_(req.t);
       const v = String(req.v || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 20);
@@ -688,6 +694,197 @@ function revocar_(req) {
   return listar_();
 }
 
+/* ------------------------------------------- archivo de días cerrados y cifra única de notas (v35) */
+// NOTICIAS guarda 21 días. ARCHIVO guarda cada día cerrado, comprimido y en el mismo formato de «datos»,
+// para que el tablero pueda mirar cualquier fecha pasada. NOTAS_DIA guarda cuántas notas hubo por día,
+// tema y grupo, y nunca baja aunque NOTICIAS se depure: es la cifra que muestran el tablero y la hoja de vida.
+// Antes del primer día guardado en NOTICIAS solo existe la muestra diaria del HISTORICO; esos días quedan marcados.
+const ARCH35 = { HOJA: 'ARCHIVO', CONTEO: 'NOTAS_DIA', TROZO: 45000, CADA_MIN: 15 };
+
+function dia35_(v) { const d = String(v || '').slice(0, 10); return /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(d) ? d : ''; }
+function hoy35_() { return Utilities.formatDate(new Date(), 'America/Bogota', 'yyyy-MM-dd'); }
+
+/** Fecha, tema, grupo y tipo de toda la hoja NOTICIAS: cuántas notas tiene cada día y en qué filas están. */
+function notasPorDia35_(hoja) {
+  const n = hoja.getLastRow(), cab = hoja.getRange(1, 1, 1, hoja.getLastColumn()).getValues()[0], p = {};
+  cab.forEach(function (c, i) { p[c] = i; });
+  const o = { cab: cab, pos: p, total: {}, filas: {}, tema: {}, grupo: {} };
+  if (n < 2 || !('fecha' in p)) return o;
+  const col = function (c) { return c in p ? hoja.getRange(2, p[c] + 1, n - 1, 1).getDisplayValues() : null; };
+  const fe = col('fecha'), te = col('categoria'), gr = col('grupo'), ti = col('tipo_contenido');
+  const sumar = function (m, d, k) { const x = m[d] || (m[d] = {}); x[k] = (x[k] || 0) + 1; };
+  for (let i = 0; i < fe.length; i++) {
+    const d = dia35_(fe[i][0]);
+    if (!d) continue;
+    o.total[d] = (o.total[d] || 0) + 1;
+    (o.filas[d] || (o.filas[d] = [])).push(i + 2);
+    // El entretenimiento se ve en el tablero pero no se mide, igual que en el HISTORICO.
+    if (ti && ti[i][0] === 'entretenimiento') continue;
+    sumar(o.tema, d, String(te ? te[i][0] : '') || 'Otros temas');
+    sumar(o.grupo, d, String(gr ? gr[i][0] : '') || 'Otros temas');
+  }
+  return o;
+}
+
+/** NOTAS_DIA: [fecha, tipo, clave, notas, fuente]. Cada cifra queda en el máximo que se haya visto. */
+function guardarConteo35_(ss, info) {
+  let h = ss.getSheetByName(ARCH35.CONTEO);
+  const m = {}, hoy = hoy35_();
+  const poner = function (d, t, k, v, f) { const c = d + '|' + t + '|' + k, a = m[c]; if (!a || v > a[3]) m[c] = [d, t, k, v, f]; };
+  if (h && h.getLastRow() >= 2) {
+    h.getRange(2, 1, h.getLastRow() - 1, 5).getDisplayValues().forEach(function (f) { const d = dia35_(f[0]); if (d) poner(d, f[1], f[2], Number(f[3]) || 0, f[4] || 'notas'); });
+  } else {
+    if (!h) h = ss.insertSheet(ARCH35.CONTEO);
+    // Primera vez: los días que ya salieron de NOTICIAS se toman de la muestra diaria del HISTORICO.
+    const hi = ss.getSheetByName('HISTORICO');
+    if (hi && hi.getLastRow() >= 2) {
+      hi.getRange(2, 1, hi.getLastRow() - 1, 4).getDisplayValues().forEach(function (f) {
+        const d = dia35_(f[0]);
+        if (d && d < hoy && (f[1] === 'tema' || f[1] === 'grupo')) poner(d, f[1], String(f[2]).replace(/^'/, ''), Number(f[3]) || 0, 'muestra');
+      });
+    }
+  }
+  ['tema', 'grupo'].forEach(function (t) { Object.keys(info[t]).forEach(function (d) { const x = info[t][d]; Object.keys(x).forEach(function (k) { poner(d, t, k, x[k], 'notas'); }); }); });
+  const filas = Object.keys(m).sort().map(function (c) { return m[c]; });
+  if (!filas.length) return;
+  h.getRange(1, 1, filas.length + 1, 5).setNumberFormat('@').setValues([['fecha', 'tipo', 'clave', 'notas', 'fuente']].concat(filas.map(function (f) { return [f[0], f[1], f[2], String(f[3]), f[4]]; })));
+  if (h.getLastRow() > filas.length + 1) h.getRange(filas.length + 2, 1, h.getLastRow() - filas.length - 1, 5).clearContent();
+  CacheService.getScriptCache().remove('CIF35_N');
+}
+
+function hojaArchivo35_(ss) {
+  let h = ss.getSheetByName(ARCH35.HOJA);
+  if (!h) { h = ss.insertSheet(ARCH35.HOJA); h.getRange(1, 1, 1, 4).setNumberFormat('@').setValues([['fecha', 'notas', 'partes', 'datos comprimidos']]); h.setFrozenRows(1); }
+  return h;
+}
+
+/** { fecha: [fila, notas, partes] } de lo que ya está archivado. */
+function leerArchivo35_(h) {
+  const o = {}, n = h.getLastRow();
+  if (n < 2) return o;
+  h.getRange(2, 1, n - 1, 3).getDisplayValues().forEach(function (f, i) { const d = dia35_(f[0]); if (d) o[d] = [i + 2, Number(f[1]) || 0, Number(f[2]) || 0]; });
+  return o;
+}
+
+/** Arma un día con las mismas columnas que «datos» y lo guarda en una fila de ARCHIVO, partido en trozos de 45.000 caracteres. */
+function archivarDia35_(ss, hoja, info, d, ha, prev) {
+  const pos = info.pos, ncol = hoja.getLastColumn(), idx = info.filas[d] || [], filas = [];
+  const mesPrimero = /^en_US/.test(String(ss.getSpreadsheetLocale ? ss.getSpreadsheetLocale() : ''));
+  const txt = function (v, n) { return String(v == null ? '' : v).slice(0, n); };
+  const url = function (v, re) { v = String(v || ''); return re.test(v) ? v.slice(0, 2000) : ''; };
+  // Las filas de un día suelen ir seguidas: se leen por tramos para no traer la hoja entera.
+  let k = 0;
+  while (k < idx.length) {
+    let fin = k;
+    while (fin + 1 < idx.length && idx[fin + 1] - idx[fin] < 200) fin++;
+    const a = idx[k], b = idx[fin], vals = hoja.getRange(a, 1, b - a + 1, ncol).getValues(), vis = hoja.getRange(a, 1, b - a + 1, ncol).getDisplayValues();
+    for (let i = 0; i < vals.length; i++) {
+      const f = vals[i];
+      if (dia35_(vis[i][pos.fecha]) !== d) continue;
+      const ts = fechaTexto_(vis[i][pos.publicado], mesPrimero) || fechaBogota_(f[pos.publicado], 'UTC');
+      // Mismo orden de columnas que datos_(): el tablero las lee igual.
+      filas.push([
+        ts, txt(f[pos.categoria], 60), txt(f[pos.subcategoria], 80), txt(f[pos.titulo], 400), txt(f[pos.fuente], 80), txt(f[pos.actor], 80),
+        Number(f[pos.criticidad]) || 1, Number(f[pos.puntaje_sentimiento]) || 0, txt(f[pos.ambito], 30),
+        txt(f[pos.depto_iso], 10), txt(f[pos.departamento], 60), txt(f[pos.ciudad], 80), Number(f[pos.lat]) || 0, Number(f[pos.lon]) || 0,
+        txt(f[pos.palabras_clave], 200), url(f[pos.enlace], /^https?:[/][/]/i),
+        'grupo' in pos ? txt(f[pos.grupo], 60) : '', 'tipo_contenido' in pos ? txt(f[pos.tipo_contenido], 20) : '', 'tambien' in pos ? txt(f[pos.tambien], 60) : '',
+        'imagen' in pos ? url(f[pos.imagen], /^https:[/][/][^ "'<>]+$/).slice(0, 900) : ''
+      ]);
+    }
+    k = fin + 1;
+  }
+  filas.sort(function (x, y) { return x[0] - y[0]; });
+  const gz = Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(JSON.stringify(filas), 'application/json')).getBytes());
+  // Cada trozo empieza con «z» para que la hoja nunca lo lea como número o fórmula.
+  const fila = [d, String(idx.length), ''];
+  for (let i = 0; i < gz.length; i += ARCH35.TROZO) fila.push('z' + gz.slice(i, i + ARCH35.TROZO));
+  fila[2] = String(fila.length - 3);
+  const ancho = Math.max(fila.length, prev ? prev[2] + 3 : 0);
+  while (fila.length < ancho) fila.push('');
+  if (ha.getMaxColumns() < ancho) ha.insertColumnsAfter(ha.getMaxColumns(), ancho - ha.getMaxColumns());
+  ha.getRange(prev ? prev[0] : ha.getLastRow() + 1, 1, 1, ancho).setNumberFormat('@').setValues([fila]);
+  CacheService.getScriptCache().remove('ARC35_' + d + '_N');
+  CacheService.getScriptCache().remove('ARC35L_N');
+  return filas.length;
+}
+
+/** Lo llama calentarCache cada 5 minutos: actualiza NOTAS_DIA y, cada 15 minutos, archiva hasta donde alcance en 20 segundos. */
+function archivar35() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(1000)) return;
+  try {
+    const t0 = Date.now(), ss = SpreadsheetApp.openById(CFG.SHEET_ID), hoja = ss.getSheetByName(CFG.HOJA);
+    if (!hoja) return;
+    const info = notasPorDia35_(hoja);
+    guardarConteo35_(ss, info);
+    const cache = CacheService.getScriptCache();
+    if (cache.get('ARCH35_RECIENTE')) return;
+    cache.put('ARCH35_RECIENTE', '1', ARCH35.CADA_MIN * 60);
+    const ha = hojaArchivo35_(ss), ya = leerArchivo35_(ha), hoy = hoy35_();
+    // Solo días cerrados. Un día se vuelve a archivar si llegaron notas nuevas; si NOTICIAS lo está depurando (tiene menos), se deja como estaba.
+    const pend = Object.keys(info.total).filter(function (d) { return d < hoy && info.total[d] > (ya[d] ? ya[d][1] : 0); }).sort();
+    for (let i = 0; i < pend.length && Date.now() - t0 < 20000; i++) {
+      const n = archivarDia35_(ss, hoja, info, pend[i], ha, ya[pend[i]]);
+      console.log('Archivo: ' + pend[i] + ' con ' + n + ' notas');
+      if (!ya[pend[i]]) ya[pend[i]] = [ha.getLastRow(), n, 0];
+    }
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Notas por día, tema y grupo desde el primer día medido, más el total y lo que va de hoy. Caché de 10 minutos. */
+function cifras35_() {
+  const c = cacheLeer_('CIF35');
+  if (c) return JSON.parse(c);
+  const ss = SpreadsheetApp.openById(CFG.SHEET_ID), h = ss.getSheetByName(ARCH35.CONTEO);
+  if (!h || h.getLastRow() < 2) return { ok: true, listo: false };
+  const filas = h.getRange(2, 1, h.getLastRow() - 1, 5).getDisplayValues().filter(function (f) { return dia35_(f[0]); });
+  const fechas = Array.from(new Set(filas.map(function (f) { return f[0]; }))).sort(), pos = {}, res = { ok: true, listo: true, fechas: fechas, tema: {}, grupo: {}, muestra: [], hoy: hoy35_() };
+  fechas.forEach(function (d, i) { pos[d] = i; });
+  const mu = {};
+  filas.forEach(function (f) {
+    const t = f[1] === 'tema' ? res.tema : f[1] === 'grupo' ? res.grupo : null, k = String(f[2]).replace(/[<>]/g, '').slice(0, 60);
+    if (!t || !k) return;
+    (t[k] || (t[k] = fechas.map(function () { return 0; })))[pos[f[0]]] = Number(f[3]) || 0;
+    if (f[1] === 'grupo' && f[4] === 'muestra') mu[f[0]] = 1;
+  });
+  res.muestra = Object.keys(mu).sort();
+  let total = 0;
+  Object.keys(res.grupo).forEach(function (g) { res.grupo[g].forEach(function (v) { total += v; }); });
+  res.total = total;
+  res.etl = estadoEtl_(ss).n || 0;
+  try { const ha = ss.getSheetByName(ARCH35.HOJA); res.archivo = ha ? Object.keys(leerArchivo35_(ha)).sort() : []; } catch (e) { res.archivo = []; }
+  // Titulares etiquetados del banco de calidad: la misma línea que muestra Método.
+  try { const e = ss.getSheetByName('ESTADO'), q = e && e.getLastRow() >= 8 ? String(e.getRange(8, 3).getValue() || '') : '', m = q.match(/([0-9]+) titulares · reglas/); res.etiquetados = m ? Number(m[1]) : 0; } catch (e) { res.etiquetados = 0; }
+  cacheGuardar_('CIF35', JSON.stringify(res), 600);
+  return res;
+}
+
+/** Un día archivado, comprimido como «datos». Sin día: la lista de días que hay. */
+function archivo35_(req) {
+  const ss = SpreadsheetApp.openById(CFG.SHEET_ID), ha = ss.getSheetByName(ARCH35.HOJA);
+  if (!ha) return { ok: true, dias: [] };
+  if (!req.dia) {
+    const l = cacheLeer_('ARC35L');
+    if (l) return JSON.parse(l);
+    const ya = leerArchivo35_(ha), r = { ok: true, dias: Object.keys(ya).sort().map(function (d) { return [d, ya[d][1]]; }) };
+    cacheGuardar_('ARC35L', JSON.stringify(r), 900);
+    return r;
+  }
+  const d = dia35_(req.dia);
+  if (!d) throw fallo_('datos', 'Fecha no válida');
+  let gz = cacheLeer_('ARC35_' + d);
+  if (!gz) {
+    const x = leerArchivo35_(ha)[d];
+    if (!x || !x[2]) return { ok: true, dia: d, vacio: true };
+    gz = ha.getRange(x[0], 4, 1, x[2]).getValues()[0].map(function (t) { return String(t).slice(1); }).join('');
+    cacheGuardar_('ARC35_' + d, gz, 21600);
+  }
+  return { ok: true, dia: d, gz: gz };
+}
+
 /* --------------------------------------------------------------- datos */
 
 function fechaBogota_(valor, tz) {
@@ -1090,7 +1287,7 @@ function titulares_(req) {
  * El radar es gratuito: cualquiera entra sin cuenta ni datos personales. La sesión pública es de solo lectura,
  * vence a las 12 horas y no puede crear alertas, guardar preferencias ni ver la administración.
  */
-/** Activador cada 5 minutos: deja en caché los datos de 48 y 96 horas para que ningún visitante espere a que se armen. */ function calentarCache() { const t = Date.now(); datos_({ r: 'publico' }, { horas: 48, gz: 1 }); const t2 = Date.now(); datos_({ r: 'publico' }, { horas: 96, gz: 1 }); console.log('Caché lista: 48 h en ' + (t2 - t) + ' ms, 96 h en ' + (Date.now() - t2) + ' ms'); } function arranque_(req) { const r = publico_(); if (req.ui !== 1) return r; r.html = HtmlService.createHtmlOutputFromFile('Tablero').getContent(); registrar_('ui', r.n, r.r, ''); if (req.pre === 1) { try { r.pre = datos_({ r: r.r }, { horas: 48, gz: 1 }); } catch (e) { /* el tablero los pide por su cuenta */ } } return r; } function publico_() {
+/** Activador cada 5 minutos: deja en caché los datos de 48 y 96 horas para que ningún visitante espere a que se armen. */ function calentarCache() { const t = Date.now(); datos_({ r: 'publico' }, { horas: 48, gz: 1 }); const t2 = Date.now(); datos_({ r: 'publico' }, { horas: 96, gz: 1 }); console.log('Caché lista: 48 h en ' + (t2 - t) + ' ms, 96 h en ' + (Date.now() - t2) + ' ms'); try { archivar35(); } catch (e) { console.log('Archivo: ' + e.message); } } function arranque_(req) { const r = publico_(); if (req.ui !== 1) return r; r.html = HtmlService.createHtmlOutputFromFile('Tablero').getContent(); registrar_('ui', r.n, r.r, ''); if (req.pre === 1) { try { r.pre = datos_({ r: r.r }, { horas: 48, gz: 1 }); } catch (e) { /* el tablero los pide por su cuenta */ } } return r; } function publico_() {
   limitar_('publico', 400, 60);
   if (String(props_().getProperty('ACCESO_LIBRE') || 'si').toLowerCase() === 'no') throw fallo_('cerrado', 'El acceso libre está desactivado.');
   const datos = { r: 'publico', n: 'Visitante', id: 'pub', exp: Date.now() + 12 * 3600 * 1000, x: 1, u: '' };

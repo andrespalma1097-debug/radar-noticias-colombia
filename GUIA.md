@@ -33,6 +33,11 @@ El JSON es una contraseña. Nunca va en el repositorio ni en un chat.
 
 El ETL crea solo sus hojas: NOTICIAS, PALABRAS, CATALOGO, ESTADO, HISTORICO, PRONOSTICO, INDICADORES, CONTROL, HECHOS, OFICIAL y CALIDAD. Las hojas INVITADOS y ACCESOS_LOG las crea Apps Script y tienen datos personales: no se leen ni se descargan.
 
+Apps Script crea además dos hojas sin datos personales, cada 5 minutos desde `calentarCache`:
+
+- **NOTAS_DIA**: notas por día, tema y grupo (sin entretenimiento). Cada cifra queda en el máximo visto, así no baja cuando NOTICIAS borra lo de más de 21 días. Los días anteriores a NOTICIAS vienen de la muestra del HISTORICO y quedan marcados como `muestra`. Es la única fuente del gráfico «Notas por día» del tablero y del contador de la hoja de vida (acción `cifras`).
+- **ARCHIVO**: una fila por día cerrado con sus notas comprimidas en el mismo formato de `datos`, partidas en trozos de 45.000 caracteres. Con ella el tablero mira cualquier rango de fechas pasado (botón «Fechas», acción `archivo`, hasta 31 días por consulta). El archivo empieza el 7 de diciembre de 2026, el día más viejo que quedaba en NOTICIAS.
+
 ## 3. Repositorio y secretos
 
 En Settings, Secrets and variables, Actions, crea dos secretos:

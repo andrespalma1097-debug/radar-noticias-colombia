@@ -94,7 +94,10 @@ def texto_calidad(res, ciegas, reglas):
         return (f"prueba: precisión {pct(p.get('vp', 0), p.get('vp', 0) + p.get('fp', 0))} % · "
                 f"cobertura {pct(p.get('vp', 0), p.get('vp', 0) + p.get('fn', 0))} % · {p.get('n', 0)} titulares · reglas {reglas}")
     c = ciegas[-1]
-    return f"a ciegas: precisión {c['precision_pct']} % · cobertura {c['cobertura_pct']} % · {c['titulares']} titulares no vistos · {banco}"
+    # Si la última medida a ciegas es de otras reglas, se dice cuáles: la cifra honesta no se le atribuye a una versión sin medir.
+    medidas = str(c.get("reglas", "")).split(" ")[0]
+    nota = f" (reglas {medidas})" if medidas and medidas != reglas else ""
+    return f"a ciegas: precisión {c['precision_pct']} % · cobertura {c['cobertura_pct']} % · {c['titulares']} titulares no vistos{nota} · {banco}"
 
 
 def evaluar(filas, etiquetas):

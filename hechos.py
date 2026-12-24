@@ -35,7 +35,7 @@ import modelo
 
 ZONA_TXT = "America/Bogota"
 FOCOS = ("Seguridad y orden público", "Ambiente y clima")
-VERSION_REGLAS = "2026-12-24.3"
+VERSION_REGLAS = "2026-12-24.4"
 
 # ---------------------------------------------------------------- 1. normalizar
 
@@ -106,6 +106,7 @@ TIPOS = [
                r"captur", r"judicializ", r"condena", r"aseguramiento", r"imputa", r"juicio", r"fiscalia acusa", r"cayo alias", r"cae alias",
                r"bombarde", r"operacion militar", r"abati", r"fuera de combate", r"accidente", r"choque", r"deslizamiento", r"avalancha",
                r"inundacion", r"sismo", r"terremoto", r"temporal", r"lluvias", r"rayo", r"incendio", r"derrumbe",
+               r"naufrag", r"lancha", r"embarcacion", r"huaico", r"\balud", r"riada", r"pirotecn", r"polvora", r"volcamiento", r"sin frenos", r"\bmina de", r"disparo accidental",
                r"(?:menos|mas) homicidios", r"reduccion de homicidios", r"impunidad", r"operativo", r"\b(?:ruso|rusia|ucrania|kiev|gaza)\b", r"aluvion"), cifra=VICTIMAS + r"|homicidios"),
     dict(id="secuestro", foco="Seguridad y orden público", nombre="Secuestro", efecto="desfavorable", unidad="personas",
          si=_r(r"secuestr(?:an|ado|ada|ados|adas|o\b|aron)"), no=_r(r"falso secuestro", r"liberad", r"liberan", r"rescat", r"captur", r"condena", r"judicializ",
@@ -149,7 +150,7 @@ TIPOS = [
          no=_r(r"(?:en|por) (?:1 |un )?incendio", r"accidente", r"\bchoque\b", r"se estrell"),
          cifra=r"(?:policias|soldados|militares|uniformados|muert[oa]s|herid[oa]s)"),
     dict(id="desaparicion", foco="Seguridad y orden público", nombre="Desaparición", efecto="desfavorable", unidad="personas",
-         si=_r(r"desaparecid[oa]s?", r"desaparicion"), no=_r(r"encontrad", r"sin vida", r"estaf", r"arrastrad", r"arroyo", r"aparecio", r"hallad[oa] con vida", r"lluvias", r"inundac", r"avalancha", r"deslizamiento", r"creciente"),
+         si=_r(r"desaparecid[oa]s?", r"desaparicion"), no=_r(r"encontrad", r"sin vida", r"estaf", r"arrastrad", r"arroyo", r"aparecio", r"hallad[oa] con vida", r"lluvias", r"inundac", r"avalancha", r"deslizamiento", r"creciente", r"naufrag", r"lancha", r"embarcacion", r"\bmina\b", r"huaico", r"\balud"),
          cifra=r"(?:personas|desaparecid[oa]s)"),
     dict(id="rescate", foco="Seguridad y orden público", nombre="Personas rescatadas o liberadas", efecto="favorable",
          unidad="personas", si=_r(r"rescat(?:an|ado|ada|ados|adas|aron|e de|o a)", r"liberad[oa]s?", r"liberan", r"liberaron",
@@ -172,7 +173,7 @@ TIPOS = [
             r"(?:los|las|\d+|quinto) capturad[oa]s? (?:por|en el|del?) (?:el |la )?(?:atentado|ataque)", r"extradit(?:an|aran|ara|ados?|adas?)", r"(?:su|la) extradicion de", r"particip\w+ en (?:la )?captura",
             r"(?:ofrec\w+|recompensa) .*captura", r"capturas (?:acumul|registran)", r"(?:se veia venir|sus procesos)", r"(?:efecto|traicion|tras|despues) (?:\w+ ){0,3}(?:de )?(?:la |su )captura", r"captura de su (?:padre|madre|hijo|hermano)",
             r"han sido capturad", r"capturad\w+ (?:\w+ ){0,4}este ano", r"(?:mas de|al menos) \d+ (?:\w+ ){0,3}(?:han sido )?capturad", r"tras la captura de", r"relacion con el atentado", r"habia sido capturad", r"accidente", r"aprehend\w* (?:en \w+ )?(?:\d+ )?(?:articulos|mercancia|productos|unidades|cajas)", r"tenian hasta \d+ capturas",
-            r"la investigacion por la que", r"expedientes", r"recibio domiciliaria", r"reaccionaron", r"rompe en llanto", r"frustr\w* (?:\w+ ){0,2}atentados?"),
+            r"la investigacion por la que", r"expedientes", r"recibio domiciliaria", r"reaccionaron", r"rompe en llanto", r"rompio en llanto", r"dado de alta", r"calculo politico", r"\beste ano\b", r"frustr\w* (?:\w+ ){0,2}atentados?"),
          cifra=r"(?:personas|capturad[oa]s|presuntos?|integrantes|detenid[oa]s|capturas|hombres|mujeres|ladrones|delincuentes|implicados|senalados|sospechosos|supuestos)"),
     dict(id="incautacion", foco="Seguridad y orden público", nombre="Incautación", efecto="sin efecto", unidad="kilos",
          si=_r(r"incaut", r"decomis", r"(?:hallan|ubican|encuentran|hallaron|hallazgo de|ubica) (?:\w+ ){0,3}depositos?", r"cargamento",
@@ -182,10 +183,11 @@ TIPOS = [
                r"(?:halla|hallan|hallaron|encuentra|encuentran|encontraron) (?:\w+ ){0,5}(?:explosivos|fusiles|municion)", r"deposito de (?:explosivos|armas)",
                r"retir\w+ (?:\w+ ){0,3}\d+ (?:kilos|kilogramos|toneladas)",
                r"(?:ubica|ubico|ubican|ubicaron) \d+ (?:\w+ ){0,2}(?:explosivos|artefactos|minas)", r"\barsenal", r"destru\w+ (?:\w+ ){0,5}laboratorios?", r"(?:hallo|encontro|encontraron|ubico) (?:\w+ ){0,3}depositos?",
-               r"(?:hall|encontr)\w* (?:\w+ ){0,3}kilos de", r"transportaba \d+ (?:granadas|armas|fusiles|explosivos)", r"desmantel\w* (?:\w+ ){0,2}laboratorio"),
+               r"(?:hall|encontr)\w* (?:\w+ ){0,3}kilos de", r"transportaba \d+ (?:granadas|armas|fusiles|explosivos)", r"desmantel\w* (?:\w+ ){0,4}(?:laboratorio|fabrica|deposito|cocina|cristalizadero)",
+               r"(?:destru|inutiliz)\w* (?:\w+ ){0,2}maquinaria", r"destru\w* (?:[\d.]+ )?(?:galones|matas de coca)"),
          no=_r(r"escombros", r"residuos", r"frustr\w* (?:\w+ ){0,2}atentado", r"controlada"), cifra=r"(?:kilos|toneladas|kg|kilogramos|armas|fusiles|galones)"),
     dict(id="desarticulacion", foco="Seguridad y orden público", nombre="Banda desarticulada", efecto="sin efecto",
-         unidad="eventos", no=_r(r"desmantel\w* (?:\w+ ){0,2}laboratorio"), si=_r(r"desarticul", r"desmantel", r"\bcay(?:o|eron|en) .{0,25}(?:banda|estructura) criminal"), cifra=r"(?:bandas|estructuras|redes)"),
+         unidad="eventos", no=_r(r"desmantel\w* (?:\w+ ){0,4}(?:laboratorio|fabrica|deposito|maquinaria|cocina|cristalizadero)"), si=_r(r"desarticul", r"desmantel", r"\bcay(?:o|eron|en) .{0,25}(?:banda|estructura) criminal"), cifra=r"(?:bandas|estructuras|redes)"),
     dict(id="medida_orden_publico", foco="Seguridad y orden público", nombre="Medida de orden público",
          efecto="sin efecto", unidad="eventos", si=_r(r"toque de queda", r"ley seca", r"consejo de seguridad",
                                                        r"militariz", r"pico y parrillero", r"prohib\w+ (?:el uso|la circulacion|el porte|el parrillero)")),

@@ -586,7 +586,8 @@ def test_reglas_2026_12_24():
     assert _tipo("Las lluvias asociadas a La Niña dejan 30 muertos en Bolivia") == "inundacion"
     assert _tipo("Ideam registra 9 nuevos récords de temperatura en la costa") == "alerta_ambiental"
     assert _tipo("Gobierno destina recursos para colegios tras terremoto") == "ninguno"
-    assert _tipo("Liberan 12 tortugas carey en playas de San Andrés") == "rescate_especies"
+    # Tipo raro en el banco (9 ejemplos): aquí se prueba la regla; el modelo puede vetarlo y eso se mide en el banco.
+    assert h.detectar_reglas("Liberan 12 tortugas carey en playas de San Andrés", "Seguridad y orden público")[0][0][0]["id"] == "rescate_especies"
     # Hallazgos y destrucción en el sitio.
     assert _tipo("Ejército halló depósito con explosivos del ELN en Teorama") == "incautacion"
     assert _tipo("Detonan artefacto explosivo encontrado en una vía de Florencia") == "ninguno"

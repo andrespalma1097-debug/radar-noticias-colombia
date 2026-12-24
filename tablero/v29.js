@@ -78,6 +78,7 @@ pintarMetodo13 = function () {
   // El banco crece: el texto toma de ESTADO cuántos titulares de prueba hay (el 30 % del banco).
   var nP29 = +((cal.match(/(\d+) titulares/) || [])[1] || 0);
   // Desde 2026-12-24 la primera cifra es la medida a ciegas; la del banco completo va aparte porque ya sirvió para ajustar.
+  var medida35 = cal.match(/no vistos \(reglas ([^)]+)\)/);
   var ciega35 = /^a ciegas/.test(cal), banco35 = cal.match(/banco: precisi[oó]n ([\d.]+) % · cobertura ([\d.]+) % · (\d+) titulares/);
   var todos = S.H ? (S.H.hechos || []) : [];
   var ini = now() - 7 * 24 * H;
@@ -129,7 +130,7 @@ pintarMetodo13 = function () {
       '<div><dt>Medios por noticia</dt><dd>Cuántos medios distintos cuentan la misma noticia. Cerca de 8 de cada 10 salen en un solo medio porque son locales; no es falta de datos.</dd></div>' +
       '<div><dt>Tema, subtema y asunto</dt><dd>Hay ' + fN(nG) + ' temas (' + esc(listaTxt13(temas)) + '). Cada tema se divide en subtemas, y estos en asuntos como Fútbol o Congreso y leyes.</dd></div>' +
       '<div><dt>Nivel de gravedad</dt><dd>De 1, informativa, a 5, impacto máximo. Sale de las palabras del titular.</dd></div>' +
-      '<div><dt>Periodo</dt><dd>Las horas que estás mirando: 6, 12, 24 o 48. Todo se cuenta dentro de ese periodo.</dd></div>' +
+      '<div><dt>Periodo</dt><dd>Las horas que estás mirando: 6, 12, 24 o 48. Con «Fechas» eliges cualquier rango de días guardados, hasta 31 a la vez. Todo se cuenta dentro de ese periodo.</dd></div>' +
       '<div><dt>Hecho</dt><dd>Un suceso medible de seguridad o ambiente, con su tipo, cifra, lugar, fecha y las notas que lo respaldan.</dd></div>' +
       '<div><dt>Valor base</dt><dd>El precio que la entidad fija para el contrato en SECOP. No es lo que finalmente se paga.</dd></div>' +
       '<div><dt>Modalidad</dt><dd>La forma legal de elegir al contratista: licitación, mínima cuantía, concurso de méritos y otras.</dd></div>' +
@@ -140,7 +141,7 @@ pintarMetodo13 = function () {
     '<section class="cd29"><h3>Cuánto acierta</h3><p class="sb29">El tema, el lugar y la gravedad salen de reglas automáticas. Los hechos salen de reglas y de un clasificador entrenado con titulares etiquetados uno por uno. Así se mide.</p>' +
       (prec ? '<div class="kp29">' + kp(prec + ' %', 'precisión (meta 95 %): de lo que el motor llama hecho, cuánto lo es') + kp((cob || '?') + ' %', 'cobertura (meta 85 %): de los hechos reales, cuántos encuentra') + kp(fN(sem.length), 'hechos en los últimos 7 días') + kp(fN(semVarios), 'de ellos contados por varios medios') + kp(fN(ret), 'retirados al mejorar las reglas') + '</div>'
         : '<div class="kp29">' + kp(S.H ? fN(sem.length) : '…', 'hechos en los últimos 7 días') + kp(S.H ? fN(semVarios) : '…', 'contados por varios medios') + kp(S.H ? fN(ret) : '…', 'retirados al mejorar las reglas') + '</div><p>La medida de precisión aparece después de la próxima evaluación.</p>') +
-      '<p style="margin:12px 0 0">' + (ciega35 ? 'Se mide a ciegas con ' + fN(nP29) + ' titulares reales que el motor no había visto, etiquetados uno por uno antes de mirar su respuesta. Es la cifra honesta' + (banco35 ? ': con el banco completo de ' + fN(+banco35[3]) + ' titulares, que ya se usó para ajustar las reglas y entrenar el clasificador, da ' + banco35[1].replace('.', ',') + ' % y ' + banco35[2].replace('.', ',') + ' %' : '') + '.'
+      '<p style="margin:12px 0 0">' + (ciega35 ? 'Se mide a ciegas con ' + fN(nP29) + ' titulares reales que el motor no había visto, etiquetados uno por uno antes de mirar su respuesta. Es la cifra honesta' + (banco35 ? ': con el banco completo de ' + fN(+banco35[3]) + ' titulares, que ya se usó para ajustar las reglas y entrenar el clasificador, da ' + banco35[1].replace('.', ',') + ' % y ' + banco35[2].replace('.', ',') + ' %' : '') + '.' + (medida35 ? ' Esa medida es de las reglas ' + esc(medida35[1]) + '; los cambios posteriores se medirán con la próxima muestra nueva.' : '')
         : 'Se prueba con ' + (nP29 ? fN(Math.round(nP29 / 0.3)) : 'más de 1.000') + ' titulares reales etiquetados uno por uno; ' + (nP29 ? fN(nP29) : 'el 30 %') + ' se guardan aparte y solo sirven para medir.') + ' Las etiquetas las puso una IA (Claude) sin revisión humana, así que es una referencia y no una auditoría independiente. Mientras no se alcance la meta, los hechos se marcan <b>en prueba</b>' + (reglas ? '. Versión de reglas: ' + esc(reglas) : '') + '.</p>' +
     '</section>' +
 

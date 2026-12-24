@@ -81,14 +81,15 @@ Desde el 23 de diciembre de 2026 la partición de prueba ya se miró para correg
 La cifra honesta sale de titulares nuevos: se sacan de NOTICIAS sin repetir el banco, se etiquetan sin correr el motor y se miden
 una sola vez, antes de ver sus errores. El resultado queda en `ciegas.csv` y `banco.py evaluar` lo publica primero en ESTADO.
 Después esas filas entran al banco (`ampliacion_20261224.txt`, filas 1.501 a 2.300; `ampliacion_20261224b.txt`, 2.301 a 2.600;
-`ampliacion_20261224c.txt`, 2.601 a 2.900) y ya sirven para ajustar y entrenar.
+`ampliacion_20261224c.txt`, 2.601 a 2.900; `ampliacion_20261224d.txt`, 2.901 a 3.200) y ya sirven para ajustar y entrenar.
 
 | Muestra | Reglas medidas | Precisión / cobertura a ciegas | Después de ajustar con ellas |
 |---|---|---|---|
 | Filas 1.501 a 2.000 (500 titulares, 244 hechos) | 2026-12-23.3, intermedia | 76,6 % / 79,1 % | 97,9 % / 93,9 % |
 | Filas 2.001 a 2.300 (300 titulares, 141 hechos) | 2026-12-23.4, intermedia | 76,3 % / 82,3 % | 91,0 % / 91,0 % |
 | Filas 2.301 a 2.600 (300 titulares, 144 hechos) | 2026-12-24.2, reglas + modelo, intermedia | 79,7 % / 70,8 % (solo reglas: 72,1 % / 73,6 %) | no se ajustó: solo entrenan el modelo |
-| Filas 2.601 a 2.900 (300 titulares, 122 hechos) | **2026-12-24.3, reglas + modelo, publicada** | **77,9 % / 83,6 %** (solo reglas: 67,4 % / 79,5 %) | no se ajustó: solo entrenan el modelo |
+| Filas 2.601 a 2.900 (300 titulares, 122 hechos) | 2026-12-24.3, reglas + modelo con 2.600 titulares | 77,9 % / 83,6 % (solo reglas: 67,4 % / 79,5 %) | no se ajustó: solo entrenan el modelo |
+| Filas 2.901 a 3.200 (300 titulares, 125 hechos) | **2026-12-24.3 publicada, modelo con 2.900 titulares** | **77,3 % / 79,2 %** (solo reglas: 66,9 % / 76,0 %) | ver 2026-12-24.4 |
 
 Lectura honesta: con titulares que nunca vio, el motor acierta cerca de 3 de cada 4 veces que dice «hecho» y encuentra cerca de
 4 de cada 5 hechos. Cada ronda sube mucho lo ya visto y poco lo nuevo: las reglas de texto se quedan cortas ante la variedad de
@@ -139,3 +140,24 @@ siguen **en prueba**. Lo que más falla ahora: alertas de El Niño (advertencia 
 
 Para volver a entrenar (en un equipo con scikit-learn): exportar la hoja BANCO como lista de `{"n", "titulo", "categoria"}` y correr
 `python modelo.py entrenar titulares.json`.
+
+## Reglas 2026-12-24.4 (24 de diciembre de 2026)
+
+Segunda medida a ciegas de la versión publicada (2026-12-24.3): 300 titulares nuevos de Seguridad y Ambiente publicados entre el
+23 de diciembre a las 9:49 y el 24 a las 8:36, sacados de NOTICIAS con una muestra fija (semilla 20261224), sin repetir id ni
+titular del banco, y etiquetados antes de correr el motor. Resultado: **77,3 % de precisión y 79,2 % de cobertura** (solo reglas:
+66,9 % y 76,0 %). Coincide con la primera medida (77,9 % / 83,6 %): juntas, 600 titulares no vistos dan 77,6 % y 81,4 %.
+Al revisar los fallos se corrigieron dos etiquetas propias que no cumplían la regla 5 (filas 2905 y 2948: ataque armado contra
+policías frente a una estación es ataque a la fuerza pública); con ellas la medida da 78,9 % / 80,8 %.
+
+Qué cambió, con reglas generales sacadas de esos fallos:
+
+- Homicidio y desaparición: no cuentan los muertos o desaparecidos de naufragios, lanchas, minas, huaicos, aludes, pirotecnia,
+  volcamientos, vehículos sin frenos ni disparos accidentales. Eran cinco falsos homicidios en una sola muestra.
+- Captura: no cuentan «dado de alta», «rompió en llanto», columnas de opinión («cálculo político») ni balances «este año».
+- Desmantelar un laboratorio, una fábrica, un depósito o una cocina es incautación, no banda desarticulada. Destruir maquinaria de
+  minería ilegal, galones de combustible o matas de coca también es incautación.
+- El clasificador sigue entrenado con 2.900 titulares; se reentrena con los 3.200 en la próxima tanda.
+
+Estas reglas ya miraron la muestra 2.901 a 3.200, así que su cifra en esas filas no es honesta. ESTADO sigue publicando la
+última medida a ciegas y dice de qué reglas es («reglas 2026-12-24.3») hasta medir 2026-12-24.4 con una muestra nueva.
