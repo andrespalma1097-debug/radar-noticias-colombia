@@ -295,7 +295,7 @@ function hojasHTML(X,pre){
    '<h2>Reloj de noticias<span>hora pico y severidad</span></h2><div style="display:flex;justify-content:center">'+reg(pre+'r',250,250,function(c,w,hh,T){dClock(c,w,hh,T,horasData(cur))},TL)+'</div></div></div>'+
    '<div class="cols"><div><h2>Tono por foco<span>sentimiento neto</span></h2>'+sentimientoHTML(X.fc,TL,X.cur)+'</div><div><h2>Actores protagonistas</h2>'+reg(pre+'a',520,Math.max(60,ac.length*26),function(c,w,hh,T){dBarsH(c,w,hh,T,ac.map(function(d){return{l:d.l,v:d.v,c:accC(T)}}),{lw:140,rowH:26})},TL)+'</div></div>'+
    '<h2>Matriz de riesgo<span>subcategorías con más noticias · columnas = nivel de criticidad 1 a 5</span></h2>'+matrizRiesgo(cur,8,TL)+
-   '<div class="metodo"><b>Metodología.</b> Las noticias se obtienen de Google Noticias (RSS) con 82 búsquedas temáticas y regionales que se actualizan cada 30 minutos. La subcategoría, la criticidad de 1 a 5, el sentimiento, el actor y la ubicación se asignan por reglas explícitas sobre el titular. El Índice de Pulso combina la tasa de alertas (45%), la negatividad (25%) y la severidad media (30%). Son indicadores orientativos y no sustituyen el criterio editorial.</div>',X);
+   '<div class="metodo"><b>Metodología.</b> Las noticias se obtienen de Google Noticias (RSS) con 82 búsquedas temáticas y regionales que se actualizan cada 15 minutos. La subcategoría, la criticidad de 1 a 5, el sentimiento, el actor y la ubicación se asignan por reglas explícitas sobre el titular. El Índice de Pulso combina la tasa de alertas (45%), la negatividad (25%) y la severidad media (30%). Son indicadores orientativos y no sustituyen el criterio editorial.</div>',X);
   return[H1,H2,H3];
 }
 function hojasPreview(X){
