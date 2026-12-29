@@ -813,7 +813,7 @@ function archivarDia35_(ss, hoja, info, d, ha, prev, limite) {
   return filas.length;
 }
 
-/** Lo llama calentarCache cada 5 minutos: actualiza NOTAS_DIA y, cada 15 minutos, archiva hasta donde alcance en 20 segundos. */
+/** Lo llama calentarCache cada media hora: actualiza NOTAS_DIA y archiva hasta donde alcance en 20 segundos. */
 function archivar35() {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(1000)) return;
@@ -965,6 +965,17 @@ function estadoEtl_(ss, fresco) {
   return o;
 }
 
+/** El último paquete armado, si sigue en caché, tiene menos de 15 minutos y su última fila no se ha movido. */
+function paqueteAnterior_(horas, hoja, ultimaFila) {
+  try {
+    const p = JSON.parse(CacheService.getScriptCache().get('D5P_' + horas) || 'null');
+    if (!p || Date.now() - p.t > 15 * 60e3 || p.ultima > ultimaFila) return null;
+    if (String(hoja.getRange(p.ultima, 1).getDisplayValue()) !== String(p.idUlt)) return null;
+    const gz = cacheLeer_(p.clave);
+    return gz ? { gz: gz, ultima: p.ultima, idUlt: p.idUlt } : null;
+  } catch (e) { return null; }
+}
+
 function datos_(s, req) {
   const ss = SpreadsheetApp.openById(CFG.SHEET_ID);
   const hoja = ss.getSheetByName(CFG.HOJA);
@@ -1033,6 +1044,12 @@ function datos_(s, req) {
   // La clave cambia sola cuando llegan filas nuevas, así nunca se sirve algo desactualizado.
   const clave = 'D5_' + horas + '_' + ultimaFila + '_' + res.idUlt.replace(/[^A-Za-z0-9]/g, '').slice(-16);
   let gz = cacheLeer_(clave);
+  // Recién llegaron notas y su paquete aún no está armado: se entrega el anterior y el tablero pide lo que falta
+  // en su siguiente consulta. Así nadie espera los 15 segundos que toma armarlo. calentar.py pide el nuevo con fresco.
+  if (!gz && !req.fresco) {
+    const p = paqueteAnterior_(horas, hoja, ultimaFila);
+    if (p) { gz = p.gz; res.ultima = p.ultima; res.idUlt = p.idUlt; }
+  }
   if (!gz) {
     const filas = [];
     const TAM = 2500;
@@ -1046,6 +1063,7 @@ function datos_(s, req) {
     filas.sort(function (a, b) { return a[0] - b[0]; });
     gz = Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(JSON.stringify(filas), 'application/json')).getBytes());
     cacheGuardar_(clave, gz, 1500);
+    try { CacheService.getScriptCache().put('D5P_' + horas, JSON.stringify({ clave: clave, ultima: ultimaFila, idUlt: res.idUlt, t: Date.now() }), 1500); } catch (e) { /* sin puntero: se arma cuando lo pidan */ }
   }
   if (req.gz === 1 || req.gz === true) { res.gz = gz; return res; }
   res.filas = JSON.parse(Utilities.ungzip(Utilities.newBlob(Utilities.base64Decode(gz), 'application/x-gzip')).getDataAsString('UTF-8'));
@@ -1293,7 +1311,22 @@ function titulares_(req) {
  * El radar es gratuito: cualquiera entra sin cuenta ni datos personales. La sesión pública es de solo lectura,
  * vence a las 12 horas y no puede crear alertas, guardar preferencias ni ver la administración.
  */
-/** Activador cada 5 minutos: deja en caché los datos de 48 y 96 horas para que ningún visitante espere a que se armen. */ function calentarCache() { const t = Date.now(); datos_({ r: 'publico' }, { horas: 48, gz: 1 }); const t2 = Date.now(); datos_({ r: 'publico' }, { horas: 96, gz: 1 }); console.log('Caché lista: 48 h en ' + (t2 - t) + ' ms, 96 h en ' + (Date.now() - t2) + ' ms'); try { archivar35(); } catch (e) { console.log('Archivo: ' + e.message); } } function arranque_(req) { const r = publico_(); if (req.ui !== 1) return r; r.html = HtmlService.createHtmlOutputFromFile('Tablero').getContent(); registrar_('ui', r.n, r.r, ''); if (req.pre === 1) { try { r.pre = datos_({ r: r.r }, { horas: 48, gz: 1 }); } catch (e) { /* el tablero los pide por su cuenta */ } } return r; } function publico_() {
+/**
+ * Activador cada 15 minutos. La caché ya la deja lista la vía rápida cada vez que escribe; aquí solo se arma si esa
+ * vía lleva 15 minutos sin dar señal. El archivo y el conteo por día van cada media hora.
+ * Google da unos 90 minutos diarios a todos los activadores de una cuenta gratuita: por eso esta función es corta.
+ */
+function calentarCache() {
+  const t = Date.now(), e = estadoEtl_(null, true), cache = CacheService.getScriptCache();
+  if (!e.v || t - e.v > 15 * 60e3) {
+    [48, 96].forEach(function (h) { datos_({ r: 'publico' }, { horas: h, gz: 1, fresco: 1 }); });
+    console.log('Caché armada de respaldo en ' + (Date.now() - t) + ' ms');
+  }
+  if (cache.get('ARCHIVO_TURNO')) return;
+  cache.put('ARCHIVO_TURNO', '1', 25 * 60);
+  try { archivar35(); } catch (err) { console.log('Archivo: ' + err.message); }
+}
+function arranque_(req) { const r = publico_(); if (req.ui !== 1) return r; r.html = HtmlService.createHtmlOutputFromFile('Tablero').getContent(); registrar_('ui', r.n, r.r, ''); if (req.pre === 1) { try { r.pre = datos_({ r: r.r }, { horas: 48, gz: 1 }); } catch (e) { /* el tablero los pide por su cuenta */ } } return r; } function publico_() {
   limitar_('publico', 400, 60);
   if (String(props_().getProperty('ACCESO_LIBRE') || 'si').toLowerCase() === 'no') throw fallo_('cerrado', 'El acceso libre está desactivado.');
   const datos = { r: 'publico', n: 'Visitante', id: 'pub', exp: Date.now() + 12 * 3600 * 1000, x: 1, u: '' };

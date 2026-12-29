@@ -231,9 +231,12 @@ function github_(metodo, ruta, cuerpo) {
   const r = UrlFetchApp.fetch(REPO_API + ruta, op);
   // GitHub dice en cada respuesta cuándo vence el token: se guarda para avisar antes de que pase.
   const hs = r.getAllHeaders();
-  Object.keys(hs).forEach(function (k) { if (k.toLowerCase() === 'github-authentication-token-expiration') props_().setProperty('GITHUB_VENCE', String(hs[k]).slice(0, 40)); });
+  Object.keys(hs).forEach(function (k) { if (k.toLowerCase() === 'github-authentication-token-expiration') guardarVence_(String(hs[k]).slice(0, 40)); });
   return r;
 }
+
+/** Escribe la fecha solo cuando cambia: esto corre cientos de veces al día. */
+function guardarVence_(v) { const p = props_(); if (p.getProperty('GITHUB_VENCE') !== v) p.setProperty('GITHUB_VENCE', v); }
 
 /** Pide a GitHub que corra un flujo. Si GitHub lo apagó por inactividad (pasa a los 60 días), lo enciende y reintenta. */
 function correrFlujo_(archivo, modo) {
@@ -258,8 +261,7 @@ function correrFlujo_(archivo, modo) {
 
 /** Vía rápida: cada 5 minutos trae lo que los medios acaban de publicar en sus canales directos. */
 function dispararRapido() {
-  const r = correrFlujo_('rapido.yml', 'normal');
-  props_().setProperty('RAPIDO_DISPARO', JSON.stringify({ t: Date.now(), ok: r.ok, m: r.motivo }));
+  correrFlujo_('rapido.yml', 'normal');  // si falla, correrFlujo_ lo deja en el registro
 }
 
 /** Vía completa: cada 30 minutos lee además Google Noticias y los videos, y ordena la hoja. */
