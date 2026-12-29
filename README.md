@@ -1,6 +1,6 @@
 # Radar Noticias Colombia
 
-Tablero público y gratuito que muestra qué está pasando en Colombia según los medios verificados, junto a la contratación pública del día en SECOP II. Se actualiza solo cada 30 minutos y no pide cuenta.
+Tablero público y gratuito que muestra qué está pasando en Colombia según los medios verificados, junto a la contratación pública del día en SECOP II. Se actualiza solo cada 15 minutos y no pide cuenta.
 
 **Ver el radar:** https://andrespalma1097-debug.github.io/radar/
 
@@ -10,7 +10,7 @@ Sin ideología ni partido. El radar cuenta, ubica y enlaza la fuente. Varias not
 
 ## Qué hace
 
-1. **Lee** cada 30 minutos Google Noticias y los canales públicos (RSS y mapas del sitio) de medios de una lista verificada que está en el código.
+1. **Lee** cada 15 minutos Google Noticias y los canales públicos (RSS y mapas del sitio) de medios de una lista verificada que está en el código.
 2. **Agrupa** las notas del mismo suceso en una noticia única, con una regla fija y pública (`historias.py`).
 3. **Ordena** cada noticia por tema, subtema, departamento, municipio y nivel de gravedad.
 4. **Muestra** todo en cinco pestañas con un solo panel de filtros: Gráficos noticias, Resúmenes, Noticias, Gráficos SECOP y Ofertas SECOP.
@@ -30,7 +30,7 @@ flowchart LR
     SC[SECOP II<br/>datos.gov.co]
   end
   subgraph G["GitHub Actions"]
-    ETL[noticias_etl.py<br/>cada 30 min]
+    ETL[noticias_etl.py<br/>cada 15 min]
     HE[hechos.py]
     HI[historico.py<br/>diario]
     OF[oficial.py<br/>semanal]

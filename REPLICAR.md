@@ -24,7 +24,7 @@ Los patrones de hechos de `hechos.py` y las fuentes oficiales de `oficial.py` so
 
 ## 3. Cuándo corre: `.github/workflows`
 
-- `noticias.yml`: noticias en vivo cada 30 minutos y calentado del tablero.
+- `noticias.yml`: noticias en vivo cada 15 minutos y calentado del tablero.
 - `hechos.yml`: motor de hechos después de cada carga.
 - `historico.yml`: histórico, tensión y pronóstico una vez al día. La primera vez reconstruye 60 días con las mismas consultas de `CONSULTAS`; después solo refresca los últimos 3.
 - `oficial.yml`: cifras oficiales cada lunes.
