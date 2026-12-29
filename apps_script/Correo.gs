@@ -12,7 +12,7 @@ function instalarAlertas() {
   ScriptApp.getProjectTriggers().forEach(function (t) {
     if (t.getHandlerFunction() === 'dispararETL') ScriptApp.deleteTrigger(t);
   });
-  if (props_().getProperty('GITHUB_TOKEN')) ScriptApp.newTrigger('dispararETL').timeBased().everyMinutes(30).create();
+  if (props_().getProperty('GITHUB_TOKEN')) ScriptApp.newTrigger('dispararETL').timeBased().everyMinutes(15).create();
   props_().setProperty('ALERTAS_CORREO', 'si');
   revisarAlertas();
   Logger.log('Alertas por correo activas. Cupo de correos que quedan hoy: ' + MailApp.getRemainingDailyQuota());
@@ -253,7 +253,7 @@ function correrFlujo_(archivo, modo) {
   return { ok: ok, motivo: ok ? '' : codigo === 401 ? 'token_invalido' : 'http_' + codigo };
 }
 
-/** Respaldo del horario de GitHub: corre el recolector de noticias cada 30 minutos. */
+/** Respaldo del horario de GitHub: corre el recolector de noticias cada 15 minutos. */
 function dispararETL() {
   const r = correrFlujo_('noticias.yml', 'normal');
   props_().setProperty('ETL_DISPARO', JSON.stringify({ t: Date.now(), ok: r.ok, m: r.motivo }));

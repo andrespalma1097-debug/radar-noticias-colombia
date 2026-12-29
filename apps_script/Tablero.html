@@ -1040,7 +1040,7 @@ body.light .ticker .mov{color:#0F172A}body.light .v6nav button{color:#0F172A}
     <nav class="tabs" id="tabs"></nav>
     <section class="barra" id="barra"></section>
     <main id="vista"><div class="cargando"><div><i></i>Cargando el radar…</div></div></main>
-    <footer class="pie21"><span>Radar Noticias <span id="verTab" title="Compilación e69b82f">v0.70</span> <span class="by30">by Andrés Palma</span></span><span>Sin ideología ni partido. Fuentes: medios verificados, Policía Nacional y SECOP II.</span></footer>
+    <footer class="pie21"><span>Radar Noticias <span id="verTab" title="Compilación aea753d">v0.70</span> <span class="by30">by Andrés Palma</span></span><span>Sin ideología ni partido. Fuentes: medios verificados, Policía Nacional y SECOP II.</span></footer>
   </div>
 </div>
 <div id="tip"></div><div id="velo" role="dialog" aria-modal="true" aria-labelledby="veloT"><div class="cajam"><div class="ico">⤓</div><h3 id="veloT">Descarga disponible con cuenta completa</h3><p>Puedes ver el boletín completo con tus filtros. Para descargarlo en PDF o PNG, pide una cuenta completa y te la activamos.</p><div class="acc"><a class="btn pri" id="veloPedir" href="#">Pedir cuenta completa</a><button class="btn" id="veloVer" type="button">Ver el boletín</button></div></div></div>
@@ -1471,7 +1471,7 @@ function comoLeerHTML(){
    '<div><h4>Tono</h4><p>Va de −100 a +100. Negativo significa que hay más noticias desfavorables que favorables. Cerca de 0 es neutral.</p></div>'+
    '<div><h4>Periodo anterior</h4><p>Las flechas comparan con el bloque de tiempo justo antes, de igual duración. Si miras 24 h, compara con las 24 h previas.</p></div>'+
    '<div><h4>Focos</h4><p>Son los 7 grandes temas: educación, economía, tecnología, seguridad, política, salud y energía. Haz clic en uno para ver solo ese tema.</p></div>'+
-   '<div><h4>¿De dónde salen los datos?</h4><p>De Google Noticias, cada 30 minutos. La clasificación es automática y sirve como orientación, no reemplaza una lectura editorial.</p></div></div>';
+   '<div><h4>¿De dónde salen los datos?</h4><p>De Google Noticias, cada 15 minutos. La clasificación es automática y sirve como orientación, no reemplaza una lectura editorial.</p></div></div>';
 }
 
 /* ====================== por qué es grave ====================== */
@@ -1818,7 +1818,7 @@ function hojasHTML(X,pre){
    '<h2>Reloj de noticias<span>hora pico y severidad</span></h2><div style="display:flex;justify-content:center">'+reg(pre+'r',250,250,function(c,w,hh,T){dClock(c,w,hh,T,horasData(cur))},TL)+'</div></div></div>'+
    '<div class="cols"><div><h2>Tono por foco<span>sentimiento neto</span></h2>'+sentimientoHTML(X.fc,TL,X.cur)+'</div><div><h2>Actores protagonistas</h2>'+reg(pre+'a',520,Math.max(60,ac.length*26),function(c,w,hh,T){dBarsH(c,w,hh,T,ac.map(function(d){return{l:d.l,v:d.v,c:accC(T)}}),{lw:140,rowH:26})},TL)+'</div></div>'+
    '<h2>Matriz de riesgo<span>subcategorías con más noticias · columnas = nivel de criticidad 1 a 5</span></h2>'+matrizRiesgo(cur,8,TL)+
-   '<div class="metodo"><b>Metodología.</b> Las noticias se obtienen de Google Noticias (RSS) con 82 búsquedas temáticas y regionales que se actualizan cada 30 minutos. La subcategoría, la criticidad de 1 a 5, el sentimiento, el actor y la ubicación se asignan por reglas explícitas sobre el titular. El Índice de Pulso combina la tasa de alertas (45%), la negatividad (25%) y la severidad media (30%). Son indicadores orientativos y no sustituyen el criterio editorial.</div>',X);
+   '<div class="metodo"><b>Metodología.</b> Las noticias se obtienen de Google Noticias (RSS) con 82 búsquedas temáticas y regionales que se actualizan cada 15 minutos. La subcategoría, la criticidad de 1 a 5, el sentimiento, el actor y la ubicación se asignan por reglas explícitas sobre el titular. El Índice de Pulso combina la tasa de alertas (45%), la negatividad (25%) y la severidad media (30%). Son indicadores orientativos y no sustituyen el criterio editorial.</div>',X);
   return[H1,H2,H3];
 }
 function hojasPreview(X){
@@ -4525,7 +4525,7 @@ function pintarMetodo13() {
   var gq = function (v, t) { return '<div><b>' + v + '</b><span>' + t + '</span></div>'; };
   var repo = 'https://github.com/andrespalma1097-debug/radar-noticias-colombia';
   m.innerHTML =
-    '<h3>Qué es</h3><p>Un radar que lee cada 30 minutos las noticias de medios colombianos verificados y las ordena por tema y por departamento. En Seguridad y Ambiente va un paso más allá: convierte los titulares en <b>hechos contables</b>, cada uno con su tipo, su cifra, su lugar, su fecha y las notas que lo respaldan.</p>' +
+    '<h3>Qué es</h3><p>Un radar que lee cada 15 minutos las noticias de medios colombianos verificados y las ordena por tema y por departamento. En Seguridad y Ambiente va un paso más allá: convierte los titulares en <b>hechos contables</b>, cada uno con su tipo, su cifra, su lugar, su fecha y las notas que lo respaldan.</p>' +
     '<h3>De dónde salen los datos</h3><ul>' +
     '<li><b>Noticias:</b> Google Noticias y canales directos de los medios, siempre de una lista verificada que es pública en el código' + (nMed ? '; ahora mismo hay notas de ' + fN(nMed) + ' medios' : '') + '.</li>' +
     '<li><b>Cifras oficiales:</b> Policía Nacional (SIEDCO), publicadas por MinDefensa en datos.gov.co. Llegan con semanas de rezago y se muestran al lado de la prensa, nunca mezcladas.</li>' +
@@ -8231,7 +8231,7 @@ pintarMetodo13 = function () {
     /* 1. Lo esencial en cuatro pasos */
     '<section class="cd29 nt31"><h3>Sin ideología ni partido</h3><p>El radar cuenta, ubica y enlaza la fuente. No opina, no apoya a ningún partido, candidato ni gobierno, y no elige medios por su línea editorial. Las cifras salen de reglas fijas y públicas que se aplican igual a todas las noticias.</p></section>' +
     '<section class="cd29"><h3>En pocas palabras</h3><p class="sb29">El radar hace cuatro cosas, siempre en este orden.</p><div class="ps29">' +
-      '<div><i>1</i><b>Lee</b><span>Cada 30 minutos revisa las noticias de medios colombianos de una lista verificada.</span></div>' +
+      '<div><i>1</i><b>Lee</b><span>Cada 15 minutos revisa las noticias de medios colombianos de una lista verificada.</span></div>' +
       '<div><i>2</i><b>Agrupa</b><span>Si diez medios cuentan lo mismo, aunque con otras palabras, es una sola noticia con diez fuentes.</span></div>' +
       '<div><i>3</i><b>Ordena</b><span>Ubica cada noticia por tema, departamento y nivel de gravedad.</span></div>' +
       '<div><i>4</i><b>Muestra</b><span>Lo presenta en gráficos, resúmenes y listas, junto a la contratación pública del día.</span></div>' +
