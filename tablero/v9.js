@@ -145,7 +145,7 @@ function dMapa9(c,w,h,T,ag,ciud,sel,met){
   var mx=Math.max.apply(null,vals.concat([1])),lim=met==='b'?Math.max(10,Math.min(60,Math.max.apply(null,vals.map(Math.abs).concat([10])))):met==='g'?Math.max(10,Math.min(100,mx)):mx;
   var t=function(v){if(met==='b')return(v/lim+1)/2;if(met==='g')return v/lim;return Math.pow(v/lim,.62)};
   var P2=[];
-  Object.keys(MAPA).forEach(function(iso){var v=valorMet9(ag[iso],met),fill=v==null?(T.dark?'#111C31':'#eef1f5'):ramp(st,met==='b'?t(v):.1+.9*t(v));
+  Object.keys(MAPA).forEach(function(iso){var v=valorMet9(ag[iso],met),fill=v==null?(T.dark?'#1F1C28':'#eef1f5'):ramp(st,met==='b'?t(v):.1+.9*t(v));
     MAPA[iso].forEach(function(ring){c.beginPath();for(var i=0;i<ring.length;i+=2){var x=X(ring[i]/100),y=Y(ring[i+1]/100);i?c.lineTo(x,y):c.moveTo(x,y)}c.closePath();
       c.fillStyle=fill;c.fill();c.lineJoin='round';var on=S.hover===iso||sel===iso;c.strokeStyle=on?(T.dark?'#fff':'#0F172A'):T.stroke;c.lineWidth=on?1.8:.6;c.stroke();
       var pr=[];for(var q=0;q<ring.length;q+=2)pr.push(X(ring[q]/100),Y(ring[q+1]/100));P2.push([iso,pr])})});

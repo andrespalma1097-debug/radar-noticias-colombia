@@ -74,8 +74,8 @@ function tablaCalor(cols,filas,o){
   filas.forEach(function(f){
     if(f.sep){h+='<tr class="gr"><td colspan="'+(cols.length+1+(o.total?1:0))+'" style="--c:'+f.c+'">'+f.l+'</td></tr>';return}
     var fm=o.fila?Math.max.apply(null,f.v.concat([1])):mx;
-    h+='<tr><td class="l">'+f.l+'</td>'+f.v.map(function(v,i){var t=v?Math.pow(v/fm,.7):0,c=f.cc?f.cc[i]:f.c;var bgc=v?mix(T.dark?'#101B30':'#F3F0E8',c,.16+.84*t):(T.dark?'rgba(148,163,184,.06)':'rgba(15,23,42,.04)');
-      return'<td class="v" style="background:'+bgc+';color:'+(t>.5?'#fff':(T.dark?'#8A9BB5':'#556579'))+'">'+(v?(o.fmt?o.fmt(v):fN(v)):'')+'</td>'}).join('')+(o.total?'<td class="v" style="background:transparent;color:'+(T.dark?'#C9D4E5':'#0F172A')+'">'+fN(suma(f.v))+'</td>':'')+'</tr>';
+    h+='<tr><td class="l">'+f.l+'</td>'+f.v.map(function(v,i){var t=v?Math.pow(v/fm,.7):0,c=f.cc?f.cc[i]:f.c;var bgc=v?mix(T.dark?'#1D1A25':'#F3F0E8',c,.16+.84*t):(T.dark?'rgba(148,163,184,.06)':'rgba(15,23,42,.04)');
+      return'<td class="v" style="background:'+bgc+';color:'+(t>.5?'#fff':(T.dark?'#A8A196':'#556579'))+'">'+(v?(o.fmt?o.fmt(v):fN(v)):'')+'</td>'}).join('')+(o.total?'<td class="v" style="background:transparent;color:'+(T.dark?'#C9D4E5':'#0F172A')+'">'+fN(suma(f.v))+'</td>':'')+'</tr>';
   });
   return h+'</table>';
 }

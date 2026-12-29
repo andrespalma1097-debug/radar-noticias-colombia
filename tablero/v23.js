@@ -93,10 +93,10 @@ function velocidad23(hs) {
     for (q = 0; q <= 100; q += 25) g += '<line x1="' + L + '" x2="' + W + '" y1="' + Y(q) + '" y2="' + Y(q) + '" stroke="var(--line2)"/>' + tx22(L - 8, Y(q), q + ' %', 'end');
     for (q = 0; q <= LIM; q += 2) g += tx22(X(q), h - 9, q + ' h', 'middle');
     var ln = function (l, c) { return '<path d="' + l.map(function (v, i) { return (i ? 'L' : 'M') + X(i * LIM / (n - 1)).toFixed(1) + ' ' + Y(v).toFixed(1); }).join('') + '" fill="none" stroke="' + c + '" stroke-width="2.5" stroke-linejoin="round"/>'; };
-    g += ln(A, '#3B82F6') + (B ? ln(B, '#F59E0B') : '');
+    g += ln(A, '#E8930C') + (B ? ln(B, '#FF5D3A') : '');
     for (q = 0; q < LIM; q++) { var i = (q + 1) * 4; g += '<rect class="h22" x="' + X(q).toFixed(1) + '" y="' + T0 + '" width="' + (X(1) - X(0)).toFixed(1) + '" height="' + (h - T0 - Bt) + '"' + et21('En ' + pl20(q + 1, 'hora', 'horas') + ' o menos', fN(Math.round(A[i])) + ' % ya estaba en 2 medios' + (B ? ' y ' + fN(Math.round(B[i])) + ' % en 3' : '')) + '/>'; }
     return svg22(W, h, 'Tiempo hasta el segundo y el tercer medio', g);
-  }) + '<div class="le21"><span><i style="background:#3B82F6"></i>Llegan al segundo medio</span>' + (B ? '<span><i style="background:#F59E0B"></i>Llegan al tercero</span>' : '') + '</div><p class="no23">La mitad de las noticias compartidas llega a otro medio en <b>' + tx + '</b> o menos.</p>';
+  }) + '<div class="le21"><span><i style="background:#E8930C"></i>Llegan al segundo medio</span>' + (B ? '<span><i style="background:#FF5D3A"></i>Llegan al tercero</span>' : '') + '</div><p class="no23">La mitad de las noticias compartidas llega a otro medio en <b>' + tx + '</b> o menos.</p>';
 }
 
 /* ---------------- casos de seguridad que contaron varios medios ---------------- */

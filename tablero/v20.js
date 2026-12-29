@@ -42,7 +42,7 @@ DESPUES.push(function () {
     '.cr20 .ti20{font:600 14.5px/1.42 var(--sans);color:var(--ink);text-decoration:none}.cr20 a.ti20:hover{text-decoration:underline}.cr20 .me20{font-size:12.5px;line-height:1.5;color:var(--dim);margin-top:4px}' +
     '.cr20 img{width:96px;height:68px;object-fit:cover;border-radius:6px;display:block}' +
     '.cr20 details{margin-top:5px;font-size:12.5px}.cr20 summary{cursor:pointer;color:var(--acc);font-weight:600}.cr20 details ul{margin:6px 0 0;padding-left:16px;color:var(--dim);line-height:1.5}.cr20 details a{color:var(--ink)}' +
-    '.bn20{font:600 13px var(--sans);background:var(--acc);border:0;color:#04121A;border-radius:6px;padding:10px 14px;cursor:pointer;margin-top:12px}' +
+    '.bn20{font:600 13px var(--sans);background:var(--acc);border:0;color:#1A0F00;border-radius:6px;padding:10px 14px;cursor:pointer;margin-top:12px}' +
     '@media (max-width:900px){.co20{grid-template-columns:1fr}.cr20{grid-template-columns:1fr}.mm20{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
     '@media (max-width:560px){.in20{padding:16px}.ch20 button{padding:8px 10px;font-size:12.5px}.mm20{grid-template-columns:1fr}#bnav button span{font-size:10px}}';
   try { var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); } catch (e) { /* sin estilos */ }
@@ -126,7 +126,7 @@ function policia20() {
     var u = oficial18(d[0]); if (!u) return '';
     var m = {}; O.filas.forEach(function (f) { if (f[0] === d[0] && f[2] === iso && !f[4]) m[f[1]] = f[3]; });
     var pts = []; for (var i = 12; i >= 0; i--) { var k = mesMas18(u.mes, -i); pts.push([mesTxt18(k), m[k] || 0]); }
-    return serieMini20(d[1], fN(u.v), pts, '#3B82F6');
+    return serieMini20(d[1], fN(u.v), pts, '#E8930C');
   }).join('');
   return ms ? '<div class="mm20">' + ms + '</div>' : '<p class="nt19">Sin cifra oficial para este lugar.</p>';
 }

@@ -21,7 +21,7 @@ toObj = (function (prev) {
 
 (function () {
   var css = '' +
-    'body[data-v="resumen"] #vista{--lk:var(--acc)}body.light[data-v="resumen"] #vista{--lk:#0E7490}' +
+    'body[data-v="resumen"] #vista{--lk:var(--acc)}body.light[data-v="resumen"] #vista{--lk:#9A5B00}' +
     '.ed24{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:12px;align-items:start}.ed24>div{display:grid;gap:12px;min-width:0}' +
     '.ca24{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:20px 22px;min-width:0}.ca24>h3{margin:0 0 10px;font:700 16px/1.3 var(--sans);color:var(--ink)}' +
     '.en24{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px 20px;margin-bottom:12px}.en24 h2{margin:0;font:800 24px/1.25 var(--sans);color:var(--ink)}.en24 h2 i{display:inline-block;width:13px;height:13px;border-radius:3px;margin-right:10px}.en24 p{margin:3px 0 0;font:500 13px var(--sans);color:var(--dim)}' +
@@ -131,7 +131,7 @@ function cajaUtil24(hs, n) {
 }
 function cajaLugar24(hs) {
   var l = top(cnt(hs, function (h) { var l = lugar31(h); return l && l.ciu && l.ciu !== 'Sin ciudad' && l.ciu !== 'Sin dato' ? l.ciu + '|' + l.iso : ''; }), 7).filter(function (x) { return x[0]; }).slice(0, 6); if (l.length < 2) return '';
-  return '<section class="ca24"><h3>Dónde pasa</h3><div class="b21">' + l.map(function (x) { var p = x[0].split('|'); return barra21(p[0], x[1], l[0][1], '#3B82F6', 'data-m19="' + esc(p[0]) + '" data-md19="' + esc(p[1]) + '"', S.f.mun === p[0] ? 'on' : ''); }).join('') + '</div></section>';
+  return '<section class="ca24"><h3>Dónde pasa</h3><div class="b21">' + l.map(function (x) { var p = x[0].split('|'); return barra21(p[0], x[1], l[0][1], '#E8930C', 'data-m19="' + esc(p[0]) + '" data-md19="' + esc(p[1]) + '"', S.f.mun === p[0] ? 'on' : ''); }).join('') + '</div></section>';
 }
 
 /* ---------------- textos ---------------- */

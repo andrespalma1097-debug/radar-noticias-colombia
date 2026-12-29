@@ -82,7 +82,7 @@ syncBarra=function(){
   $$('#sh button').forEach(function(b){b.classList.toggle('on',Number(b.dataset.h)===S.f.h)});
   var n=conteoBarra(),gs=grupoSel(),todos=esTodos(),abiertos={};
   S.f.cats.forEach(function(c){if(!todos)abiertos[GRUPO_DE[c]]=1});
-  var html='<button class="fch v4t'+(todos?' on':'')+'" data-todos="1" style="--c:#22D3EE"><i></i>Todos los temas</button>';
+  var html='<button class="fch v4t'+(todos?' on':'')+'" data-todos="1" style="--c:#FFB21A"><i></i>Todos los temas</button>';
   GRUPO_ORDEN.forEach(function(g){
     var on=!todos&&grupoCompleto(g),abre=abiertos[g];
     html+='<button class="fch v4g'+(on?' on':'')+(abre?' abre':'')+'" data-g="'+esc(g)+'" style="--c:'+COLG[g]+'" title="'+esc(DESC_GRUPO[g]||'')+'"><i></i><span class="nm">'+esc(g)+'</span><small>'+fN(n['#'+g]||0)+'</small></button>';
@@ -245,7 +245,7 @@ function ayerCerro(){
   var it=function(et,x,c){if(!x)return'';return'<div class="v4ac"><span class="e" style="--c:'+c+'">'+et+'</span>'+(x.url?'<a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.t)+'</a>':esc(x.t))+'<em>'+esc(corto(x.cat))+(x.medios>1?' · '+fN(x.medios)+' medios':'')+'</em></div>'};
   return'<div class="p c5 v4ayer"><h3>Ayer cerró así<span class="sub">'+diaTxt(f)+'</span></h3>'+
     '<p class="v4ayt"><b>'+fN(tot.n)+'</b> noticias y <b>'+fN(tot.gr)+'</b> graves.</p>'+
-    '<div class="v4acs">'+it('Lo más replicado',rep,'#22D3EE')+it('Lo más grave',gra,'#EF4444')+it('Lo mejor',pos,'var(--pos)')+'</div></div>';
+    '<div class="v4acs">'+it('Lo más replicado',rep,'#FFB21A')+it('Lo más grave',gra,'#EF4444')+it('Lo mejor',pos,'var(--pos)')+'</div></div>';
 }
 function tuTerritorio(){
   var d=PREF&&PREF.dep;if(!d||!DEPTO[d]||S.f.dep)return'';

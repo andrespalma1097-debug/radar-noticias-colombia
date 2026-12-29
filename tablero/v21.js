@@ -96,10 +96,10 @@ function dMapa21(c, w, h, T, ag) {
     MAPA[iso].forEach(function (ring) {
       var pr = [], i; c.beginPath();
       for (i = 0; i < ring.length; i += 2) { var x = X(iso, ring[i]), y = Y(iso, ring[i + 1]); pr.push(x, y); if (i) c.lineTo(x, y); else c.moveTo(x, y); }
-      c.closePath(); c.fillStyle = a ? ramp(st, t) : (T.dark ? '#111C31' : '#eef1f5'); c.fill(); c.lineJoin = 'round'; c.strokeStyle = T.stroke; c.lineWidth = .8; c.stroke();
+      c.closePath(); c.fillStyle = a ? ramp(st, t) : (T.dark ? '#1F1C28' : '#eef1f5'); c.fill(); c.lineJoin = 'round'; c.strokeStyle = T.stroke; c.lineWidth = .8; c.stroke();
       P2.push([iso, pr]); if (!bb || pr.length > bb.length) bb = pr;
     });
-    if (iso === 'CO-SAP') { c.beginPath(); c.arc(18, 28, 9, 0, 7); c.fillStyle = a ? ramp(st, t) : (T.dark ? '#111C31' : '#eef1f5'); c.fill(); c.strokeStyle = T.stroke; c.stroke(); P2.push([iso, [4, 14, 32, 14, 32, 42, 4, 42]]); txt(c, 'San Andrés', 32, 28, '500 11px Inter,sans-serif', T.dim, 'left', 'middle'); }
+    if (iso === 'CO-SAP') { c.beginPath(); c.arc(18, 28, 9, 0, 7); c.fillStyle = a ? ramp(st, t) : (T.dark ? '#1F1C28' : '#eef1f5'); c.fill(); c.strokeStyle = T.stroke; c.stroke(); P2.push([iso, [4, 14, 32, 14, 32, 42, 4, 42]]); txt(c, 'San Andrés', 32, 28, '500 11px Inter,sans-serif', T.dim, 'left', 'middle'); }
     ro.push([iso, bb, a, t, on]);
   });
   // El departamento elegido o señalado se dibuja encima para que su borde se vea completo.
@@ -160,11 +160,11 @@ function tiempo21(hs) {
   for (var q = 0; q <= mx; q += pa) g += '<line x1="' + L + '" x2="' + W + '" y1="' + y(q) + '" y2="' + y(q) + '" stroke="var(--line2)"/><text x="' + (L - 6) + '" y="' + y(q) + '" text-anchor="end" dominant-baseline="middle" font-size="11" fill="var(--dim)">' + fN(q) + '</text>';
   var cada = Math.ceil(pts.length / (ch ? 4 : 7));
   g += pts.map(function (p, i) {
-    var x = L + i * dx, hh = Hh - B - y(p.v), col = p.p ? '#F59E0B' : '#3B82F6';
+    var x = L + i * dx, hh = Hh - B - y(p.v), col = p.p ? '#FF5D3A' : '#E8930C';
     return (hh > 0 ? '<rect x="' + (x + dx * .12).toFixed(1) + '" y="' + y(p.v).toFixed(1) + '" width="' + (dx * .76).toFixed(1) + '" height="' + hh.toFixed(1) + '" rx="2" fill="' + col + '"/>' : '') + (i % cada === 0 && i < pts.length - 1 ? '<text x="' + Math.min(W - 20, x + dx / 2).toFixed(1) + '" y="' + (Hh - 6) + '" text-anchor="middle" font-size="11" fill="var(--dim)">' + esc(p.e) + '</text>' : '') +
       '<rect class="h21" x="' + x.toFixed(1) + '" y="' + T0 + '" width="' + dx.toFixed(1) + '" height="' + (Hh - T0 - B) + '"' + et21(p.t, pl20(p.v, 'nota', 'notas')) + '/>';
   }).join('');
-  return '<section class="pz21 gd21"><h3>' + tit + '</h3><p class="sb21">' + sub + '</p><svg viewBox="0 0 ' + W + ' ' + Hh + '" role="img" aria-label="' + tit + '">' + g + '</svg>' + (s && s.fut.length ? '<div class="le21"><span><i style="background:#3B82F6"></i>Publicadas</span><span><i style="background:#F59E0B"></i>Pronóstico</span></div>' : '') + '</section>';
+  return '<section class="pz21 gd21"><h3>' + tit + '</h3><p class="sb21">' + sub + '</p><svg viewBox="0 0 ' + W + ' ' + Hh + '" role="img" aria-label="' + tit + '">' + g + '</svg>' + (s && s.fut.length ? '<div class="le21"><span><i style="background:#E8930C"></i>Publicadas</span><span><i style="background:#FF5D3A"></i>Pronóstico</span></div>' : '') + '</section>';
 }
 function periodo21() { return S.f.h === 24 ? 'últimas 24 horas' : S.f.h === 48 ? 'últimas 48 horas' : 'últimas ' + S.f.h + ' horas'; }
 function hechos21(defs, tit) {
@@ -197,10 +197,10 @@ VISTAS.hoy = function () {
   return filtro + '<div class="cab19"><h2>' + esc(lugar19()) + ' · ' + esc(focoTxt19()) + '</h2><p>' + cap(periodo21()) + ', hasta las ' + hhmm(now()) + '</p></div>' +
     '<div class="kp21">' + k(hs.length, 'Noticias únicas') + k(ns.length, 'Notas publicadas') + k(nMedios20(ns), 'Medios') + k(hs.filter(function (h) { return h.medios >= 3; }).length, 'En 3 o más medios') + k(hs.filter(function (h) { return h.crit >= 4; }).length, 'Noticias graves') + (S.f.dep ? k(top(cnt(hs, function (h) { var l = lugar31(h); return !l || !l.ciu || l.ciu === 'Sin ciudad' || l.ciu === 'Sin dato' ? '' : l.ciu; })).filter(function (x) { return x[0]; }).length, 'Municipios con noticias') : k(deps.length, 'Departamentos con noticias')) + '</div>' +
     '<div class="gr21">' + caja('Noticias por departamento', 'Pasa por un departamento para ver sus focos. Tócalo para filtrar.' + (S.f.dep ? ' Filtrado: ' + esc(nomDep(S.f.dep)) + ', tócalo otra vez para quitarlo.' : ''),
-      '<div class="ma21"><div>' + reg('m21map', 0, alto, function (c, w, h, T) { return dMapa21(c, w, h, T, ag); }) + '</div>' + (lis.length ? '<div class="b21">' + lis.map(function (d) { return barra21(nomDep(d), ag[d].n, md, '#3B82F6', 'data-d19="' + d + '"', S.f.dep === d ? 'on' : ''); }).join('') + '</div>' : '<p class="nt19">Sin noticias ubicadas en un departamento.</p>') + '</div>') +
+      '<div class="ma21"><div>' + reg('m21map', 0, alto, function (c, w, h, T) { return dMapa21(c, w, h, T, ag); }) + '</div>' + (lis.length ? '<div class="b21">' + lis.map(function (d) { return barra21(nomDep(d), ag[d].n, md, '#E8930C', 'data-d19="' + d + '"', S.f.dep === d ? 'on' : ''); }).join('') + '</div>' : '<p class="nt19">Sin noticias ubicadas en un departamento.</p>') + '</div>') +
     '<div class="co21">' + caja(el.length ? 'Noticias únicas de ' + (el.length === 1 ? 'este foco' : 'estos ' + el.length + ' focos') : 'Noticias únicas por foco', el.length ? 'Cada foco con sus temas.' : 'Toca uno o varios para ver solo esos.', focosHTML21(hs)) + tiempo21(hs) + '</div></div>' +
-    '<div class="f321">' + caja('Asuntos más frecuentes', 'Noticias únicas por asunto.', lista(asu, '#3B82F6')) + caja('Municipios con más noticias', S.f.dep ? 'En ' + esc(nomDep(S.f.dep)) + '.' : 'En todo el país.', lista(mun, '#3B82F6')) +
-    caja('Cuántos medios cuentan cada noticia', 'Una noticia repetida en varios medios cuenta una sola vez.', '<div class="b21">' + cob.map(function (x) { return barra21(x[0], x[1], mc, '#3B82F6'); }).join('') + '</div>') +
+    '<div class="f321">' + caja('Asuntos más frecuentes', 'Noticias únicas por asunto.', lista(asu, '#E8930C')) + caja('Municipios con más noticias', S.f.dep ? 'En ' + esc(nomDep(S.f.dep)) + '.' : 'En todo el país.', lista(mun, '#E8930C')) +
+    caja('Cuántos medios cuentan cada noticia', 'Una noticia repetida en varios medios cuenta una sola vez.', '<div class="b21">' + cob.map(function (x) { return barra21(x[0], x[1], mc, '#E8930C'); }).join('') + '</div>') +
     (seg ? hechos21(SEG18, 'Hechos de seguridad') + caja('Cifras oficiales de la Policía', 'Últimos 13 meses cerrados' + (S.f.dep ? ' en ' + esc(nomDep(S.f.dep)) : ' en el país') + '. La cifra es la del último mes.', policia20(), 'an21') : '') +
     (amb ? hechos21(AMB18, 'Hechos de ambiente') : '') + '</div>';
 };
@@ -229,7 +229,7 @@ informeSecop20 = (function (prev) {
     var ent = Object.keys(cnt(rs, function (f) { return f.nit || f.ent; })).length, q = function (n, x) { return '<div><b>' + fN(n) + '</b><span>' + x + '</span></div>'; };
     var i = h.indexOf('<p class="tx20">'), j = h.indexOf('</p>', i) + 4;
     return h.slice(0, i) + '<p class="tx20">Hay <b>' + pl20(rs.length, 'proceso abierto', 'procesos abiertos') + '</b> de ' + pl20(ent, 'entidad', 'entidades') + '. Así se reparten según su fecha de cierre:</p>' +
-      '<div class="tr21">' + q(a, 'cierran en 2 días o menos') + q(b, 'cierran entre 3 y 7 días') + q(rs.length - a - b, 'cierran después de 7 días') + q(rs.length, 'total') + '</div>' + h.slice(j).replace(/ ?Las modalidades más usadas:[^<]*<\/p>/, '</p>').replace('<h4>Por departamento</h4>', '<h4>Por modalidad</h4>' + barras20(contar15(rs, 'mod').map(function (x) { return [MODL21[x[0]] || x[0], x[1]]; }), '#F59E0B') + '<h4>Por departamento</h4>')
+      '<div class="tr21">' + q(a, 'cierran en 2 días o menos') + q(b, 'cierran entre 3 y 7 días') + q(rs.length - a - b, 'cierran después de 7 días') + q(rs.length, 'total') + '</div>' + h.slice(j).replace(/ ?Las modalidades más usadas:[^<]*<\/p>/, '</p>').replace('<h4>Por departamento</h4>', '<h4>Por modalidad</h4>' + barras20(contar15(rs, 'mod').map(function (x) { return [MODL21[x[0]] || x[0], x[1]]; }), '#FF5D3A') + '<h4>Por departamento</h4>')
       .replace('uno puede estar en varios sectores', 'aquí cada proceso cuenta en un solo sector, el principal, y por eso los sectores suman el total. En Ofertas SECOP un proceso puede salir en varios');
   };
 })(informeSecop20);
