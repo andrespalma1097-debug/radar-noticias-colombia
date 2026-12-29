@@ -1,6 +1,6 @@
 /* ====================== v5 · tendencias por grupo, territorio frente al país y resumen de Noticias ====================== */
 
-function colDe(k){return COL[k]||COLG[k]||'#FFD21F'}
+function colDe(k){return COL[k]||COLG[k]||'#E9B872'}
 /* Tendencias por grupo cuando se ven grupos completos; por tema cuando se eligió un grupo o temas sueltos. */
 function temasTend(){
   var gs=GRUPO_ORDEN.filter(function(g){return GRUPOS[g].some(function(f){return S.f.cats.indexOf(f)>=0})});
@@ -34,9 +34,9 @@ function puntosClave(){
       vig=it.filter(function(x){return isFinite(x.df)}).sort(function(a,b){return b.df-a.df})[0];
   var card=function(et,c,x,t){return'<div class="v5pc" style="--c:'+c+'"><div class="e">'+et+'</div><b style="color:'+colDe(x.k)+'">'+esc(corto(x.k))+'</b><p>'+t+'</p></div>'};
   return'<div class="v5pcs">'+
-    card('Punto crítico','#EF4444',crit,fN(crit.g7)+' noticias graves en los últimos 7 días'+(isFinite(crit.dg)?', '+pctTxt(crit.dg)+' frente a la semana anterior':'')+'.')+
+    card('Punto crítico','#C9654F',crit,fN(crit.g7)+' noticias graves en los últimos 7 días'+(isFinite(crit.dg)?', '+pctTxt(crit.dg)+' frente a la semana anterior':'')+'.')+
     (pos.db>0?card('Lo que mejora','var(--pos)',pos,'El balance sube '+fN(pos.db)+' puntos en una semana: ahora '+balTxt(Math.round(pos.b7))+' de cada 100 noticias.'):card('Lo que mejora','var(--pos)',pos,'Ningún tema mejoró su balance esta semana; este es el que menos empeoró.'))+
-    (vig?card('A vigilar','#F59E0B',vig,'El pronóstico espera '+pctTxt(vig.df)+' de noticias la próxima semana frente a esta.'):'')+
+    (vig?card('A vigilar','#E2AE63',vig,'El pronóstico espera '+pctTxt(vig.df)+' de noticias la próxima semana frente a esta.'):'')+
   '</div>';
 }
 var _vTen5=VISTAS.tendencias;
@@ -89,11 +89,11 @@ function resumenNoticias(cur){
     var r=h.r,t=r.url?'<a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">'+esc(r.t)+'</a>':esc(r.t);
     return'<div class="v5nc" style="--c:'+c+'"><div class="e">'+et+ayuda(ay)+'</div><div class="t">'+t+'</div><div class="m"><span class="dot" style="--c:'+COL[r.cat]+'"></span>'+esc(corto(r.cat))+' · '+det+'</div></div>'};
   return'<div class="v5ncs">'+
-    card('Lo más replicado','#FFD21F',rep,rep?fN(rep.medios)+' medios':'','La historia que más medios distintos contaron. Se agrupan titulares con palabras casi iguales.')+
+    card('Lo más replicado','#E9B872',rep,rep?fN(rep.medios)+' medios':'','La historia que más medios distintos contaron. Se agrupan titulares con palabras casi iguales.')+
     card('Lo más polémico','#A78BFA',pol,pol?fN(pol.medios)+' medios · '+fN(pol.pos)+' notas en tono positivo y '+fN(pol.neg)+' en negativo':'','Una misma historia que unos medios cuentan en tono positivo y otros en negativo. No juzga quién tiene razón: muestra que la lectura está dividida.')+
     card('Lo más nuevo','#38BDF8',nov,nov?'apareció '+haceTxt(nov.t0)+(nov.medios>1?' · ya en '+fN(nov.medios)+' medios':''):'','Una historia que empezó en las últimas horas y ya la están contando varios medios.')+
     card('Lo más positivo','var(--pos)',pos,pos?fN(pos.medios)+(pos.medios===1?' medio':' medios'):'','La noticia favorable con más cobertura en el periodo.')+
-    card('Lo más crítico','#EF4444',cri,cri?'nivel '+cri.crit+' · '+fN(cri.medios)+(cri.medios===1?' medio':' medios'):'','La noticia más grave, y entre las igual de graves, la que más medios contaron.')+
+    card('Lo más crítico','#C9654F',cri,cri?'nivel '+cri.crit+' · '+fN(cri.medios)+(cri.medios===1?' medio':' medios'):'','La noticia más grave, y entre las igual de graves, la que más medios contaron.')+
   '</div>';
 }
 var _vNot5=VISTAS.noticias;

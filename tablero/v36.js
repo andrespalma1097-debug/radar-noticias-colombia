@@ -4,13 +4,14 @@
    No cambia ningún dato: usa las mismas noticias únicas y los mismos filtros del tablero. */
 (function () {
   var css =
-    ':root{--disp:"Archivo",Inter,sans-serif}' +
+    ':root{--disp:"Bricolage Grotesque",Inter,sans-serif}' +
     '.tit,.tt,.cab19 h2,.pz21>h3,.lp30 h3,.af30 h3{font-family:var(--disp)}' +
     '.kpi .v,.foco .big{font-family:var(--disp);letter-spacing:-.03em}' +
     '.hr36{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:26px;border-radius:24px;padding:26px 28px;margin:0 0 14px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);' +
     'background:radial-gradient(700px 320px at 0% 0%,color-mix(in srgb,var(--c) 26%,transparent),transparent 70%),var(--panel)}' +
     '.hr36 .ey{font:600 14px var(--sans);color:var(--mute)}' +
-    '.hr36 h2{font:700 clamp(28px,2.7vw,44px)/1.08 var(--disp);letter-spacing:-.03em;color:var(--ink);margin:10px 0 12px}.hr36 h2 em{font-style:normal;color:var(--c)}' +
+    '.hr36 h2{font:700 clamp(27px,2.35vw,42px)/1.08 var(--disp);letter-spacing:-.03em;color:var(--ink);margin:10px 0 12px}.hr36 h2 em{font-style:normal;color:var(--c)}' +
+    '.hr36 .vb36{white-space:nowrap}' +
     '.hr36 p{font:400 15.5px/1.65 var(--sans);color:var(--mute);margin:0 0 12px}.hr36 p b{color:var(--ink);font-weight:600}' +
     '.hr36 .pr{display:block;border-left:3px solid var(--c);padding:2px 0 2px 13px;margin:0 0 14px;color:var(--ink);text-decoration:none;font:600 15px/1.45 var(--sans)}' +
     '.hr36 .pr small{display:block;font:500 13px var(--sans);color:var(--dim);margin-bottom:3px}.hr36 a.pr:hover{color:var(--c)}' +
@@ -23,7 +24,7 @@
     '@media (max-width:520px){.hr36 .kk b{font-size:27px}}' +
     'body.light .hr36 h2 em{color:color-mix(in srgb,var(--c) 62%,#000)}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
-  var f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap'; document.head.appendChild(f);
+  var f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap'; document.head.appendChild(f);
 })();
 
 /* Qué está elegido: todos los temas, un tema grande, un subtema o varios. */
@@ -52,8 +53,8 @@ function resumen36(X) {
   var subs = top(cnt(hs, function (h) { return foco.g && GRUPOS[foco.g].length > 1 && g.length > 1 ? h.r.cat : (GRUPO_DE[h.r.cat] || ''); }), 2).filter(function (x) { return x[0]; });
   var pr = hs.slice().sort(porMedios20)[0];
   var lugar = S.f.dep ? nomDep(S.f.dep) : 'Todo el país';
-  var verbo = dif === null ? '' : Math.abs(dif) < 3 ? ' Se mantiene <em>estable</em>.' : dif > 0 ? ' Sube <em>' + fN(dif) + ' %</em>.' : ' Baja <em>' + fN(-dif) + ' %</em>.';
-  var titular = esc(foco.nombre) + ': <em>' + fN(n) + '</em> ' + (n === 1 ? 'noticia' : 'noticias') + '.' + verbo;
+  var verbo = dif === null ? '' : Math.abs(dif) < 3 ? ' Se mantiene <em>estable</em>.' : dif > 0 ? ' Sube <em>' + fN(dif) + '\u00a0%</em>.' : ' Baja <em>' + fN(-dif) + '\u00a0%</em>.';
+  var titular = esc(foco.nombre) + ': <em>' + fN(n) + '</em> ' + (n === 1 ? 'noticia' : 'noticias') + '.' + (verbo ? ' <span class="vb36">' + verbo.trim() + '</span>' : '');
   var frase = (subs.length && !(subs.length === 1 && subs[0][0] === foco.nombre) ? 'Lo que más pesa es <b>' + esc(subs[0][0]) + '</b> con ' + fN(subs[0][1]) + '. ' : '') +
     (deps.length && !S.f.dep ? 'Se concentra en <b>' + esc(nomDep(deps[0][0])) + '</b>' + (deps[1] ? ' y <b>' + esc(nomDep(deps[1][0])) + '</b>' : '') + '. ' : '') +
     (graves ? '<b>' + fN(graves) + '</b> ' + (graves === 1 ? 'es grave' : 'son graves') + '.' : 'Ninguna es grave.');

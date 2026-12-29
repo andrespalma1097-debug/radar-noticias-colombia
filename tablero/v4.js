@@ -82,7 +82,7 @@ syncBarra=function(){
   $$('#sh button').forEach(function(b){b.classList.toggle('on',Number(b.dataset.h)===S.f.h)});
   var n=conteoBarra(),gs=grupoSel(),todos=esTodos(),abiertos={};
   S.f.cats.forEach(function(c){if(!todos)abiertos[GRUPO_DE[c]]=1});
-  var html='<button class="fch v4t'+(todos?' on':'')+'" data-todos="1" style="--c:#FFD21F"><i></i>Todos los temas</button>';
+  var html='<button class="fch v4t'+(todos?' on':'')+'" data-todos="1" style="--c:#E9B872"><i></i>Todos los temas</button>';
   GRUPO_ORDEN.forEach(function(g){
     var on=!todos&&grupoCompleto(g),abre=abiertos[g];
     html+='<button class="fch v4g'+(on?' on':'')+(abre?' abre':'')+'" data-g="'+esc(g)+'" style="--c:'+COLG[g]+'" title="'+esc(DESC_GRUPO[g]||'')+'"><i></i><span class="nm">'+esc(g)+'</span><small>'+fN(n['#'+g]||0)+'</small></button>';
@@ -130,7 +130,7 @@ function cargarTit(dias){
 }
 function tituloGuardadoHTML(x){
   var t=x.url?'<a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.t)+'</a>':esc(x.t);
-  return'<div class="tit"><div class="cr c'+x.crit+'" style="--cc:'+CRC[x.crit]+'">'+x.crit+'</div><div><div class="t">'+t+'</div><div class="m"><span><span class="dot" style="--c:'+(COL[x.cat]||'#64748B')+'"></span>'+esc(corto(x.cat))+'</span><span>'+esc(x.src)+'</span>'+(x.medios>1?'<span><b>'+fN(x.medios)+' medios</b></span>':'')+'<span>'+fechaDM(x.f)+'</span></div></div></div>';
+  return'<div class="tit"><div class="cr c'+x.crit+'" style="--cc:'+CRC[x.crit]+'">'+x.crit+'</div><div><div class="t">'+t+'</div><div class="m"><span><span class="dot" style="--c:'+(COL[x.cat]||'#5F7388')+'"></span>'+esc(corto(x.cat))+'</span><span>'+esc(x.src)+'</span>'+(x.medios>1?'<span><b>'+fN(x.medios)+' medios</b></span>':'')+'<span>'+fechaDM(x.f)+'</span></div></div></div>';
 }
 
 /* ---------------------------------------------------- periodo del resumen */
@@ -245,7 +245,7 @@ function ayerCerro(){
   var it=function(et,x,c){if(!x)return'';return'<div class="v4ac"><span class="e" style="--c:'+c+'">'+et+'</span>'+(x.url?'<a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.t)+'</a>':esc(x.t))+'<em>'+esc(corto(x.cat))+(x.medios>1?' · '+fN(x.medios)+' medios':'')+'</em></div>'};
   return'<div class="p c5 v4ayer"><h3>Ayer cerró así<span class="sub">'+diaTxt(f)+'</span></h3>'+
     '<p class="v4ayt"><b>'+fN(tot.n)+'</b> noticias y <b>'+fN(tot.gr)+'</b> graves.</p>'+
-    '<div class="v4acs">'+it('Lo más replicado',rep,'#FFD21F')+it('Lo más grave',gra,'#EF4444')+it('Lo mejor',pos,'var(--pos)')+'</div></div>';
+    '<div class="v4acs">'+it('Lo más replicado',rep,'#E9B872')+it('Lo más grave',gra,'#C9654F')+it('Lo mejor',pos,'var(--pos)')+'</div></div>';
 }
 function tuTerritorio(){
   var d=PREF&&PREF.dep;if(!d||!DEPTO[d]||S.f.dep)return'';
@@ -281,7 +281,7 @@ VISTAS.hoy=function(X){
   // Bloque inferior: ayer, tu territorio y tensión.
   var pt=pronDe('indice','Tensión'),tser=P()?P().tension:[],abajo='';
   var graf=tser.length>7&&pt?'<div class="p c'+(S.per==='hoy'&&ayerCerro()?'7':'12')+'"><h3>Tensión: últimos '+fN(Math.min(rangoN(),tser.length))+' días y próximos 7<span class="sub">'+selRango()+' '+ayuda('Línea continua: lo que pasó. Línea punteada y franja: lo que se espera, con el rango donde suele caer.')+'</span></h3>'+
-     reg('ht',0,230,function(c,w,hh,T){var r=ult(tser,rangoN());return dPron(c,w,hh,T,{real:r.map(function(x){return x[1]}),fechas:r.map(function(x){return x[0]}),fut:pt.futuro,min:0,max:100,col:'#F59E0B',zonas:[[60,75,'#FB923C'],[75,100,'#EF4444']]})})+
+     reg('ht',0,230,function(c,w,hh,T){var r=ult(tser,rangoN());return dPron(c,w,hh,T,{real:r.map(function(x){return x[1]}),fechas:r.map(function(x){return x[0]}),fut:pt.futuro,min:0,max:100,col:'#E2AE63',zonas:[[60,75,'#FB923C'],[75,100,'#C9654F']]})})+
      (ten?'<div class="v3nota">El último día fue '+ten.est.toLowerCase()+': '+EXPL_EST[ten.est]+'.</div>':'')+'</div>':'';
   if(S.per==='hoy'){cargarTit(7);var ay=ayerCerro(),tt=tuTerritorio();
     var fila1=(ay||tt)?'<div class="grid st">'+(ay?ay.replace('class="p c5 v4ayer"','class="p '+(tt?'c8':'c12')+' v4ayer"'):'')+tt+'</div>':'';

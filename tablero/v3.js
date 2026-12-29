@@ -16,7 +16,7 @@ ICO.territorio=ICO.region;
 S.vista='hoy';
 ['hoy','tendencias','territorio','noticias','panorama','region','geografia','indicadores','riesgo','mapas'].forEach(function(k){if(typeof INTRO!=='undefined')delete INTRO[k]});
 
-var EST_COL={'Baja':'#0aac23','Normal':'#38BDF8','Alta':'#FB923C','Muy alta':'#EF4444'};
+var EST_COL={'Baja':'#7E9F78','Normal':'#38BDF8','Alta':'#FB923C','Muy alta':'#C9654F'};
 function estadoDe(t){return t>=75?'Muy alta':t>=60?'Alta':t>=40?'Normal':'Baja'}
 var EXPL_EST={'Baja':'menos noticias de seguridad y menos noticias graves que en las últimas cuatro semanas','Normal':'un día parecido a lo habitual de las últimas cuatro semanas','Alta':'más noticias de seguridad o más noticias graves de lo habitual','Muy alta':'un día muy por encima de lo habitual en seguridad, noticias graves o volumen'};
 
@@ -87,12 +87,12 @@ function dPron(c,w,h,T,o){
     c.strokeStyle=col;c.lineWidth=o.mini?1.4:2;c.setLineDash([5,4]);c.beginPath();c.moveTo(X(n-1),Y(real[n-1]));fut.forEach(function(f,k){c.lineTo(X(n+k),Y(f[1]))});c.stroke();c.setLineDash([]);
   }
   // picos marcados
-  (o.picos||[]).forEach(function(i){if(i<0||i>=n)return;c.fillStyle=T.dark?'#fff':'#0F172A';c.beginPath();c.arc(X(i),Y(real[i]),4.2,0,7);c.fill();c.fillStyle='#F59E0B';c.beginPath();c.arc(X(i),Y(real[i]),2.8,0,7);c.fill()});
+  (o.picos||[]).forEach(function(i){if(i<0||i>=n)return;c.fillStyle=T.dark?'#fff':'#1D2B3A';c.beginPath();c.arc(X(i),Y(real[i]),4.2,0,7);c.fill();c.fillStyle='#E2AE63';c.beginPath();c.arc(X(i),Y(real[i]),2.8,0,7);c.fill()});
   c.fillStyle=col;c.beginPath();c.arc(X(n-1),Y(real[n-1]),o.mini?2.6:3.6,0,7);c.fill();
   if(!o.mini&&o.fechas){var paso=Math.max(1,Math.ceil(m/8));for(var i=0;i<m;i+=paso){var fe=i<n?o.fechas[i]:fut[i-n][0];txt(c,fechaDM(fe),X(i),h-7,'500 10.5px Inter',T.dim,'center')}}
   if(o.mini)return;
   return{move:function(ev,el){var rc=el.getBoundingClientRect(),i=Math.round((ev.clientX-rc.left-L)/(pw/(m-1)));if(i<0||i>=m){tip();return}
-    if(i<n)tip(ev,'<b>'+fechaDM(o.fechas[i])+'</b><br>'+(o.unidad||'')+fN(real[i])+(o.picos&&o.picos.indexOf(i)>=0?'<br><span style="color:#F59E0B">Pico inusual</span>':''));
+    if(i<n)tip(ev,'<b>'+fechaDM(o.fechas[i])+'</b><br>'+(o.unidad||'')+fN(real[i])+(o.picos&&o.picos.indexOf(i)>=0?'<br><span style="color:#E2AE63">Pico inusual</span>':''));
     else{var f=fut[i-n];tip(ev,'<b>'+fechaDM(f[0])+' · pronóstico</b><br>Lo más probable: '+fN(f[1])+'<br>Rango: '+fN(f[2])+' a '+fN(f[3]))}},out:tip};
 }
 
@@ -139,7 +139,7 @@ VISTAS.hoy=function(X){
   var k3=d.sube?kpi('Lo que más sube',esc(d.sube.t),flecha(d.sube.pct)+' '+pctTxt(d.sube.pct)+' · '+fN(d.sube.n)+' noticias','El tema con mayor aumento frente a las 24 horas anteriores, entre los que tienen al menos 8 noticias.',COL[d.sube.t]):kpi('Lo que más sube','—','sin cambios fuertes');
   var k4=d.dep?kpi('Región más activa',esc(nomDep(d.dep.iso)),fN(d.dep.n)+' noticias · '+(d.dep.prev?flecha((d.dep.n-d.dep.prev)/d.dep.prev*100)+' '+pctTxt((d.dep.n-d.dep.prev)/d.dep.prev*100):'nueva hoy'),'El departamento con más noticias en las últimas 24 horas.'):kpi('Región más activa','—','sin noticias regionales');
   var graf=tser.length>7&&pt?'<div class="p c8"><h3>Tensión: últimos '+fN(Math.min(rangoN(),tser.length))+' días y próximos 7<span class="sub">'+selRango()+' '+ayuda('Línea continua: lo que pasó. Línea punteada y franja: lo que se espera, con el rango donde suele caer. Elige cuántos días ver; el histórico crece solo cada día.')+'</span></h3>'+
-     reg('ht',0,250,function(c,w,hh,T){var r=ult(tser,rangoN());return dPron(c,w,hh,T,{real:r.map(function(x){return x[1]}),fechas:r.map(function(x){return x[0]}),fut:pt.futuro,min:0,max:100,col:'#F59E0B',zonas:[[60,75,'#FB923C'],[75,100,'#EF4444']]})})+
+     reg('ht',0,250,function(c,w,hh,T){var r=ult(tser,rangoN());return dPron(c,w,hh,T,{real:r.map(function(x){return x[1]}),fechas:r.map(function(x){return x[0]}),fut:pt.futuro,min:0,max:100,col:'#E2AE63',zonas:[[60,75,'#FB923C'],[75,100,'#C9654F']]})})+
      '<div class="v3nota">'+(ten?'Ayer fue '+ten.est.toLowerCase()+': '+EXPL_EST[ten.est]+'. ':'')+'El pronóstico a un día cayó dentro del rango '+fN(pt.rango)+' % de las veces en las últimas 4 semanas.</div></div>'
      :'<div class="p c8">'+sinHist().replace('class="p v3vacio"','class="v3vacio"')+'</div>';
   var pic=picosLista();
@@ -158,7 +158,7 @@ function diaDe(iso){var p=String(iso).split('-');return new Date(Date.UTC(+p[0],
 function diaTxt(iso){return DSEM[diaDe(iso)]+' '+fechaDM(iso)}
 /* Nivel de confianza en palabras, a partir del acierto del rango y del error típico medidos en 4 semanas. */
 function confianza(pr){var r=pr.rango||0,e=pr.error||0;
-  if(r>=75&&e<=20)return{n:'Alta',c:'#0aac23'};if(r>=60&&e<=30)return{n:'Media',c:'#F59E0B'};return{n:'Baja',c:'#EF4444'}}
+  if(r>=75&&e<=20)return{n:'Alta',c:'#7E9F78'};if(r>=60&&e<=30)return{n:'Media',c:'#E2AE63'};return{n:'Baja',c:'#C9654F'}}
 var MOD_NOM={'Holt-Winters semanal':'tendencia con patrón semanal','Promedio 7 días':'promedio de la última semana','Semana anterior':'repetir la semana anterior'};
 /* Resumen de un foco, o de todos sumados (clave "__todos"). */
 function resumenFoco(t,temas){
@@ -206,10 +206,10 @@ VISTAS.tendencias=function(X){
       '<td class="cf" data-l="Confianza"><span class="v3pill" style="--p:'+r.conf.c+'">'+r.conf.n+'</span></td></tr>'};
   var tabla='<div class="p v3tab"><h3>Resumen por '+(esG?'grupo':'tema')+'<span class="sub">toca una fila para ver su detalle '+ayuda('Esta semana: noticias de los últimos 7 días completos. Próxima semana: lo que espera el modelo para los 7 días siguientes. Graves: noticias de nivel 4 o 5, esta semana y lo esperado. Confianza: qué tanto acertó el pronóstico en las últimas 4 semanas.')+'</span></h3>'+
     '<div class="v3tw"><table class="v3t"><thead><tr><th>'+(esG?'Grupo':'Tema')+'</th><th>Últimas 3 semanas y próxima</th><th class="n">Esta semana</th><th class="n">Próxima semana</th><th class="n">Cambio</th><th>Día más cargado</th><th class="n">Graves</th><th>Confianza</th></tr></thead><tbody>'+
-    fila(tot,'Todos tus temas','#FFD21F')+rs.map(function(r){return fila(r,r.t,colDe(r.t))}).join('')+'</tbody></table></div></div>';
+    fila(tot,'Todos tus temas','#E9B872')+rs.map(function(r){return fila(r,r.t,colDe(r.t))}).join('')+'</tbody></table></div></div>';
   // Selector de foco y detalle.
-  var sel=S.tSel==='__todos'?tot:(rs.filter(function(r){return r.t===S.tSel})[0]||tot),nomSel=sel.t==='__todos'?'Todos tus temas':sel.t,colSel=sel.t==='__todos'?'#FFD21F':colDe(sel.t);
-  var chips='<div class="v3fsel" role="group" aria-label="Elegir foco"><span class="lb">Ver '+(esG?'grupo':'tema')+':</span><button type="button" data-v3t="__todos" class="'+(sel.t==='__todos'?'on':'')+'" style="--c:#FFD21F"><i></i>Todos</button>'+rs.map(function(r){return'<button type="button" data-v3t="'+esc(r.t)+'" class="'+(sel.t===r.t?'on':'')+'" style="--c:'+colDe(r.t)+'"><i></i>'+esc(corto(r.t))+'</button>'}).join('')+'</div>';
+  var sel=S.tSel==='__todos'?tot:(rs.filter(function(r){return r.t===S.tSel})[0]||tot),nomSel=sel.t==='__todos'?'Todos tus temas':sel.t,colSel=sel.t==='__todos'?'#E9B872':colDe(sel.t);
+  var chips='<div class="v3fsel" role="group" aria-label="Elegir foco"><span class="lb">Ver '+(esG?'grupo':'tema')+':</span><button type="button" data-v3t="__todos" class="'+(sel.t==='__todos'?'on':'')+'" style="--c:#E9B872"><i></i>Todos</button>'+rs.map(function(r){return'<button type="button" data-v3t="'+esc(r.t)+'" class="'+(sel.t===r.t?'on':'')+'" style="--c:'+colDe(r.t)+'"><i></i>'+esc(corto(r.t))+'</button>'}).join('')+'</div>';
   var modo=sel.t==='__todos'?'v':S.tModo,todo=modo==='t'?sel.tt:sel.v,N=rangoN(),ini=todo.length-Math.min(N,todo.length),vals=todo.slice(ini),fe=p.fechas.slice(ini);
   var picos=[];if(modo==='v'){for(var i=Math.max(14,ini);i<todo.length;i++){var b=todo.slice(i-14,i),mu=prom(b),sd=Math.sqrt(prom(b.map(function(x){return(x-mu)*(x-mu)})));if(sd>0&&(todo[i]-mu)/sd>=2.5)picos.push(i-ini)}}
   var rr=resumenRango(sel.v,p.fechas);

@@ -21,7 +21,7 @@ toObj = (function (prev) {
 
 (function () {
   var css = '' +
-    'body[data-v="resumen"] #vista{--lk:var(--acc)}body.light[data-v="resumen"] #vista{--lk:#1638D0}' +
+    'body[data-v="resumen"] #vista{--lk:var(--acc)}body.light[data-v="resumen"] #vista{--lk:#3F78A8}' +
     '.ed24{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:12px;align-items:start}.ed24>div{display:grid;gap:12px;min-width:0}' +
     '.ca24{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:20px 22px;min-width:0}.ca24>h3{margin:0 0 10px;font:700 16px/1.3 var(--sans);color:var(--ink)}' +
     '.en24{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px 20px;margin-bottom:12px}.en24 h2{margin:0;font:800 24px/1.25 var(--sans);color:var(--ink)}.en24 h2 i{display:inline-block;width:13px;height:13px;border-radius:3px;margin-right:10px}.en24 p{margin:3px 0 0;font:500 13px var(--sans);color:var(--dim)}' +

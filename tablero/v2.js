@@ -134,7 +134,7 @@ VISTAS.panorama=function(X){
 };
 
 /* ---------- Matriz de riesgo 5x5 ---------- */
-var ZONAS=[['Bajo','#0aac23'],['Moderado','#EAB308'],['Alto','#F97316'],['Extremo','#DC2626']];
+var ZONAS=[['Bajo','#7E9F78'],['Moderado','#EAB308'],['Alto','#F97316'],['Extremo','#C9654F']];
 function zona(p,i){var s=p*i;return s>=15?3:s>=10?2:s>=5?1:0}
 var PROB=['','Rara vez','Improbable','Posible','Probable','Casi seguro'],IMP=['','Insignificante','Menor','Moderado','Mayor','Catastrófico'];
 function riesgos(cur,h){
@@ -256,7 +256,7 @@ VISTAS.region=function(X){
   var cmp=m.pulso>mn.pulso+5?'por encima del':m.pulso<mn.pulso-5?'por debajo del':'en línea con el';
   var cards=CATS.map(function(cat){var r2=rs.filter(function(r){return r.cat===cat}),mm=M(r2,h),st=top(cnt(r2,function(r){return r.sub})).filter(function(x){return x[0]!=='Otros temas'})[0],gr=r2.slice().sort(function(x,y){return y.crit-x.crit||y.ts-x.ts})[0];
     var sbG=gr&&gr.crit>=4?gr.sub:(st?st[0]:'');
-    return'<div class="p rg" style="--c:'+COL[cat]+'"><div class="fhd"><div class="nm"><i></i>'+cat+'</div>'+(r2.length?chipNivel(mm.pulso):'<span class="chipn" style="--c:#94A3B8">Sin noticias</span>')+'</div>'+
+    return'<div class="p rg" style="--c:'+COL[cat]+'"><div class="fhd"><div class="nm"><i></i>'+cat+'</div>'+(r2.length?chipNivel(mm.pulso):'<span class="chipn" style="--c:#93A7BA">Sin noticias</span>')+'</div>'+
      (r2.length?'<div class="fn"><span class="big">'+fN(r2.length)+'</span><span class="eq">noticias · '+fN(mm.a4)+' de impacto alto</span></div><dl><dt>Tema principal</dt><dd>'+(st?esc(st[0]):'Sin tema dominante')+'</dd><dt>Noticia de mayor impacto</dt><dd>«'+esc(gr.t)+'»</dd></dl><div class="tener"><b>Qué tener en cuenta</b>'+tenerEnCuenta(r2,h,2)+'</div>'
       :'<p class="nota" style="margin-top:10px">No hubo noticias de este foco en '+DEPTO[dep]+' durante '+periodoTxt(h)+'.</p>')+'</div>'}).join('');
   return'<div class="p reghd"><div><label for="selDep">Selecciona dónde vives</label><select class="sel" id="selDep">'+opts+'</select></div><p class="frase">'+(m.n?'En '+periodoTxt(h)+' se publicaron <b>'+fN(m.n)+' noticias</b> sobre <b>'+DEPTO[dep]+'</b>'+(pv.length?compTxt(m.n,pv.length,h):'')+'. Su nivel de tensión es <b>'+m.pulso+' de 100 ('+b[2]+')</b>, '+cmp+' promedio nacional, que está en '+mn.pulso+'. '+cap(EXPLICA_NIVEL[b[2]])+'.':'No hay noticias sobre <b>'+DEPTO[dep]+'</b> en '+periodoTxt(h)+'. Prueba con un periodo más largo.')+'</p></div>'+
@@ -538,7 +538,7 @@ function nombreCorto(){if(ADMIN)return'';var n=String(R.n||'').split(' · ')[0].
 function verMisTemas(){var t=misTemas();S.f.cats=t.length&&t.length<CATS.length?t.slice():CATS.slice()}
 if(PREF)verMisTemas();
 function esMisTemas(){var t=misTemas();return t.length>0&&t.length<CATS.length&&S.f.cats.length===t.length&&t.every(function(c){return S.f.cats.indexOf(c)>=0})}
-function botonMisTemas(){var sf=$('#sf');if(!sf||!PREF||misTemas().length>=CATS.length)return;if(!sf.querySelector('[data-mis]')){var t=sf.querySelector('[data-todos]');if(t)t.insertAdjacentHTML('afterend','<button class="fch" data-mis="1" style="--c:#FF4D5E"><i></i>Mis temas</button>')}
+function botonMisTemas(){var sf=$('#sf');if(!sf||!PREF||misTemas().length>=CATS.length)return;if(!sf.querySelector('[data-mis]')){var t=sf.querySelector('[data-todos]');if(t)t.insertAdjacentHTML('afterend','<button class="fch" data-mis="1" style="--c:#D98472"><i></i>Mis temas</button>')}
   var b=sf.querySelector('[data-mis]');if(b){var on=esMisTemas();b.classList.toggle('on',on);if(on)$$('#sf .fch[data-c]').forEach(function(x){x.classList.remove('on','solo')})}}
 var _syncB=syncBarra;syncBarra=function(){_syncB.apply(this,arguments);botonMisTemas()};
 document.addEventListener('click',function(e){var t=e.target;if(!t.closest)return;

@@ -44,9 +44,9 @@ function uri32(svg) { return 'url("data:image/svg+xml,' + encodeURIComponent(svg
     var t = document.createElement('style');
     t.textContent =
       "body::before{content:'';position:fixed;top:0;right:0;bottom:0;left:0;z-index:-1;pointer-events:none;" +
-      "background-image:" + uri32(radar32('#FFD21F', .13, .10)) + "," + uri32(ondas32('#FF4D5E', .12)) + ";" +
+      "background-image:" + uri32(radar32('#E9B872', .13, .10)) + "," + uri32(ondas32('#D98472', .12)) + ";" +
       "background-repeat:no-repeat;background-position:left -190px bottom -230px,right -110px top 90px;background-size:620px auto,540px auto}" +
-      "body.light::before{background-image:" + uri32(radar32('#0B4A6F', .08, .05)) + "," + uri32(ondas32('#1638D0', .075)) + "}" +
+      "body.light::before{background-image:" + uri32(radar32('#0B4A6F', .08, .05)) + "," + uri32(ondas32('#3F78A8', .075)) + "}" +
       "@media (max-width:760px){body::before{background-position:left -150px bottom -170px,right -160px top 60px;background-size:380px auto,360px auto}}" +
       "@media print{body::before{display:none}}" +
       ".cn32 .gr32{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:10px}" +

@@ -96,14 +96,14 @@ function dMapa21(c, w, h, T, ag) {
     MAPA[iso].forEach(function (ring) {
       var pr = [], i; c.beginPath();
       for (i = 0; i < ring.length; i += 2) { var x = X(iso, ring[i]), y = Y(iso, ring[i + 1]); pr.push(x, y); if (i) c.lineTo(x, y); else c.moveTo(x, y); }
-      c.closePath(); c.fillStyle = a ? ramp(st, t) : (T.dark ? '#152270' : '#eef1f5'); c.fill(); c.lineJoin = 'round'; c.strokeStyle = T.stroke; c.lineWidth = .8; c.stroke();
+      c.closePath(); c.fillStyle = a ? ramp(st, t) : (T.dark ? '#2A3A4B' : '#eef1f5'); c.fill(); c.lineJoin = 'round'; c.strokeStyle = T.stroke; c.lineWidth = .8; c.stroke();
       P2.push([iso, pr]); if (!bb || pr.length > bb.length) bb = pr;
     });
-    if (iso === 'CO-SAP') { c.beginPath(); c.arc(18, 28, 9, 0, 7); c.fillStyle = a ? ramp(st, t) : (T.dark ? '#152270' : '#eef1f5'); c.fill(); c.strokeStyle = T.stroke; c.stroke(); P2.push([iso, [4, 14, 32, 14, 32, 42, 4, 42]]); txt(c, 'San Andrés', 32, 28, '500 11px Inter,sans-serif', T.dim, 'left', 'middle'); }
+    if (iso === 'CO-SAP') { c.beginPath(); c.arc(18, 28, 9, 0, 7); c.fillStyle = a ? ramp(st, t) : (T.dark ? '#2A3A4B' : '#eef1f5'); c.fill(); c.strokeStyle = T.stroke; c.stroke(); P2.push([iso, [4, 14, 32, 14, 32, 42, 4, 42]]); txt(c, 'San Andrés', 32, 28, '500 11px Inter,sans-serif', T.dim, 'left', 'middle'); }
     ro.push([iso, bb, a, t, on]);
   });
   // El departamento elegido o señalado se dibuja encima para que su borde se vea completo.
-  ro.forEach(function (r) { if (!r[4]) return; c.beginPath(); for (var i = 0; i < r[1].length; i += 2) { if (i) c.lineTo(r[1][i], r[1][i + 1]); else c.moveTo(r[1][i], r[1][i + 1]); } c.closePath(); c.strokeStyle = T.dark ? '#fff' : '#0F172A'; c.lineWidth = 2.2; c.stroke(); });
+  ro.forEach(function (r) { if (!r[4]) return; c.beginPath(); for (var i = 0; i < r[1].length; i += 2) { if (i) c.lineTo(r[1][i], r[1][i + 1]); else c.moveTo(r[1][i], r[1][i + 1]); } c.closePath(); c.strokeStyle = T.dark ? '#fff' : '#1D2B3A'; c.lineWidth = 2.2; c.stroke(); });
   ro.forEach(function (r) {
     if (!r[2]) return;
     var p = r[1], A = 0, cx = 0, cy = 0; for (var i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { var f = p[j] * p[i + 1] - p[i] * p[j + 1]; A += f; cx += (p[j] + p[i]) * f; cy += (p[j + 1] + p[i + 1]) * f; }
@@ -160,11 +160,11 @@ function tiempo21(hs) {
   for (var q = 0; q <= mx; q += pa) g += '<line x1="' + L + '" x2="' + W + '" y1="' + y(q) + '" y2="' + y(q) + '" stroke="var(--line2)"/><text x="' + (L - 6) + '" y="' + y(q) + '" text-anchor="end" dominant-baseline="middle" font-size="11" fill="var(--dim)">' + fN(q) + '</text>';
   var cada = Math.ceil(pts.length / (ch ? 4 : 7));
   g += pts.map(function (p, i) {
-    var x = L + i * dx, hh = Hh - B - y(p.v), col = p.p ? '#FF4D5E' : 'var(--dat)';
+    var x = L + i * dx, hh = Hh - B - y(p.v), col = p.p ? '#D98472' : 'var(--dat)';
     return (hh > 0 ? '<rect x="' + (x + dx * .12).toFixed(1) + '" y="' + y(p.v).toFixed(1) + '" width="' + (dx * .76).toFixed(1) + '" height="' + hh.toFixed(1) + '" rx="2" fill="' + col + '"/>' : '') + (i % cada === 0 && i < pts.length - 1 ? '<text x="' + Math.min(W - 20, x + dx / 2).toFixed(1) + '" y="' + (Hh - 6) + '" text-anchor="middle" font-size="11" fill="var(--dim)">' + esc(p.e) + '</text>' : '') +
       '<rect class="h21" x="' + x.toFixed(1) + '" y="' + T0 + '" width="' + dx.toFixed(1) + '" height="' + (Hh - T0 - B) + '"' + et21(p.t, pl20(p.v, 'nota', 'notas')) + '/>';
   }).join('');
-  return '<section class="pz21 gd21"><h3>' + tit + '</h3><p class="sb21">' + sub + '</p><svg viewBox="0 0 ' + W + ' ' + Hh + '" role="img" aria-label="' + tit + '">' + g + '</svg>' + (s && s.fut.length ? '<div class="le21"><span><i style="background:var(--dat)"></i>Publicadas</span><span><i style="background:#FF4D5E"></i>Pronóstico</span></div>' : '') + '</section>';
+  return '<section class="pz21 gd21"><h3>' + tit + '</h3><p class="sb21">' + sub + '</p><svg viewBox="0 0 ' + W + ' ' + Hh + '" role="img" aria-label="' + tit + '">' + g + '</svg>' + (s && s.fut.length ? '<div class="le21"><span><i style="background:var(--dat)"></i>Publicadas</span><span><i style="background:#D98472"></i>Pronóstico</span></div>' : '') + '</section>';
 }
 function periodo21() { return S.f.h === 24 ? 'últimas 24 horas' : S.f.h === 48 ? 'últimas 48 horas' : 'últimas ' + S.f.h + ' horas'; }
 function hechos21(defs, tit) {
@@ -172,7 +172,7 @@ function hechos21(defs, tit) {
   var cf = conteoFilas18(), hoy = dia18(now());
   return '<section class="pz21 an21"><h3>' + tit + '</h3><p class="sb21">Casos que reportó la prensa por día, últimos 14 días. Cada caso se cuenta una vez. La cifra es la suma de los 14 días.</p><div class="mm20">' + defs.map(function (d) {
     var pts = [], t = 0; for (var i = 13; i >= 0; i--) { var k = sumaDias18(hoy, -i), v = hechosEntre18(cf, d.tipos, k, k); t += v; pts.push([fechaCorta18(k), v]); }
-    return serieMini20(d.n, fN(t), pts, '#EF4444');
+    return serieMini20(d.n, fN(t), pts, '#C9654F');
   }).join('') + '</div></section>';
 }
 
@@ -229,7 +229,7 @@ informeSecop20 = (function (prev) {
     var ent = Object.keys(cnt(rs, function (f) { return f.nit || f.ent; })).length, q = function (n, x) { return '<div><b>' + fN(n) + '</b><span>' + x + '</span></div>'; };
     var i = h.indexOf('<p class="tx20">'), j = h.indexOf('</p>', i) + 4;
     return h.slice(0, i) + '<p class="tx20">Hay <b>' + pl20(rs.length, 'proceso abierto', 'procesos abiertos') + '</b> de ' + pl20(ent, 'entidad', 'entidades') + '. Así se reparten según su fecha de cierre:</p>' +
-      '<div class="tr21">' + q(a, 'cierran en 2 días o menos') + q(b, 'cierran entre 3 y 7 días') + q(rs.length - a - b, 'cierran después de 7 días') + q(rs.length, 'total') + '</div>' + h.slice(j).replace(/ ?Las modalidades más usadas:[^<]*<\/p>/, '</p>').replace('<h4>Por departamento</h4>', '<h4>Por modalidad</h4>' + barras20(contar15(rs, 'mod').map(function (x) { return [MODL21[x[0]] || x[0], x[1]]; }), '#FF4D5E') + '<h4>Por departamento</h4>')
+      '<div class="tr21">' + q(a, 'cierran en 2 días o menos') + q(b, 'cierran entre 3 y 7 días') + q(rs.length - a - b, 'cierran después de 7 días') + q(rs.length, 'total') + '</div>' + h.slice(j).replace(/ ?Las modalidades más usadas:[^<]*<\/p>/, '</p>').replace('<h4>Por departamento</h4>', '<h4>Por modalidad</h4>' + barras20(contar15(rs, 'mod').map(function (x) { return [MODL21[x[0]] || x[0], x[1]]; }), '#D98472') + '<h4>Por departamento</h4>')
       .replace('uno puede estar en varios sectores', 'aquí cada proceso cuenta en un solo sector, el principal, y por eso los sectores suman el total. En Ofertas SECOP un proceso puede salir en varios');
   };
 })(informeSecop20);

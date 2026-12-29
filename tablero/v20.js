@@ -42,7 +42,7 @@ DESPUES.push(function () {
     '.cr20 .ti20{font:600 14.5px/1.42 var(--sans);color:var(--ink);text-decoration:none}.cr20 a.ti20:hover{text-decoration:underline}.cr20 .me20{font-size:12.5px;line-height:1.5;color:var(--dim);margin-top:4px}' +
     '.cr20 img{width:96px;height:68px;object-fit:cover;border-radius:6px;display:block}' +
     '.cr20 details{margin-top:5px;font-size:12.5px}.cr20 summary{cursor:pointer;color:var(--acc);font-weight:600}.cr20 details ul{margin:6px 0 0;padding-left:16px;color:var(--dim);line-height:1.5}.cr20 details a{color:var(--ink)}' +
-    '.bn20{font:600 13px var(--sans);background:var(--acc);border:0;color:#070F45;border-radius:6px;padding:10px 14px;cursor:pointer;margin-top:12px}' +
+    '.bn20{font:600 13px var(--sans);background:var(--acc);border:0;color:#1D2B3A;border-radius:6px;padding:10px 14px;cursor:pointer;margin-top:12px}' +
     '@media (max-width:900px){.co20{grid-template-columns:1fr}.cr20{grid-template-columns:1fr}.mm20{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
     '@media (max-width:560px){.in20{padding:16px}.ch20 button{padding:8px 10px;font-size:12.5px}.mm20{grid-template-columns:1fr}#bnav button span{font-size:10px}}';
   try { var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); } catch (e) { /* sin estilos */ }
@@ -117,7 +117,7 @@ function hechosDia20() {
   var cf = conteoFilas18(), hoy = dia18(now());
   return '<div class="mm20">' + SEG18.map(function (d) {
     var pts = []; for (var i = 13; i >= 0; i--) { var k = sumaDias18(hoy, -i); pts.push([fechaCorta18(k), hechosEntre18(cf, d.tipos, k, k)]); }
-    return serieMini20(d.n, pl20(pts[13][1], 'hoy', 'hoy'), pts, '#EF4444');
+    return serieMini20(d.n, pl20(pts[13][1], 'hoy', 'hoy'), pts, '#C9654F');
   }).join('') + '</div>';
 }
 function policia20() {
@@ -143,8 +143,8 @@ VISTAS.hoy = function (X) {
     caja('c4x', 'Cuántos medios cuentan cada noticia', 'Noticias únicas según su cobertura.', cobertura20(hs)) +
     caja('c8x', 'Hechos de seguridad por día', 'Casos que reportó la prensa en los últimos 14 días, cada uno contado una vez.', hechosDia20()) +
     caja('c12x', 'Cifras oficiales por mes', 'Policía Nacional vía MinDefensa. Últimos 13 meses cerrados' + (S.f.dep ? ' del departamento' : ' del país') + '; la cifra es la del último mes.', policia20()) +
-    (sc ? '<section class="pz19 c5x"><h3>Ofertas SECOP por modalidad</h3><p class="sb19">Procesos abiertos en todo el país.</p>' + barras20(contar15(sc, 'mod').slice(0, 7), '#F59E0B') + '</section>' +
-      '<section class="pz19 c7x"><h3>Ofertas SECOP por departamento</h3><p class="sb19">Los que más procesos abiertos tienen.</p>' + barras20(contar15(sc, 'dep').slice(0, 7), '#F59E0B') + '</section>' : '') +
+    (sc ? '<section class="pz19 c5x"><h3>Ofertas SECOP por modalidad</h3><p class="sb19">Procesos abiertos en todo el país.</p>' + barras20(contar15(sc, 'mod').slice(0, 7), '#E2AE63') + '</section>' +
+      '<section class="pz19 c7x"><h3>Ofertas SECOP por departamento</h3><p class="sb19">Los que más procesos abiertos tienen.</p>' + barras20(contar15(sc, 'dep').slice(0, 7), '#E2AE63') + '</section>' : '') +
     '</div>';
 };
 VISTAS.panorama = VISTAS.hoy; VISTAS.indicadores = VISTAS.hoy; VISTAS.kpis = VISTAS.hoy;

@@ -183,7 +183,7 @@ function mediana15(a) { if (!a.length) return 0; a = a.slice().sort(function (x,
     '.s15 input,.s15 select{width:100%;box-sizing:border-box;font:500 13px var(--sans);background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:38px}' +
     '.s15 input:focus,.s15 select:focus{outline:2px solid var(--acc);outline-offset:1px}' +
     '.s15acc{display:flex;gap:8px;flex-wrap:wrap}.s15acc button{font:600 12.5px var(--sans);border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:10px;padding:9px 12px;cursor:pointer;white-space:nowrap}' +
-    '.s15acc button.pri{background:var(--acc);border-color:var(--acc);color:#070F45}' +
+    '.s15acc button.pri{background:var(--acc);border-color:var(--acc);color:#1D2B3A}' +
     '.s15k{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}' +
     '.s15k>div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}.s15k .e{font:700 10.5px var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--mute)}' +
     '.s15k .v{font:800 28px/1.15 var(--sans);color:var(--ink);margin:4px 0 2px;font-variant-numeric:tabular-nums}.s15k .d{font-size:12px;color:var(--dim);line-height:1.35}' +
@@ -202,7 +202,7 @@ function mediana15(a) { if (!a.length) return 0; a = a.slice().sort(function (x,
     '.s15o .ent{font-size:13px;color:var(--dim);margin-top:2px}.s15o .ent b{color:var(--ink);font-weight:600}' +
     '.s15o .der{text-align:right;display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;gap:8px;min-width:150px}' +
     '.s15o .val{font:800 18px var(--sans);color:var(--ink);font-variant-numeric:tabular-nums}.s15o .val small{display:block;font:500 11.5px var(--sans);color:var(--mute)}' +
-    '.s15o a.ir{font:700 12.5px var(--sans);color:#070F45;background:var(--acc);border-radius:10px;padding:8px 12px;text-decoration:none;white-space:nowrap}.s15o a.ir:hover{filter:brightness(1.08)}' +
+    '.s15o a.ir{font:700 12.5px var(--sans);color:#1D2B3A;background:var(--acc);border-radius:10px;padding:8px 12px;text-decoration:none;white-space:nowrap}.s15o a.ir:hover{filter:brightness(1.08)}' +
     '.s15o .ref{font-size:11.5px;color:var(--mute)}' +
     '.s15mas{display:block;margin:6px auto 0;font:600 13px var(--sans);border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:10px;padding:10px 16px;cursor:pointer}' +
     '.s15nota{font-size:12px;color:var(--dim);line-height:1.5;margin:14px 0 0}' +
@@ -211,7 +211,7 @@ function mediana15(a) { if (!a.length) return 0; a = a.slice().sort(function (x,
     '.s15car{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 18px;align-items:center;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--acc);border-radius:16px;padding:14px 18px;margin-bottom:18px}' +
     '.s15car .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--panel2);color:var(--acc)}.s15car .ic svg{width:22px;height:22px}' +
     '.s15car h3{margin:0;font:800 17px var(--sans);color:var(--ink)}.s15car p{margin:2px 0 0;font-size:13px;color:var(--dim);line-height:1.45}.s15car p b{color:var(--ink)}' +
-    '.s15car button{font:700 13px var(--sans);background:var(--acc);border:0;color:#070F45;border-radius:10px;padding:10px 14px;cursor:pointer;white-space:nowrap}' +
+    '.s15car button{font:700 13px var(--sans);background:var(--acc);border:0;color:#1D2B3A;border-radius:10px;padding:10px 14px;cursor:pointer;white-space:nowrap}' +
     '.s15sk{height:96px;border-radius:14px;background:linear-gradient(90deg,var(--panel) 0,var(--panel2) 50%,var(--panel) 100%);background-size:200% 100%;animation:s15sk 1.4s linear infinite;margin-bottom:10px}' +
     '@keyframes s15sk{to{background-position:-200% 0}}@media (prefers-reduced-motion:reduce){.s15sk{animation:none}}' +
     '@media (max-width:1100px){.s15g{grid-template-columns:1fr 1fr}.s15g2{grid-template-columns:1fr 1fr}.s15b{grid-template-columns:1fr}.s15k{grid-template-columns:repeat(2,minmax(0,1fr))}}' +

@@ -61,7 +61,7 @@ function esSecop27() { return S.vista === 'secop' || S.vista === 'secopres'; }
     '.fi27 .ci27 b{display:block;font:700 13.5px var(--sans);color:var(--ink)}.fi27 .ci27.ur b{color:var(--neg)}.fi27 .ci27 span{font-size:12px;color:var(--dim)}' +
     '.fi27 h4{margin:0;font:600 14.5px/1.42 var(--sans);color:var(--ink)}.fi27 .me27{margin-top:3px;font-size:12.5px;color:var(--dim);line-height:1.45}.fi27 .me27 b{color:var(--ink);font-weight:600}' +
     '.fi27 .va27{text-align:right;font:800 15.5px var(--sans);color:var(--ink);font-variant-numeric:tabular-nums}.fi27 .va27 small{display:block;font:500 11.5px var(--sans);color:var(--dim)}' +
-    '.fi27 a.ir27{justify-self:end;font:700 13px var(--sans);color:#070F45;background:var(--acc);border-radius:8px;padding:9px 12px;text-decoration:none;white-space:nowrap}' +
+    '.fi27 a.ir27{justify-self:end;font:700 13px var(--sans);color:#1D2B3A;background:var(--acc);border-radius:8px;padding:9px 12px;text-decoration:none;white-space:nowrap}' +
     '.lh27{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin-bottom:12px}.lh27 h3{margin:0!important}.lh27 p{margin:2px 0 0;font:400 13px var(--sans);color:var(--dim)}' +
     '.lh27 .bo24 select{height:38px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font:600 13px var(--sans);padding:0 10px}' +
     '@media (max-width:900px){.tb27 .fi27{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}.tb27 .ca27{display:none}.fi27 .ci27{grid-column:1/-1;display:flex;gap:8px;align-items:baseline}.fi27 .ci27 b{display:inline}.fi27 > div:nth-child(2){grid-column:1/-1}.fi27 .va27{text-align:left}.tb27{max-height:75vh;margin:0 -16px -16px}.tb27 .fi27{padding:12px 16px}}';
@@ -152,7 +152,7 @@ function fila27(f) {
 }
 VISTAS.secop = function () {
   secopCargar(); sync27();
-  var cab = '<div class="cab19"><h2>Ofertas SECOP</h2><p>Procesos de contratación pública que hoy reciben ofertas. Usa el panel de filtros o toca un sector, un lugar o una modalidad.</p></div>';
+  var cab = '<div class="cab19"><h2>Ofertas abiertas</h2><p>Procesos de contratación pública que hoy reciben ofertas. Usa el panel de filtros o toca un sector, un lugar o una modalidad.</p></div>';
   if (SC15.estado !== 'listo') return cab + '<div class="s15">' + resultados15() + '</div>';
   var F = SC15.f, rs = filtrar15(), t = now(), tot = SC15.filas.filter(function (f) { return f.cie > t; }).length;
   var d2 = rs.filter(function (f) { return f.cie - t <= 2 * 864e5; }).length, d7 = rs.filter(function (f) { return f.cie - t <= 7 * 864e5; }).length;
@@ -223,7 +223,7 @@ function informe27() {
 VISTAS.secopres = (function (prev) {
   return function () {
     secopCargar(); sync27(); if (abiertas20() == null) return prev.apply(this, arguments);
-    return '<div class="cab19"><h2>Gráficos SECOP</h2><p>El panel de filtros manda sobre todo el informe, igual que en las vistas de noticias</p></div>' + sectores27(filtrar15('sec')) + '<div class="r26">' + informe27() + '</div>';
+    return '<div class="cab19"><h2>Contratación pública</h2><p>Procesos del SECOP II que hoy reciben ofertas</p></div>' + sectores27(filtrar15('sec')) + '<div class="r26">' + informe27() + '</div>';
   };
 })(VISTAS.secopres);
 

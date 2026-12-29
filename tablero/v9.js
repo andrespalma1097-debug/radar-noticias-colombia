@@ -5,14 +5,14 @@
    ===================================================================================== */
 
 /* ---------- Paleta: siete grupos en orden fijo, validada para daltonismo en claro y en oscuro ---------- */
-// Los tonos y su orden salen de una paleta probada con simuladores de daltonismo. El orden importa:
-// así dos grupos vecinos nunca se confunden. Buenas y malas usan azul y rojo, que también se distinguen
+// Tonos suaves, a juego con el rediseño v0.90. Cada tema lleva siempre su nombre al lado: el color nunca
+// es la única pista. Buenas y malas usan azul y rojo, que también se distinguen
 // con daltonismo (verde contra rojo no). La gravedad usa los colores de estado, siempre con número y texto.
 var PAL9={
-  oscuro:{g:['#338ced','#e76624','#00a888','#d28e05','#e24d8b','#0aac23','#9887ef'],otros:'#7c8798'},
-  claro:{g:['#257de0','#f47230','#00b894','#f2a600','#ee7fac','#008a17','#6a4ce2'],otros:'#8c8c8c'}
+  oscuro:{g:['#8F99D6','#DF8A78','#7CC0B8','#E9B872','#CF93BF','#A9B87A','#A6C7D3'],otros:'#93A7BA'},
+  claro:{g:['#7C8FC9','#C9705F','#5FA8A0','#E2AE63','#B776A6','#8C9A5B','#86B4D6'],otros:'#A5B0BB'}
 };
-var EST9={bueno:'#0aac23',aviso:'#fbb315',serio:'#f18a59',critico:'#dc3c3d',neutro:'#94A3B8'};
+var EST9={bueno:'#7E9F78',aviso:'#E2AE63',serio:'#DF9A72',critico:'#C9654F',neutro:'#93A7BA'};
 function claro9(){return document.body.classList.contains('light')}
 function cv9(n){var v=getComputedStyle(document.body).getPropertyValue(n).trim();return v||'#888888'}
 function aplicarPaleta9(){
@@ -63,7 +63,7 @@ function dBalance9(c,w,h,T,o){
 
 /* ---------- Gráfica: mapa de calor, cada grupo día por día ---------- */
 // Escala de un solo tono (azul): más oscuro en claro, o más brillante en oscuro = más noticias de lo normal para ese grupo.
-var CALOR9={claro:['#e7f1fd','#b6d5f8','#84b9f3','#519ced','#2370cd','#0f4a96'],oscuro:['#142742','#1b3f6e','#1b64be','#338ced','#6aabf1','#b6d5f8']};
+var CALOR9={claro:['#e7f1fd','#b6d5f8','#84b9f3','#7FB0C9','#5E8FA8','#0f4a96'],oscuro:['#142742','#1b3f6e','#1b64be','#8DB8DF','#6aabf1','#b6d5f8']};
 var CORTES9=[.5,.8,1.2,1.6,2.2];
 function claseCalor9(r){for(var i=0;i<CORTES9.length;i++)if(r<CORTES9[i])return i;return CORTES9.length}
 function dCalor9(c,w,h,T,o){
@@ -73,7 +73,7 @@ function dCalor9(c,w,h,T,o){
     c.fillStyle=f.col;c.beginPath();c.arc(8,y+rh/2,4,0,7);c.fill();
     var nom=f.nom;c.font='600 11px Inter';while(c.measureText(nom).width>lw-22&&nom.length>4)nom=nom.slice(0,-2)+'…';
     txt(c,nom,16,y+rh/2,'600 11px Inter',T.ink,'left','middle');
-    for(var i=0;i<n;i++){var v=f.v[i],r=f.prom?v/f.prom:0;c.fillStyle=v?esc9[claseCalor9(r)]:(T.dark?'rgba(148,163,184,.06)':'rgba(15,23,42,.04)');
+    for(var i=0;i<n;i++){var v=f.v[i],r=f.prom?v/f.prom:0;c.fillStyle=v?esc9[claseCalor9(r)]:(T.dark?'rgba(170,198,224,.06)':'rgba(29,43,58,.04)');
       rr(c,lw+i*cw+gap/2,y+1,Math.max(1,cw-gap),rh-2,Math.min(3,(cw-gap)/2));c.fill()}});
   ticksX9(n,Math.max(3,Math.floor((w-lw)/72))).forEach(function(i){txt(c,fechaDM(o.fechas[i]),lw+i*cw+cw/2,h-5,'500 10px Inter',T.dim,'center')});
   return{move:function(ev,el){var rc=el.getBoundingClientRect(),x=ev.clientX-rc.left,y=ev.clientY-rc.top,i=Math.floor((x-lw)/cw),j=Math.floor((y-mT)/rh);
@@ -134,9 +134,9 @@ var MET9=[['n','Noticias'],['g','% graves']];
 function datosDep9(rs){var o={};rs.forEach(function(r){if(r.amb!=='Regional'||!r.iso||!MAPA[r.iso])return;var a=o[r.iso]||(o[r.iso]={n:0,g:0,p:0,m:0});a.n++;if(r.crit>=4)a.g++;if(r.sent>0)a.p++;else if(r.sent<0)a.m++});return o}
 function valorMet9(a,m){if(!a||!a.n)return null;if(m==='n')return a.n;if(a.n<5)return null;return m==='g'?a.g/a.n*100:(a.p-a.m)/a.n*100}
 function escalaMet9(m,T){
-  if(m==='b')return T.dark?['#eb6263','#8a3c46','#383838','#2f5f9e','#519ced']:['#dc3c3d','#ef9a9a','#efefef','#8fb8ee','#2370cd'];
-  if(m==='g')return T.dark?['#22348F','#6A3A8C','#A83F7C','#E0486A','#FF8A93']:['#fde9de','#f8c3a6','#f18a59','#c9592a','#8f3a17'];
-  return T.dark?['#22348F','#3450D8','#6E8CFF','#B9C8FF','#FFD21F']:['#DDE5FF','#A9BCFF','#6C8AF7','#1F45E0','#0B2390'];
+  if(m==='b')return T.dark?['#DF8A78','#8a3c46','#383838','#2f5f9e','#7FB0C9']:['#C9654F','#ef9a9a','#efefef','#8fb8ee','#5E8FA8'];
+  if(m==='g')return T.dark?['#28405A','#6B4A55','#96605F','#C0776A','#EBA794']:['#FBEFEB','#F3D5CC','#E8B3A5','#D98472','#B35F4D'];
+  return T.dark?['#28405A','#35587A','#4A7BA6','#8DB8DF','#CFE3F5']:['#EBF3FB','#CFE2F4','#A5C8E8','#74A7D4','#4880B2'];
 }
 function dMapa9(c,w,h,T,ag,ciud,sel,met){
   var lon0=-82.4,lon1=-66.4,lat0=-4.6,lat1=13.4,k=Math.min(w/(lon1-lon0),(h-30)/(lat1-lat0))*.985,ox=(w-(lon1-lon0)*k)/2,oy=4;
@@ -145,13 +145,13 @@ function dMapa9(c,w,h,T,ag,ciud,sel,met){
   var mx=Math.max.apply(null,vals.concat([1])),lim=met==='b'?Math.max(10,Math.min(60,Math.max.apply(null,vals.map(Math.abs).concat([10])))):met==='g'?Math.max(10,Math.min(100,mx)):mx;
   var t=function(v){if(met==='b')return(v/lim+1)/2;if(met==='g')return v/lim;return Math.pow(v/lim,.62)};
   var P2=[];
-  Object.keys(MAPA).forEach(function(iso){var v=valorMet9(ag[iso],met),fill=v==null?(T.dark?'#152270':'#eef1f5'):ramp(st,met==='b'?t(v):.1+.9*t(v));
+  Object.keys(MAPA).forEach(function(iso){var v=valorMet9(ag[iso],met),fill=v==null?(T.dark?'#2A3A4B':'#eef1f5'):ramp(st,met==='b'?t(v):.1+.9*t(v));
     MAPA[iso].forEach(function(ring){c.beginPath();for(var i=0;i<ring.length;i+=2){var x=X(ring[i]/100),y=Y(ring[i+1]/100);i?c.lineTo(x,y):c.moveTo(x,y)}c.closePath();
-      c.fillStyle=fill;c.fill();c.lineJoin='round';var on=S.hover===iso||sel===iso;c.strokeStyle=on?(T.dark?'#fff':'#0F172A'):T.stroke;c.lineWidth=on?1.8:.6;c.stroke();
+      c.fillStyle=fill;c.fill();c.lineJoin='round';var on=S.hover===iso||sel===iso;c.strokeStyle=on?(T.dark?'#fff':'#1D2B3A'):T.stroke;c.lineWidth=on?1.8:.6;c.stroke();
       var pr=[];for(var q=0;q<ring.length;q+=2)pr.push(X(ring[q]/100),Y(ring[q+1]/100));P2.push([iso,pr])})});
   if(met==='n'){var mb=Math.max.apply(null,ciud.map(function(x){return x.n}).concat([1]));
-    ciud.slice(0,40).forEach(function(ci){var x=X(ci.lon),y=Y(ci.lat),r=3+Math.sqrt(ci.n/mb)*13;c.fillStyle=T.dark?'rgba(255,255,255,.9)':'rgba(15,23,42,.8)';c.beginPath();c.arc(x,y,Math.max(2.2,r*.36),0,7);c.fill();
-      c.strokeStyle=T.dark?'rgba(255,255,255,.6)':'rgba(15,23,42,.5)';c.lineWidth=1;c.beginPath();c.arc(x,y,r,0,7);c.stroke()});
+    ciud.slice(0,40).forEach(function(ci){var x=X(ci.lon),y=Y(ci.lat),r=3+Math.sqrt(ci.n/mb)*13;c.fillStyle=T.dark?'rgba(255,255,255,.9)':'rgba(29,43,58,.8)';c.beginPath();c.arc(x,y,Math.max(2.2,r*.36),0,7);c.fill();
+      c.strokeStyle=T.dark?'rgba(255,255,255,.6)':'rgba(29,43,58,.5)';c.lineWidth=1;c.beginPath();c.arc(x,y,r,0,7);c.stroke()});
     ciud.slice(0,w<520?3:5).forEach(function(ci){txt(c,ci.nom,X(ci.lon)+9,Y(ci.lat)-8,'600 11px Inter,sans-serif',T.ink,'left','middle')})}
   // Leyenda de la escala, abajo
   var lx=12,ly=h-16,lw=Math.min(220,w*.55),g2=c.createLinearGradient(lx,0,lx+lw,0);st.forEach(function(s,i){g2.addColorStop(i/(st.length-1),s)});c.fillStyle=g2;rr(c,lx,ly,lw,8,4);c.fill();

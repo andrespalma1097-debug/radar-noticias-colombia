@@ -49,7 +49,7 @@ function coinciden23(hs) {
       return tx22(0, (i + .5) * dy, corto23(a), 'start', 'style="fill:var(--ink);font-weight:600"') + co.map(function (b, j) {
         if (j > i) return ''; var v = val(a, b), z = v ? .12 + .88 * Math.pow(v / mx, .7) : 0, x = L + j * dx, y = i * dy;
         return '<rect' + (v ? ' class="ca23" tabindex="0" role="button" data-p23="' + esc(a < b ? a + '|' + b : b + '|' + a) + '"' : '') + ' x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + (dx - 2).toFixed(1) + '" height="' + (dy - 2).toFixed(1) + '" rx="2"' + (S.f.par[0] === a + '|' + b || S.f.par[0] === b + '|' + a ? ' stroke="var(--ink)" stroke-width="2"' : '') + ' fill="' + (v ? '#2F6FE4' : 'var(--line2)') + '" fill-opacity="' + (v ? z.toFixed(2) : .5) + '"' + et21(a + ' y ' + b, v === 1 ? '1 noticia en común' : fN(v) + ' noticias en común') + '/>' +
-          (v ? '<text pointer-events="none" x="' + (x + dx / 2 - 1).toFixed(1) + '" y="' + (y + dy / 2 - .5).toFixed(1) + '" text-anchor="middle" dominant-baseline="middle" font-size="12" font-weight="600" fill="' + (claro22() && z < .6 ? '#0F172A' : '#fff') + '">' + fN(v) + '</text>' : '');
+          (v ? '<text pointer-events="none" x="' + (x + dx / 2 - 1).toFixed(1) + '" y="' + (y + dy / 2 - .5).toFixed(1) + '" text-anchor="middle" dominant-baseline="middle" font-size="12" font-weight="600" fill="' + (claro22() && z < .6 ? '#1D2B3A' : '#fff') + '">' + fN(v) + '</text>' : '');
       }).join('');
     }).join('') + co.map(function (b, j) {
       // El nombre va al pie de su columna, partido en dos renglones si no cabe.
@@ -93,10 +93,10 @@ function velocidad23(hs) {
     for (q = 0; q <= 100; q += 25) g += '<line x1="' + L + '" x2="' + W + '" y1="' + Y(q) + '" y2="' + Y(q) + '" stroke="var(--line2)"/>' + tx22(L - 8, Y(q), q + ' %', 'end');
     for (q = 0; q <= LIM; q += 2) g += tx22(X(q), h - 9, q + ' h', 'middle');
     var ln = function (l, c) { return '<path d="' + l.map(function (v, i) { return (i ? 'L' : 'M') + X(i * LIM / (n - 1)).toFixed(1) + ' ' + Y(v).toFixed(1); }).join('') + '" fill="none" stroke="' + c + '" stroke-width="2.5" stroke-linejoin="round"/>'; };
-    g += ln(A, 'var(--dat)') + (B ? ln(B, '#FF4D5E') : '');
+    g += ln(A, 'var(--dat)') + (B ? ln(B, '#D98472') : '');
     for (q = 0; q < LIM; q++) { var i = (q + 1) * 4; g += '<rect class="h22" x="' + X(q).toFixed(1) + '" y="' + T0 + '" width="' + (X(1) - X(0)).toFixed(1) + '" height="' + (h - T0 - Bt) + '"' + et21('En ' + pl20(q + 1, 'hora', 'horas') + ' o menos', fN(Math.round(A[i])) + ' % ya estaba en 2 medios' + (B ? ' y ' + fN(Math.round(B[i])) + ' % en 3' : '')) + '/>'; }
     return svg22(W, h, 'Tiempo hasta el segundo y el tercer medio', g);
-  }) + '<div class="le21"><span><i style="background:var(--dat)"></i>Llegan al segundo medio</span>' + (B ? '<span><i style="background:#FF4D5E"></i>Llegan al tercero</span>' : '') + '</div><p class="no23">La mitad de las noticias compartidas llega a otro medio en <b>' + tx + '</b> o menos.</p>';
+  }) + '<div class="le21"><span><i style="background:var(--dat)"></i>Llegan al segundo medio</span>' + (B ? '<span><i style="background:#D98472"></i>Llegan al tercero</span>' : '') + '</div><p class="no23">La mitad de las noticias compartidas llega a otro medio en <b>' + tx + '</b> o menos.</p>';
 }
 
 /* ---------------- casos de seguridad que contaron varios medios ---------------- */
@@ -115,7 +115,7 @@ function casos23() {
         var x = L + (Math.round((Date.parse(d) - Date.parse(d0)) / 864e5) + .5) * dx, cs = pd[d].sort(function (a, b) { return b.medios - a.medios; }), k = Math.min(cs.length, 6);
         cs.forEach(function (c, i) {
           var r = Math.min(dy * .44, 4 + (dy * .4) * Math.sqrt(c.medios / mx)), s = (i - (cs.length - 1) / 2) * Math.min(11, dx * .8 / k), u = c.ev && c.ev[0] && c.ev[0][1];
-          g += '<circle class="ca23" tabindex="0" role="link" data-u23="' + esc(u || '') + '" cx="' + (x + s).toFixed(1) + '" cy="' + ((j + .5) * dy).toFixed(1) + '" r="' + r.toFixed(1) + '" fill="#EF4444" fill-opacity=".6" stroke="var(--panel)" stroke-width="1.5"' + et21(c.desc, pl20(c.medios, 'medio', 'medios') + ', ' + fechaCorta18(c.fecha)) + '/>';
+          g += '<circle class="ca23" tabindex="0" role="link" data-u23="' + esc(u || '') + '" cx="' + (x + s).toFixed(1) + '" cy="' + ((j + .5) * dy).toFixed(1) + '" r="' + r.toFixed(1) + '" fill="#C9654F" fill-opacity=".6" stroke="var(--panel)" stroke-width="1.5"' + et21(c.desc, pl20(c.medios, 'medio', 'medios') + ', ' + fechaCorta18(c.fecha)) + '/>';
         });
       });
     });

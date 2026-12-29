@@ -31,7 +31,7 @@ NOAPLICA9.hoy = []; NOAPLICA9.noticias = [];
     '.tb19 td.na19{color:var(--mute)}.tw19{overflow-x:auto}' +
     '.sc19 .kk19{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}.sc19 .kk19 div{background:var(--panel2);border-radius:6px;padding:10px 12px}.sc19 .kk19 b{display:block;font:800 22px var(--sans);color:var(--ink)}.sc19 .kk19 span{font-size:12px;color:var(--dim)}' +
     '.sc19 ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}.sc19 li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;font-size:13px;color:var(--ink);line-height:1.4}.sc19 li small{display:block;color:var(--mute);font-size:11.5px}.sc19 li b{white-space:nowrap}' +
-    '.sc19 a{color:var(--acc);text-decoration:none;font-weight:600}.bt19{margin-top:12px;font:600 13px var(--sans);background:var(--acc);border:0;color:#070F45;border-radius:6px;padding:9px 14px;cursor:pointer}' +
+    '.sc19 a{color:var(--acc);text-decoration:none;font-weight:600}.bt19{margin-top:12px;font:600 13px var(--sans);background:var(--acc);border:0;color:#1D2B3A;border-radius:6px;padding:9px 14px;cursor:pointer}' +
     '.nt19{font-size:11.5px;color:var(--mute);margin:10px 0 0;line-height:1.5}' +
     /* Noticias */
     '.gr19{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.gr19 .v7c{grid-column:auto!important;grid-row:auto!important}.gr19 .v7im{aspect-ratio:16/10;height:auto!important;min-height:0!important;flex:none!important}' +
@@ -114,11 +114,11 @@ function tendencia19() {
   var lp = prom.map(function (v, i) { return (i ? 'L' : 'M') + x(i) + ' ' + y(v); }).join(' '), i0 = real.length - 1, band = '', lf = '';
   if (fut.length) {
     var up = fut.map(function (f, i) { return x(i0 + 1 + i) + ' ' + y(f[3]); }), lo = fut.map(function (f, i) { return x(i0 + 1 + i) + ' ' + y(f[2]); }).reverse();
-    band = '<path d="M' + x(i0) + ' ' + y(prom[i0]) + ' L' + up.join(' L') + ' L' + lo.join(' L') + ' Z" fill="#F59E0B" opacity=".16"/>';
-    lf = '<path d="M' + x(i0) + ' ' + y(prom[i0]) + ' ' + fut.map(function (f, i) { return 'L' + x(i0 + 1 + i) + ' ' + y(f[1]); }).join(' ') + '" fill="none" stroke="#F59E0B" stroke-width="2.2" stroke-dasharray="6 4"/>';
+    band = '<path d="M' + x(i0) + ' ' + y(prom[i0]) + ' L' + up.join(' L') + ' L' + lo.join(' L') + ' Z" fill="#E2AE63" opacity=".16"/>';
+    lf = '<path d="M' + x(i0) + ' ' + y(prom[i0]) + ' ' + fut.map(function (f, i) { return 'L' + x(i0 + 1 + i) + ' ' + y(f[1]); }).join(' ') + '" fill="none" stroke="#E2AE63" stroke-width="2.2" stroke-dasharray="6 4"/>';
   }
   var marcas = [0, Math.floor(n / 3), Math.floor(2 * n / 3), n - 1].map(function (i) { return '<text x="' + x(i) + '" y="' + (Hh - 8) + '" text-anchor="middle" font-size="10" fill="var(--mute)">' + fechaCorta18(fe[i]) + '</text>'; }).join('') +
-    (fut.length ? '<text x="' + x(N - 1) + '" y="' + (Hh - 8) + '" text-anchor="end" font-size="10" fill="#F59E0B">' + fechaCorta18(fut[fut.length - 1][0]) + '</text>' : '');
+    (fut.length ? '<text x="' + x(N - 1) + '" y="' + (Hh - 8) + '" text-anchor="end" font-size="10" fill="#E2AE63">' + fechaCorta18(fut[fut.length - 1][0]) + '</text>' : '');
   var u7 = suma(real.slice(-7)), p7 = suma(real.slice(-14, -7)), f7 = fut.length ? fut.reduce(function (a, f) { return a + f[1]; }, 0) : null;
   var sb = 'Últimos 7 días: ' + fN(u7) + ' noticias, ' + d19(u7, p7) + ' frente a los 7 anteriores' + (f7 != null ? '. Próximos 7 días: se esperan ' + fN(Math.round(f7)) + ', ' + d19(f7, u7) + '.' : '.');
   return '<p class="sb19">' + sb + '</p><svg viewBox="0 0 ' + W + ' ' + Hh + '" role="img" aria-label="Noticias por día y pronóstico" style="width:100%;height:auto">' + grid + barras + band +
@@ -230,7 +230,7 @@ function secop19() {
   var mods = contar15(rs, 'mod').slice(0, 6), mx = mods.length ? mods[0][1] : 1;
   var prox = rs.slice().sort(function (a, b) { return a.cie - b.cie; }).slice(0, 5);
   return '<div class="sc19"><div class="kk19"><div><b>' + fN(rs.length) + '</b><span>abiertas' + (nd ? ' en ' + esc(nomDep(S.f.dep)) : ' en el país') + '</span></div><div><b>' + fN(sem) + '</b><span>cierran en 7 días</span></div><div><b>' + (vals.length ? plata15(mediana15(vals)) : '—') + '</b><span>valor base típico</span></div></div>' +
-    '<div class="bi19" style="gap:16px"><div class="c5x" style="grid-column:span 5"><div class="br19">' + mods.map(function (m) { return '<button type="button" data-tab="secop"><span>' + esc(m[0]) + '</span><span class="nn19">' + fN(m[1]) + '</span><span class="pc19"></span><span class="bb19"><i style="width:' + Math.round(m[1] / mx * 100) + '%;background:#F59E0B"></i></span></button>'; }).join('') + '</div></div>' +
+    '<div class="bi19" style="gap:16px"><div class="c5x" style="grid-column:span 5"><div class="br19">' + mods.map(function (m) { return '<button type="button" data-tab="secop"><span>' + esc(m[0]) + '</span><span class="nn19">' + fN(m[1]) + '</span><span class="pc19"></span><span class="bb19"><i style="width:' + Math.round(m[1] / mx * 100) + '%;background:#E2AE63"></i></span></button>'; }).join('') + '</div></div>' +
     '<div style="grid-column:span 7"><ul>' + prox.map(function (f) { return '<li><span>' + esc(f.obj) + '<small>' + esc(f.ent) + ' · ' + esc(f.mod) + ' · ' + esc(faltan15(f.cie)) + '</small></span><span><b>' + plata15(f.val) + '</b>' + (f.url ? '<small><a href="' + esc(f.url) + '" target="_blank" rel="noopener noreferrer">Ver en SECOP</a></small>' : '') + '</span></li>'; }).join('') + '</ul></div></div>' +
     '<button type="button" class="bt19" data-tab="secop">Ver todas las ofertas y filtrar por empresa</button></div>';
 }
