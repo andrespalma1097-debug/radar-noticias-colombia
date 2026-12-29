@@ -1,6 +1,6 @@
 # Radar Noticias Colombia: guía de montaje
 
-Resultado: un tablero público y gratuito de noticias y contratación pública (SECOP II) que se actualiza solo cada 15 minutos. No pide cuenta para verlo.
+Resultado: un tablero público y gratuito de noticias y contratación pública (SECOP II) que lee los medios cada 5 minutos. No pide cuenta para verlo.
 
 Flujo: medios verificados, luego Python en GitHub Actions, luego Google Sheets, luego Apps Script, luego la página en GitHub Pages.
 
@@ -48,6 +48,8 @@ En Settings, Secrets and variables, Actions, crea dos secretos:
 Todos los flujos usan solo esos dos secretos. Cada flujo fija sus acciones por commit (`actions/checkout` v6.1.0 y `actions/setup-python` v6.3.0, ambas en Node 24) y usa `persist-credentials: false`.
 
 ## 4. Cuándo corre cada flujo
+
+La vía rápida (`rapido.yml`) corre cada 5 minutos y la completa (`noticias.yml`) cada 30. El detalle está en `docs/ARQUITECTURA.md`.
 
 | Flujo | Cuándo | Qué hace |
 |---|---|---|

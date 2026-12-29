@@ -1,6 +1,6 @@
 # Radar Noticias Colombia
 
-Tablero público y gratuito que muestra qué está pasando en Colombia según los medios verificados, junto a la contratación pública del día en SECOP II. Se actualiza solo cada 15 minutos y no pide cuenta.
+Tablero público y gratuito que muestra qué está pasando en Colombia según los medios verificados, junto a la contratación pública del día en SECOP II. Lee los medios cada 5 minutos y no pide cuenta.
 
 **Ver el radar:** https://andrespalma1097-debug.github.io/radar/
 
@@ -10,7 +10,7 @@ Sin ideología ni partido. El radar cuenta, ubica y enlaza la fuente. Varias not
 
 ## Qué hace
 
-1. **Lee** cada 15 minutos Google Noticias y los canales públicos (RSS y mapas del sitio) de medios de una lista verificada que está en el código.
+1. **Lee** cada 5 minutos los canales públicos (RSS y mapas del sitio) de medios de una lista verificada que está en el código, y cada 30, Google Noticias.
 2. **Agrupa** las notas del mismo suceso en una noticia única, con una regla fija y pública (`historias.py`).
 3. **Ordena** cada noticia por tema, subtema, departamento, municipio y nivel de gravedad.
 4. **Muestra** todo en cinco pestañas con un solo panel de filtros: Gráficos noticias, Resúmenes, Noticias, Gráficos SECOP y Ofertas SECOP.
@@ -30,7 +30,8 @@ flowchart LR
     SC[SECOP II<br/>datos.gov.co]
   end
   subgraph G["GitHub Actions"]
-    ETL[noticias_etl.py<br/>cada 15 min]
+    RA[rapido.py<br/>cada 5 min]
+    ETL[noticias_etl.py<br/>cada 30 min]
     HE[hechos.py]
     HI[historico.py<br/>diario]
     OF[oficial.py<br/>semanal]
@@ -42,12 +43,14 @@ flowchart LR
   WEB[Tablero<br/>GitHub Pages]
 
   GN --> ETL
+  RSS --> RA --> GS
   RSS --> ETL
   ETL --> GS
   GS --> HE --> GS
   HE --> DB
   GN --> HI --> GS
   PN --> OF --> GS
+  RA --> CA
   ETL --> CA --> AS
   GS --> AS --> WEB
   SC -->|en vivo desde el navegador| WEB
@@ -80,6 +83,7 @@ Modo claro:
 
 ## Documentación
 
+- [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md): las dos vías, las capas del almacén y quién arranca cada proceso.
 - [`GUIA.md`](GUIA.md): montaje completo, flujos, secretos, publicación y respaldo.
 - [`REPLICAR.md`](REPLICAR.md): cómo llevar el radar a otro país o sector.
 - `docs/capturar.py`: vuelve a tomar las capturas de este README.

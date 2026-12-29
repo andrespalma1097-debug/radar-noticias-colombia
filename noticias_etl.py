@@ -1,6 +1,6 @@
-"""ETL de noticias para Looker Studio.
+"""Vía completa del recolector (cada 30 minutos). La vía rápida, cada 5, está en rapido.py.
 
-Lee Google Noticias por RSS y enriquece cada titular con subcategoría,
+Lee Google Noticias y los canales directos de los medios y enriquece cada titular con subcategoría,
 criticidad de 1 a 5, sentimiento, actor, ubicación y franja horaria.
 Guarda todo en Google Sheets, listo para conectar a Looker Studio.
 
@@ -22,6 +22,7 @@ import sys
 import time
 import unicodedata
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 import urllib.error
 import urllib.parse
@@ -390,25 +391,49 @@ def leer_mapa(url):
     return xml
 
 
+HILOS_CANALES = 12
+
+
+def leer_canal(medio, tipo, url):
+    """Entradas de un canal directo. Devuelve (entradas, aviso): si algo falla, entradas es None y el aviso lo cuenta."""
+    if not permitido(url):
+        return None, f"{'Canal' if tipo == 'rss' else 'Mapa'} de {medio} omitido: su robots.txt no lo permite"
+    try:
+        if tipo == "rss":
+            return feedparser.parse(url, agent=UA).entries[:100], ""
+        # Un medio grande publica más de 300 notas en 36 horas: con menos, las de ayer no alcanzan a cruzarse.
+        return entradas_mapa(leer_mapa(url), medio)[:600], ""
+    except Exception as ex:
+        return None, f"{'RSS' if tipo == 'rss' else 'Mapa de noticias de'} {medio}: {ex}"
+
+
 def canales_directos():
-    """(medio, tipo, entradas) de cada canal directo que el robots.txt del sitio permite leer."""
-    for medio, url in cat.MEDIOS_RSS:
-        if not permitido(url):
-            print(f"Canal de {medio} omitido: su robots.txt no lo permite")
-            continue
-        try:
-            yield medio, "rss", feedparser.parse(url, agent=UA).entries[:100]
-        except Exception as ex:
-            print(f"RSS {medio}: {ex}")
-    for medio, url in getattr(cat, "MAPAS_NOTICIAS", []):
-        if not permitido(url):
-            print(f"Mapa de {medio} omitido: su robots.txt no lo permite")
-            continue
-        try:
-            # Un medio grande publica más de 300 notas en 36 horas: con menos, las de ayer no alcanzan a cruzarse.
-            yield medio, "mapa", entradas_mapa(leer_mapa(url), medio)[:600]
-        except Exception as ex:
-            print(f"Mapa de noticias de {medio}: {ex}")
+    """(medio, tipo, entradas) de cada canal directo que el robots.txt del sitio permite leer.
+    Los sitios se leen en paralelo; dentro de un mismo sitio, uno por uno y con pausa, para no recargarlo."""
+    canales = ([(m, "rss", u) for m, u in cat.MEDIOS_RSS]
+               + [(m, "mapa", u) for m, u in getattr(cat, "MAPAS_NOTICIAS", [])])
+    sitios = {}
+    for i, c in enumerate(canales):
+        sitios.setdefault(urllib.parse.urlsplit(c[2]).netloc, []).append(i)
+
+    def leer_sitio(indices):
+        salida = []
+        for n, i in enumerate(indices):
+            if n:
+                time.sleep(0.3)
+            salida.append((i, leer_canal(*canales[i])))
+        return salida
+
+    leidos = {}
+    with ThreadPoolExecutor(max_workers=HILOS_CANALES) as hilos:
+        for parte in hilos.map(leer_sitio, sitios.values()):
+            leidos.update(parte)
+    for i, (medio, tipo, _) in enumerate(canales):
+        entradas, aviso = leidos[i]
+        if entradas is None:
+            print(aviso)
+        else:
+            yield medio, tipo, entradas
 
 
 def leer_medios():
@@ -434,7 +459,6 @@ def leer_medios():
                     con_foto += 1
                 filas.append(fila)
                 por_medio[medio] += 1
-        time.sleep(0.3)
     print(f"Notas de canales directos: {len(filas)} · con foto: {con_foto}")
     grupos = Counter()
     for medio, n in por_medio.items():
@@ -769,7 +793,8 @@ def depurar(hoja, cols, dias=DIAS_RETENCION):
     return quitar_indices(cols, viejas)
 
 
-def guardar_noticias(hoja, noticias, cols):
+def elegir_nuevas(noticias, cols):
+    """De lo recolectado, solo lo que la hoja aún no tiene. La usan las dos vías, así aplican la misma regla."""
     existentes = set(str(x) for x in cols["id"])
     titulos = {norm_titulo(t) for t in cols["titulo"]}
     claves = {clave_nota(t, f) for t, f in zip(cols["titulo"], cols["fuente"])}
@@ -784,12 +809,22 @@ def guardar_noticias(hoja, noticias, cols):
         existentes.add(n["id"])
         claves.add(k)
         nuevas.append(n)
+    return nuevas
+
+
+def agregar_filas(hoja, nuevas):
+    """Agrega al final. Nunca mueve ni pisa filas: por eso las dos vías pueden escribir a la vez."""
     if nuevas:
         hoja.append_rows([fila_hoja(n) for n in nuevas], value_input_option=ValueInputOption.user_entered,
                          table_range="A1")
-        for n in nuevas:
-            for c in COL_LEIDAS:
-                cols[c].append(n[c])
+
+
+def guardar_noticias(hoja, noticias, cols):
+    nuevas = elegir_nuevas(noticias, cols)
+    agregar_filas(hoja, nuevas)
+    for n in nuevas:
+        for c in COL_LEIDAS:
+            cols[c].append(n[c])
     print(f"Filas nuevas guardadas: {len(nuevas)}")
     return cols
 
@@ -991,8 +1026,10 @@ def main():
     if (ahora.hour == 3 and ahora.minute < 30) or vencidas > 4000:
         cols = depurar(hoja_n, cols)
     antes = len(cols["id"])
-    cols = guardar_noticias(hoja_n, noticias, cols)
-    fotos_por_sitemap(cols)
+    guardar_noticias(hoja_n, noticias, cols)
+    fotos_por_sitemap(leer_columnas(hoja_n))
+    # La vía rápida pudo agregar filas mientras tanto: se relee para que cada foto caiga en su fila.
+    cols = leer_columnas(hoja_n)
     poner_fotos_existentes(hoja_n, cols)
     auditar(hoja_n, len(cols["id"]))
     actualizar_palabras(cols, hoja_p)
