@@ -346,7 +346,7 @@ function construirBarra(){
    '<div class="grp"><label>Temas</label><div class="focos v4arbol" id="sf"></div></div>'+
    '<div class="grp"><label for="sdep">Departamento</label><select class="sel" id="sdep"></select></div>'+
    '<div class="grp"><label for="smun">Municipio</label><select class="sel" id="smun"></select></div>'+
-   '<div class="grp"><label for="sc">Nivel</label><select class="sel" id="sc">'+[1,2,3,4,5].map(function(i){return'<option value="'+i+'">'+(i===1?'Todos los niveles':'Desde '+i+' · '+NIVEL[i])+'</option>'}).join('')+'</select></div>'+
+   '<div class="grp"><label for="sc">Nivel</label><select class="sel" id="sc">'+[1,2,3,4,5].map(function(i){return'<option value="'+i+'">'+(i===1?'Niveles':'Desde '+i+' · '+NIVEL[i])+'</option>'}).join('')+'</select></div>'+
    '<div class="grp"><label for="sto">Tono</label><select class="sel" id="sto"><option value="Todos">Favorables y desfavorables</option><option value="Positivas">Favorables</option><option value="Negativas">Desfavorables</option><option value="Neutras">Neutros</option></select></div>'+
    '<div class="grp"><input class="bus" id="sq" placeholder="Buscar titular, fuente o ciudad" maxlength="60"></div><div class="grp" id="sd"></div>';
 }
@@ -473,7 +473,7 @@ function iniciar(){
   document.addEventListener('keydown',function(e){if(e.key==='Escape'){$('#velo').classList.remove('abre');var mx=$('#mexp');if(mx.classList.contains('abre')){mx.classList.remove('abre');$('#bexp').focus()}}if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.mc){e.preventDefault();e.target.click()}});
 
   construirBarra();eventos();tictac();fin.a=setInterval(tictac,1000);
-  cargar(48).then(function(){marcaVivo(true);pintar();fin.b=setInterval(function(){if(!document.hidden)refrescar()},60000);document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-(S.ultRef||0)>45000)refrescar()})}).catch(function(e){if($('#vista'))$('#vista').innerHTML='<div class="cargando"><div>No se pudieron cargar los datos.<br><span class="nota">'+esc(e.message||'')+'</span></div></div>'});
+  cargar(48).then(function(){marcaVivo(true);pintar();setTimeout(refrescar,8000);fin.b=setInterval(function(){if(!document.hidden)refrescar()},60000);document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-(S.ultRef||0)>45000)refrescar()})}).catch(function(e){if($('#vista'))$('#vista').innerHTML='<div class="cargando"><div>No se pudieron cargar los datos.<br><span class="nota">'+esc(e.message||'')+'</span></div></div>'});
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(S.cargado)dibujar(document)});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',iniciar);else iniciar();

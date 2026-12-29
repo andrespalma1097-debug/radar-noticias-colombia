@@ -171,7 +171,7 @@ tiempo21 = function (hs) {
     var cada = Math.ceil(P0.length / Math.max(3, Math.floor(W / 85)));
     g += P0.map(function (p, i) { return (i % cada === 0 && X(i) < W - 18 ? tx22(X(i), h - 9, p.e, 'middle') : '') + '<rect class="h22" x="' + (L + i * dx).toFixed(1) + '" y="' + T0 + '" width="' + dx.toFixed(1) + '" height="' + (h - T0 - B) + '"' + et21(p.t, pl20(p.v, 'nota', 'notas') + (p.p ? ' (entre ' + fN(Math.round(p.lo)) + ' y ' + fN(Math.round(p.hi)) + ')' : '')) + '/>'; }).join('');
     return svg22(W, h, tit, g);
-  }) + (fu.length ? '<div class="le21"><span><i style="background:var(--dat)"></i>Publicadas</span><span><i style="background:#D98472"></i>Pronóstico y su rango</span></div>' : '') + '</section>';
+  }) + (fu.length ? '<div class="le21"><span><i style="background:var(--dat)"></i>Publicadas</span><span><i style="background:#E2AE63"></i>Pronóstico y su rango</span></div>' : '') + '</section>';
 };
 
 /* Asuntos: el tamaño del cuadro es la cantidad y el color, su foco. */

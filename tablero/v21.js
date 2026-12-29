@@ -164,7 +164,7 @@ function tiempo21(hs) {
     return (hh > 0 ? '<rect x="' + (x + dx * .12).toFixed(1) + '" y="' + y(p.v).toFixed(1) + '" width="' + (dx * .76).toFixed(1) + '" height="' + hh.toFixed(1) + '" rx="2" fill="' + col + '"/>' : '') + (i % cada === 0 && i < pts.length - 1 ? '<text x="' + Math.min(W - 20, x + dx / 2).toFixed(1) + '" y="' + (Hh - 6) + '" text-anchor="middle" font-size="11" fill="var(--dim)">' + esc(p.e) + '</text>' : '') +
       '<rect class="h21" x="' + x.toFixed(1) + '" y="' + T0 + '" width="' + dx.toFixed(1) + '" height="' + (Hh - T0 - B) + '"' + et21(p.t, pl20(p.v, 'nota', 'notas')) + '/>';
   }).join('');
-  return '<section class="pz21 gd21"><h3>' + tit + '</h3><p class="sb21">' + sub + '</p><svg viewBox="0 0 ' + W + ' ' + Hh + '" role="img" aria-label="' + tit + '">' + g + '</svg>' + (s && s.fut.length ? '<div class="le21"><span><i style="background:var(--dat)"></i>Publicadas</span><span><i style="background:#D98472"></i>Pronóstico</span></div>' : '') + '</section>';
+  return '<section class="pz21 gd21"><h3>' + tit + '</h3><p class="sb21">' + sub + '</p><svg viewBox="0 0 ' + W + ' ' + Hh + '" role="img" aria-label="' + tit + '">' + g + '</svg>' + (s && s.fut.length ? '<div class="le21"><span><i style="background:var(--dat)"></i>Publicadas</span><span><i style="background:#E2AE63"></i>Pronóstico</span></div>' : '') + '</section>';
 }
 function periodo21() { return S.f.h === 24 ? 'últimas 24 horas' : S.f.h === 48 ? 'últimas 48 horas' : 'últimas ' + S.f.h + ' horas'; }
 function hechos21(defs, tit) {

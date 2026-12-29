@@ -287,7 +287,7 @@ function desgloseHTML(m){
 var _cb0=construirBarra;
 construirBarra=function(){_cb0();
   $('#barra').insertAdjacentHTML('afterbegin','<div class="fhdr"><b>Filtros</b><span class="sp"></span><button class="lnk" id="flimp">Limpiar</button><span class="seg mini2" id="fdis"><button data-dis="h">Horizontal</button><button data-dis="v">Lateral</button></span></div>');
-  var sc=$('#sc');if(sc){sc.innerHTML=[1,2,3,4,5].map(function(i){return'<option value="'+i+'">'+(i===1?'Todos los niveles':'Nivel '+i+' o más')+'</option>'}).join('')}
+  var sc=$('#sc');if(sc){sc.innerHTML=[1,2,3,4,5].map(function(i){return'<option value="'+i+'">'+(i===1?'Niveles':'Nivel '+i+' o más')+'</option>'}).join('')}
   $$('#barra .grp>label').forEach(function(l){if(l.textContent==='Criticidad')l.textContent='Impacto';if(l.textContent==='Alcance')l.textContent='Alcance'});
   disenoBarra();
 };

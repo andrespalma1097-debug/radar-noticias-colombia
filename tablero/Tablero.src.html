@@ -1119,7 +1119,11 @@ var SUBALIAS={'Colegios y básica':'Educación básica y media'};
 // Defensa en profundidad: cada fila que llega del servidor se limpia antes de usarse.
 function lt(x){return String(x==null?'':x).replace(/[<>]/g,'').slice(0,400)}
 function toObj(a){var cat=lt(a[1]),url=String(a[15]||'');if(CATS.indexOf(cat)<0)cat=CATALOGO.mapeo[cat]||'Otros temas';var tam=lt(a[18]),img=(CATALOGO.sinFoto||[]).indexOf(lt(a[4]))>=0?'':String(a[19]||'');return{img:/^https:\/\/[^\s"'<>]+$/.test(img)?img:'',g:GRUPO_DE[cat]||'Otros temas',tipo:lt(a[17])||'noticia',tam:CATS.indexOf(tam)>=0?tam:'',ts:Number(a[0])||0,cat:cat,sub:SUBALIAS[a[2]]||lt(a[2])||'Otros temas',t:lt(a[3]),src:lt(a[4]),act:lt(a[5]),crit:Math.max(1,Math.min(5,Math.round(Number(a[6])||1))),sent:Number(a[7])||0,amb:lt(a[8]),iso:lt(a[9]),dep:lt(a[10]),ciu:lt(a[11]),lat:Number(a[12])||0,lon:Number(a[13])||0,kw:lt(a[14]),url:/^https?:\/\//i.test(url)?url:''}}
-function api(a,ex){
+// Leer datos se puede repetir sin riesgo: si la conexión falla, se intenta dos veces más antes de avisar.
+function api(a,ex,n){
+  n=n||0;return api1(a,ex).catch(function(e){if(a!=='datos'||n>1)throw e;return new Promise(function(r){setTimeout(r,1500*(n+1))}).then(function(){return api(a,ex,n+1)})});
+}
+function api1(a,ex){
   var cuerpo=Object.assign({a:a,t:R.t},ex||{});
   return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(cuerpo)}).then(function(r){return r.json()}).then(function(j){
     if(!j.ok&&(j.codigo==='sesion'))fin(true);
@@ -1138,7 +1142,11 @@ function cargar(horas){
   });
 }
 function refrescar(){
-  if(!S.cargado)return Promise.resolve();
+  if(!S.cargado||S.enRef)return Promise.resolve();
+  S.enRef=true;var listo=function(){S.enRef=false};
+  return refrescar1().then(listo,listo);
+}
+function refrescar1(){
   // Cada 30 minutos se recarga todo (sale comprimido y de la caché): así llegan también las fotos y los enlaces
   // directos que el recolector agrega a noticias que ya estaban en pantalla.
   if(Date.now()-(S.cargaT||0)>30*60e3){S.ultRef=Date.now();return cargar(S.hCarga).then(function(){pintar();marcaVivo(true)}).catch(function(){marcaVivo(false)})}

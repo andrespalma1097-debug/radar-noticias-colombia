@@ -49,7 +49,7 @@ function barraTer16(cur) {
   var selDep = '<select data-t16dep aria-label="Departamento"><option value="">Todo el país</option>' + deps.map(function (k) { return '<option value="' + k + '"' + (S.f.dep === k ? ' selected' : '') + '>' + esc(DEPTO[k]) + ' (' + fN(cd[k] || 0) + ')</option>'; }).join('') + '</select>';
   var mus = top(cnt(reg.filter(function (r) { return munValido16(r) && (!S.f.dep || r.iso === S.f.dep); }), function (r) { return r.ciu; }), 120);
   if (S.f.mun && !mus.some(function (x) { return x[0] === S.f.mun; })) mus.unshift([S.f.mun, 0]);
-  var selMun = '<select data-t16mun aria-label="Municipio"><option value="">' + (S.f.dep ? 'Todo ' + esc(DEPTO[S.f.dep]) : 'Todos los municipios') + '</option>' + mus.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (S.f.mun === x[0] ? ' selected' : '') + '>' + esc(x[0]) + ' (' + fN(x[1]) + ')</option>'; }).join('') + '</select>';
+  var selMun = '<select data-t16mun aria-label="Municipio"><option value="">' + (S.f.dep ? 'Todo ' + esc(DEPTO[S.f.dep]) : 'Municipios') + '</option>' + mus.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (S.f.mun === x[0] ? ' selected' : '') + '>' + esc(x[0]) + ' (' + fN(x[1]) + ')</option>'; }).join('') + '</select>';
   var activos = [];
   if (S.t16g) activos.push(esc(S.t16g)); if (S.f.dep) activos.push(esc(DEPTO[S.f.dep])); if (S.f.mun && (!S.f.dep || DEPTO[S.f.dep].indexOf(S.f.mun) !== 0)) activos.push(esc(S.f.mun)); if (S.t16grav) activos.push('solo graves');
   return '<div class="t16f" role="group" aria-label="Filtros de Territorio">' +

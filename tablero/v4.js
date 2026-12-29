@@ -95,7 +95,7 @@ syncBarra=function(){
   var sd=$('#sdep'),deps=Object.keys(DEPTO).sort(function(x,y){return DEPTO[x].localeCompare(DEPTO[y])});
   sd.innerHTML='<option value="">Todo el país</option>'+deps.map(function(k){return'<option value="'+k+'"'+(S.f.dep===k?' selected':'')+'>'+esc(DEPTO[k])+'</option>'}).join('');
   var mu=opcionesMun();if(S.f.mun&&!mu.some(function(x){return x[0]===S.f.mun}))mu.unshift([S.f.mun,0]);
-  $('#smun').innerHTML='<option value="">'+(S.f.dep?'Todo '+esc(DEPTO[S.f.dep]):'Todos los municipios')+'</option>'+mu.map(function(x){return'<option'+(S.f.mun===x[0]?' selected':'')+'>'+esc(x[0])+'</option>'}).join('');
+  $('#smun').innerHTML='<option value="">'+(S.f.dep?'Todo '+esc(DEPTO[S.f.dep]):'Municipios')+'</option>'+mu.map(function(x){return'<option'+(S.f.mun===x[0]?' selected':'')+'>'+esc(x[0])+'</option>'}).join('');
   $('#sc').value=S.f.crit;$('#sto').value=S.f.tono;
   $$('#tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.tab===S.vista)});
 };

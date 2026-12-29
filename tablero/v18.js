@@ -108,7 +108,7 @@ function barra18(conNoticias) {
   var sd = '<select data-r18dep aria-label="Departamento"><option value="">Todo el país</option>' + deps.map(function (k) { return '<option value="' + k + '"' + (S.f.dep === k ? ' selected' : '') + '>' + esc(DEPTO[k]) + (cd[k] ? ' (' + fN(cd[k]) + ')' : '') + '</option>'; }).join('') + '</select>';
   var mus = top(cnt(todos.filter(function (r) { return r.ciu && r.ciu !== 'Sin ciudad' && r.ciu !== 'Sin dato' && (!S.f.dep || r.iso === S.f.dep); }), function (r) { return r.ciu; }), 150);
   if (S.f.mun && !mus.some(function (x) { return x[0] === S.f.mun; })) mus.unshift([S.f.mun, 0]);
-  var sm = '<select data-r18mun aria-label="Municipio"><option value="">' + (S.f.dep ? 'Todo ' + esc(DEPTO[S.f.dep]) : 'Todos los municipios') + '</option>' + mus.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (S.f.mun === x[0] ? ' selected' : '') + '>' + esc(x[0]) + '</option>'; }).join('') + '</select>';
+  var sm = '<select data-r18mun aria-label="Municipio"><option value="">' + (S.f.dep ? 'Todo ' + esc(DEPTO[S.f.dep]) : 'Municipios') + '</option>' + mus.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (S.f.mun === x[0] ? ' selected' : '') + '>' + esc(x[0]) + '</option>'; }).join('') + '</select>';
   var extra = '';
   if (conNoticias) {
     extra = '<span class="seg" role="group" aria-label="Periodo">' + [6, 12, 24, 48].map(function (h) { return '<button type="button" data-r18h="' + h + '" class="' + (S.f.h === h ? 'on' : '') + '">' + (h === 24 ? 'Último día' : h === 48 ? '2 días' : h + ' h') + '</button>'; }).join('') + '</span>' +
