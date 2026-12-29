@@ -951,9 +951,10 @@ function estadoEtl_(ss, fresco) {
   try {
     const h = (ss || SpreadsheetApp.openById(CFG.SHEET_ID)).getSheetByName('ESTADO');
     if (h && h.getLastRow() >= 2) {
-      h.getRange(2, 1, Math.min(6, h.getLastRow() - 1), 3).getDisplayValues().forEach(function (f) {
+      h.getRange(2, 1, Math.min(9, h.getLastRow() - 1), 3).getDisplayValues().forEach(function (f) {
         const t = fechaTexto_(f[1], false), d = String(f[2] || '').replace(/[<>]/g, '').slice(0, 120);
         if (f[0] === 'noticias') { o.n = t; o.nd = d; }
+        if (f[0] === 'rapido') { o.v = t; o.vd = d; }
         if (f[0] === 'historico') { o.h = t; o.hd = d; }
         if (f[0] === 'respaldo') { o.r = t; o.rd = d; }
         if (f[0] === 'control') { o.c = t; o.cd = d; }

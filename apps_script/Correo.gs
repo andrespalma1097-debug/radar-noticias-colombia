@@ -10,9 +10,12 @@ function instalarAlertas() {
   });
   ScriptApp.newTrigger('revisarAlertas').timeBased().everyMinutes(30).create();
   ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (t.getHandlerFunction() === 'dispararETL') ScriptApp.deleteTrigger(t);
+    if (/^disparar(ETL|Rapido)$/.test(t.getHandlerFunction())) ScriptApp.deleteTrigger(t);
   });
-  if (props_().getProperty('GITHUB_TOKEN')) ScriptApp.newTrigger('dispararETL').timeBased().everyMinutes(15).create();
+  if (props_().getProperty('GITHUB_TOKEN')) {
+    ScriptApp.newTrigger('dispararETL').timeBased().everyMinutes(30).create();
+    ScriptApp.newTrigger('dispararRapido').timeBased().everyMinutes(5).create();
+  }
   props_().setProperty('ALERTAS_CORREO', 'si');
   revisarAlertas();
   Logger.log('Alertas por correo activas. Cupo de correos que quedan hoy: ' + MailApp.getRemainingDailyQuota());
@@ -253,7 +256,13 @@ function correrFlujo_(archivo, modo) {
   return { ok: ok, motivo: ok ? '' : codigo === 401 ? 'token_invalido' : 'http_' + codigo };
 }
 
-/** Respaldo del horario de GitHub: corre el recolector de noticias cada 15 minutos. */
+/** Vía rápida: cada 5 minutos trae lo que los medios acaban de publicar en sus canales directos. */
+function dispararRapido() {
+  const r = correrFlujo_('rapido.yml', 'normal');
+  props_().setProperty('RAPIDO_DISPARO', JSON.stringify({ t: Date.now(), ok: r.ok, m: r.motivo }));
+}
+
+/** Vía completa: cada 30 minutos lee además Google Noticias y los videos, y ordena la hoja. */
 function dispararETL() {
   const r = correrFlujo_('noticias.yml', 'normal');
   props_().setProperty('ETL_DISPARO', JSON.stringify({ t: Date.now(), ok: r.ok, m: r.motivo }));
@@ -276,6 +285,8 @@ function vigilar_() {
     const r = correrFlujo_('noticias.yml', 'normal');
     problemas.push({ k: 'noticias', txt: 'El recolector de noticias no ha corrido en ' + (hN >= 999 ? 'mucho tiempo' : Math.round(hN) + ' horas') + '.', r: r });
   }
+  const hR5 = e.v ? (ahora - e.v) / 3600e3 : 0;  // sin latido todavía: la vía rápida no se ha estrenado
+  if (hR5 > 1) problemas.push({ k: 'rapido', txt: 'La vía rápida de noticias no ha corrido en ' + Math.round(hR5) + ' horas.', r: correrFlujo_('rapido.yml', 'normal') });
   if (hH > 28 && hora >= 7) {
     let r = null;
     if (p.getProperty('HIST_DISPARO') !== hoy) { p.setProperty('HIST_DISPARO', hoy); r = correrFlujo_('historico.yml', 'diario'); }
@@ -309,7 +320,7 @@ function estadoSistemaTxt_() {
   try { v = JSON.parse(props_().getProperty('VIGIA') || '{}'); } catch (e) { v = {}; }
   const ks = Object.keys(v);
   if (!ks.length) return 'Estado del sistema: los dos recolectores están al día.';
-  const nombres = { noticias: 'el recolector de noticias', historico: 'el histórico', token: 'el token de GitHub', respaldo: 'la copia de respaldo', restauracion: 'la prueba de restauración' };
+  const nombres = { noticias: 'el recolector de noticias', rapido: 'la vía rápida', historico: 'el histórico', token: 'el token de GitHub', respaldo: 'la copia de respaldo', restauracion: 'la prueba de restauración' };
   return 'Estado del sistema: revisar ' + ks.map(function (k) { return nombres[k] || k; }).join(', ') + '.';
 }
 
