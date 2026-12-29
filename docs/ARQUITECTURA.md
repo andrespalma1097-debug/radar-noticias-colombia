@@ -36,10 +36,27 @@ Google Noticias se queda cada 30 minutos a propósito: pedirle más seguido arri
 | Hechos | el fin de la vía completa | cada 2 horas |
 | Histórico y pronóstico | GitHub, 6:17 a. m. | el vigilante de Apps Script |
 | Cifras oficiales | GitHub, lunes 8:23 a. m. | a mano |
-| Caché del tablero | cada carga con novedades | `calentarCache`, cada 5 min |
+| Caché del tablero | cada carga con novedades | `calentarCache`, cada 15 min, solo si la vía rápida calla |
 
 `vigilar_` revisa los latidos cada 30 minutos. Si algo se detuvo, lo arranca y avisa por correo si el problema sigue.
 
 ## Del dato a la pantalla
 
 El tablero abierto pregunta cada minuto si hay filas nuevas y solo baja esas. Las ofertas del SECOP II se leen en vivo de datos.gov.co desde el navegador, sin pasar por el almacén; su atraso es el de la fuente.
+
+Cuando llegan notas y su paquete aún no está armado, la API entrega el anterior y el tablero completa lo que falta a los pocos segundos. Nadie espera a que se arme.
+
+## Qué pasa cuando algo falla
+
+| Falla | Qué hace el sistema |
+|---|---|
+| Un medio no responde | Lo intenta otra vez, sigue con los demás y lo anota en ESTADO, fila 10 |
+| Google Sheets da un error pasajero | Reintenta con esperas de 2 a 30 segundos |
+| Una vuelta de la vía rápida se cae | La siguiente se hace igual; el flujo solo marca error si fallan todas |
+| Responden pocas búsquedas de Google | La vía completa no escribe, para no sesgar los totales |
+| Un proceso se detiene | `vigilar_` lo arranca y avisa por correo si sigue detenido |
+| La conexión del visitante falla | El tablero lo intenta dos veces más antes de avisar |
+
+## Cupo diario de Apps Script
+
+Una cuenta gratuita tiene 90 minutos al día para todos sus activadores. Por eso `calentarCache` ya no arma la caché en cada turno ni recuenta la hoja completa cada 5 minutos: lo hace la vía rápida desde GitHub, que no gasta ese cupo.
