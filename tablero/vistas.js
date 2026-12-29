@@ -74,8 +74,8 @@ function tablaCalor(cols,filas,o){
   filas.forEach(function(f){
     if(f.sep){h+='<tr class="gr"><td colspan="'+(cols.length+1+(o.total?1:0))+'" style="--c:'+f.c+'">'+f.l+'</td></tr>';return}
     var fm=o.fila?Math.max.apply(null,f.v.concat([1])):mx;
-    h+='<tr><td class="l">'+f.l+'</td>'+f.v.map(function(v,i){var t=v?Math.pow(v/fm,.7):0,c=f.cc?f.cc[i]:f.c;var bgc=v?mix(T.dark?'#1D1A25':'#F3F0E8',c,.16+.84*t):(T.dark?'rgba(148,163,184,.06)':'rgba(15,23,42,.04)');
-      return'<td class="v" style="background:'+bgc+';color:'+(t>.5?'#fff':(T.dark?'#A8A196':'#556579'))+'">'+(v?(o.fmt?o.fmt(v):fN(v)):'')+'</td>'}).join('')+(o.total?'<td class="v" style="background:transparent;color:'+(T.dark?'#C9D4E5':'#0F172A')+'">'+fN(suma(f.v))+'</td>':'')+'</tr>';
+    h+='<tr><td class="l">'+f.l+'</td>'+f.v.map(function(v,i){var t=v?Math.pow(v/fm,.7):0,c=f.cc?f.cc[i]:f.c;var bgc=v?mix(T.dark?'#152270':'#F3F0E8',c,.16+.84*t):(T.dark?'rgba(148,163,184,.06)':'rgba(15,23,42,.04)');
+      return'<td class="v" style="background:'+bgc+';color:'+(t>.5?'#fff':(T.dark?'#B4BFEC':'#556579'))+'">'+(v?(o.fmt?o.fmt(v):fN(v)):'')+'</td>'}).join('')+(o.total?'<td class="v" style="background:transparent;color:'+(T.dark?'#C9D4E5':'#0F172A')+'">'+fN(suma(f.v))+'</td>':'')+'</tr>';
   });
   return h+'</table>';
 }
@@ -295,7 +295,7 @@ function hojasHTML(X,pre){
    '<h2>Reloj de noticias<span>hora pico y severidad</span></h2><div style="display:flex;justify-content:center">'+reg(pre+'r',250,250,function(c,w,hh,T){dClock(c,w,hh,T,horasData(cur))},TL)+'</div></div></div>'+
    '<div class="cols"><div><h2>Tono por foco<span>sentimiento neto</span></h2>'+sentimientoHTML(X.fc,TL,X.cur)+'</div><div><h2>Actores protagonistas</h2>'+reg(pre+'a',520,Math.max(60,ac.length*26),function(c,w,hh,T){dBarsH(c,w,hh,T,ac.map(function(d){return{l:d.l,v:d.v,c:accC(T)}}),{lw:140,rowH:26})},TL)+'</div></div>'+
    '<h2>Matriz de riesgo<span>subcategorías con más noticias · columnas = nivel de criticidad 1 a 5</span></h2>'+matrizRiesgo(cur,8,TL)+
-   '<div class="metodo"><b>Metodología.</b> Las noticias se obtienen de Google Noticias (RSS) con 82 búsquedas temáticas y regionales que se actualizan cada 15 minutos. La subcategoría, la criticidad de 1 a 5, el sentimiento, el actor y la ubicación se asignan por reglas explícitas sobre el titular. El Índice de Pulso combina la tasa de alertas (45%), la negatividad (25%) y la severidad media (30%). Son indicadores orientativos y no sustituyen el criterio editorial.</div>',X);
+   '<div class="metodo"><b>Metodología.</b> Las noticias se obtienen de Google Noticias (RSS) con 82 búsquedas temáticas y regionales que se actualizan cada 30 minutos, y de los canales directos de los medios, que se leen cada 5. La subcategoría, la criticidad de 1 a 5, el sentimiento, el actor y la ubicación se asignan por reglas explícitas sobre el titular. El Índice de Pulso combina la tasa de alertas (45%), la negatividad (25%) y la severidad media (30%). Son indicadores orientativos y no sustituyen el criterio editorial.</div>',X);
   return[H1,H2,H3];
 }
 function hojasPreview(X){
@@ -473,7 +473,7 @@ function iniciar(){
   document.addEventListener('keydown',function(e){if(e.key==='Escape'){$('#velo').classList.remove('abre');var mx=$('#mexp');if(mx.classList.contains('abre')){mx.classList.remove('abre');$('#bexp').focus()}}if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.mc){e.preventDefault();e.target.click()}});
 
   construirBarra();eventos();tictac();fin.a=setInterval(tictac,1000);
-  cargar(48).then(function(){marcaVivo(true);pintar();fin.b=setInterval(function(){if(!document.hidden)refrescar()},180000);document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-(S.ultRef||0)>120000)refrescar()})}).catch(function(e){if($('#vista'))$('#vista').innerHTML='<div class="cargando"><div>No se pudieron cargar los datos.<br><span class="nota">'+esc(e.message||'')+'</span></div></div>'});
+  cargar(48).then(function(){marcaVivo(true);pintar();fin.b=setInterval(function(){if(!document.hidden)refrescar()},60000);document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-(S.ultRef||0)>45000)refrescar()})}).catch(function(e){if($('#vista'))$('#vista').innerHTML='<div class="cargando"><div>No se pudieron cargar los datos.<br><span class="nota">'+esc(e.message||'')+'</span></div></div>'});
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(S.cargado)dibujar(document)});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',iniciar);else iniciar();

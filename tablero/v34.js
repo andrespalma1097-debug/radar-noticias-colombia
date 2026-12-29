@@ -32,7 +32,7 @@ function ondas34(c, op, fase, grosor) {
   try {
     var st = document.createElement('style');
     st.textContent =
-      'body::before{background-image:' + uri32(radar32('#FFB21A', .16, .12)) + ';' +
+      'body::before{background-image:' + uri32(radar32('#FFD21F', .16, .12)) + ';' +
       'background-repeat:no-repeat;background-position:left -190px bottom -230px;background-size:620px auto}' +
       'body.light::before{background-image:' + uri32(radar32('#0B4A6F', .10, .06)) + '}' +
       '@media (max-width:760px){body::before{background-position:left -150px bottom -170px;background-size:380px auto}}';

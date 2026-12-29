@@ -10,10 +10,10 @@
     '.m17 .pn h3{margin:0 0 2px;font:800 15px var(--sans);color:var(--ink)}.m17 .pn .sb{font-size:12px;color:var(--dim);margin:0 0 10px;line-height:1.4}' +
     '.m17 .a{grid-column:span 4}.m17 .b{grid-column:span 5}.m17 .c{grid-column:span 3}.m17 .d{grid-column:span 6}.m17 .e{grid-column:span 3}.m17 .f{grid-column:span 3}' +
     '.m17tm{width:100%;height:auto;display:block}.m17tm g{cursor:pointer}.m17tm g:hover rect{filter:brightness(1.12)}.m17tm g.on rect{stroke:var(--ink);stroke-width:2.5}' +
-    '.m17ley{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--dim);margin-top:8px}.m17ley i{display:inline-block;width:90px;height:8px;border-radius:4px;background:linear-gradient(90deg,#D64545,#6B7280,#E8930C)}' +
+    '.m17ley{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--dim);margin-top:8px}.m17ley i{display:inline-block;width:90px;height:8px;border-radius:4px;background:linear-gradient(90deg,#D64545,#6B7280,var(--dat))}' +
     '.m17big{display:flex;align-items:baseline;gap:8px;margin:0 0 6px}.m17big b{white-space:nowrap;font:800 26px/1 var(--sans);color:var(--ink);font-variant-numeric:tabular-nums}.m17big span{font-size:12.5px;color:var(--dim)}' +
     '.m17ten{display:flex;align-items:center;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.m17ten .v{font:800 22px var(--sans);color:var(--ink)}.m17ten .t{font-size:12px;color:var(--dim);line-height:1.35}' +
-    '.m17ten .pill{white-space:nowrap;font:700 11px var(--sans);border-radius:999px;padding:3px 9px;color:#1A0F00}' +
+    '.m17ten .pill{white-space:nowrap;font:700 11px var(--sans);border-radius:999px;padding:3px 9px;color:#070F45}' +
     '.m17top{list-style:none;margin:0;padding:0;display:grid;gap:8px}.m17top li{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:10px;align-items:start}' +
     '.m17top li i{width:10px;height:10px;border-radius:50%;margin-top:5px}.m17top a,.m17top span.tt{color:var(--ink);font:600 13.5px/1.4 var(--sans);text-decoration:none}.m17top a:hover{text-decoration:underline}' +
     '.m17top .me{font-size:11.5px;color:var(--mute);margin-top:2px}.m17top .gr{font:700 10.5px var(--sans);color:var(--neg);white-space:nowrap}' +
@@ -23,7 +23,7 @@
     '.m17cm h4{margin:4px 0 2px;font:700 10.5px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}' +
     '.m17sc .k{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.m17sc .k div{background:var(--panel2);border-radius:10px;padding:8px 10px}' +
     '.m17sc .k b{display:block;font:800 22px var(--sans);color:var(--ink)}.m17sc .k span{font-size:11.5px;color:var(--dim)}' +
-    '.m17sc button{margin-top:auto;font:700 13px var(--sans);background:var(--acc);border:0;color:#1A0F00;border-radius:10px;padding:10px 12px;cursor:pointer}' +
+    '.m17sc button{margin-top:auto;font:700 13px var(--sans);background:var(--acc);border:0;color:#070F45;border-radius:10px;padding:10px 12px;cursor:pointer}' +
     '.m17mas{margin-top:auto;padding-top:8px;font:600 12.5px var(--sans);color:var(--acc);background:none;border:0;cursor:pointer;text-align:left}' +
     '@media (max-width:1180px){.m17 .a,.m17 .b{grid-column:span 6}.m17 .c{grid-column:span 12}.m17 .d{grid-column:span 12}.m17 .e,.m17 .f{grid-column:span 6}}' +
     '@media (max-width:700px){.m17 .a,.m17 .b,.m17 .c,.m17 .d,.m17 .e,.m17 .f{grid-column:span 12}}';
@@ -62,7 +62,7 @@ function tendencia17() {
   var ult7 = suma(real.slice(-7)), prox7 = fut.length ? fut.reduce(function (a, f) { return a + f[1]; }, 0) : NaN, pc = ult7 ? (prox7 - ult7) / ult7 * 100 : NaN;
   var ten = tensionHoy(), tenH = '';
   if (ten) {
-    var ce = ten.v >= 75 ? '#D64545' : ten.v >= 60 ? '#F59E0B' : ten.v >= 40 ? '#FFB21A' : '#E8930C';
+    var ce = ten.v >= 75 ? '#D64545' : ten.v >= 60 ? '#F59E0B' : ten.v >= 40 ? '#FFD21F' : 'var(--dat)';
     tenH = '<div class="m17ten"><div class="v">' + fN(ten.v) + '<small style="font-size:12px;color:var(--dim)">/100</small></div><span class="pill" style="background:' + ce + '">' + esc(String(ten.est || estadoDe(ten.v))) + '</span>' +
       '<div class="t">Índice de tensión del país: mezcla volumen, gravedad y tono frente a lo normal.</div></div>';
   }

@@ -4,16 +4,16 @@
    No cambia ningún dato: usa las mismas noticias únicas y los mismos filtros del tablero. */
 (function () {
   var css =
-    ':root{--disp:"Space Grotesk",Inter,sans-serif}' +
+    ':root{--disp:"Archivo",Inter,sans-serif}' +
     '.tit,.tt,.cab19 h2,.pz21>h3,.lp30 h3,.af30 h3{font-family:var(--disp)}' +
     '.kpi .v,.foco .big{font-family:var(--disp);letter-spacing:-.03em}' +
     '.hr36{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:26px;border-radius:24px;padding:26px 28px;margin:0 0 14px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);' +
     'background:radial-gradient(700px 320px at 0% 0%,color-mix(in srgb,var(--c) 26%,transparent),transparent 70%),var(--panel)}' +
-    '.hr36 .ey{font:700 11px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}' +
+    '.hr36 .ey{font:600 14px var(--sans);color:var(--mute)}' +
     '.hr36 h2{font:700 clamp(28px,2.7vw,44px)/1.08 var(--disp);letter-spacing:-.03em;color:var(--ink);margin:10px 0 12px}.hr36 h2 em{font-style:normal;color:var(--c)}' +
     '.hr36 p{font:400 15.5px/1.65 var(--sans);color:var(--mute);margin:0 0 12px}.hr36 p b{color:var(--ink);font-weight:600}' +
     '.hr36 .pr{display:block;border-left:3px solid var(--c);padding:2px 0 2px 13px;margin:0 0 14px;color:var(--ink);text-decoration:none;font:600 15px/1.45 var(--sans)}' +
-    '.hr36 .pr small{display:block;font:500 11.5px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin-bottom:3px}.hr36 a.pr:hover{color:var(--c)}' +
+    '.hr36 .pr small{display:block;font:500 13px var(--sans);color:var(--dim);margin-bottom:3px}.hr36 a.pr:hover{color:var(--c)}' +
     '.hr36 .kk{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start}' +
     '.hr36 .kk>div{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:14px 16px}' +
     '.hr36 .kk b{display:block;font:700 34px/1.05 var(--disp);letter-spacing:-.03em;color:var(--ink)}.hr36 .kk span{font:500 12px/1.35 var(--sans);color:var(--mute)}' +
@@ -23,7 +23,7 @@
     '@media (max-width:520px){.hr36 .kk b{font-size:27px}}' +
     'body.light .hr36 h2 em{color:color-mix(in srgb,var(--c) 62%,#000)}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
-  var f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap'; document.head.appendChild(f);
+  var f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap'; document.head.appendChild(f);
 })();
 
 /* Qué está elegido: todos los temas, un tema grande, un subtema o varios. */
@@ -36,6 +36,7 @@ function foco36() {
 }
 
 
+function dist36(hs, campo) { var o = {}; hs.forEach(function (h) { (campo === 'src' ? h.rs : [h.r]).forEach(function (r) { if (r[campo]) o[r[campo]] = 1; }); }); return Object.keys(o).length; }
 function resumen36(X) {
   var g = S.f.cats, todas;
   S.f.cats = CATS;
@@ -57,19 +58,19 @@ function resumen36(X) {
     (deps.length && !S.f.dep ? 'Se concentra en <b>' + esc(nomDep(deps[0][0])) + '</b>' + (deps[1] ? ' y <b>' + esc(nomDep(deps[1][0])) + '</b>' : '') + '. ' : '') +
     (graves ? '<b>' + fN(graves) + '</b> ' + (graves === 1 ? 'es grave' : 'son graves') + '.' : 'Ninguna es grave.');
   var u = url20(pr.r);
-  var lead = '<' + (u ? 'a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer"' : 'div') + ' class="pr"><small>Lo más contado · ' + (pr.medios === 1 ? '1 medio' : fN(pr.medios) + ' medios') + '</small>' + esc(pr.r.t) + '</' + (u ? 'a' : 'div') + '>';
+  var lead = '<' + (u ? 'a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer"' : 'div') + ' class="pr"><small>La más contada, en ' + (pr.medios === 1 ? '1 medio' : fN(pr.medios) + ' medios') + '</small>' + esc(pr.r.t) + '</' + (u ? 'a' : 'div') + '>';
   // Ritmo: el periodo en 24 tramos, por la primera vez que se publicó cada noticia.
   var h = S.f.h, fin = now(), ini = fin - h * H, t = [], i;
   for (i = 0; i < 24; i++) t.push(0);
   hs.forEach(function (x) { var k = Math.floor((x.t0 - ini) / (h * H) * 24); if (k >= 0 && k < 24) t[k]++; });
   var mx = Math.max.apply(null, t.concat([1]));
   var kk = '<div class="kk">' +
-    '<div><b>' + fN(n) + '</b><span>noticias distintas</span></div>' +
-    '<div><b>' + (todas.length ? Math.round(n / todas.length * 100) : 0) + ' %</b><span>de todo lo publicado</span></div>' +
+    '<div><b>' + fN(dist36(hs, 'src')) + '</b><span>medios las publicaron</span></div>' +
+    (n < todas.length ? '<div><b>' + Math.round(n / todas.length * 100) + ' %</b><span>de todo lo publicado</span></div>' : '<div><b>' + fN(dist36(hs.filter(function (h) { return DEPTO[h.r.iso]; }), 'iso')) + '</b><span>departamentos con noticias</span></div>') +
     '<div><b>' + Math.round(graves / n * 100) + ' %</b><span>son graves</span></div>' +
     '<div><b>' + fN(varios) + '</b><span>en 3 medios o más</span></div>' +
     '<div class="rt"><span>Cuándo salieron</span><div>' + t.map(function (v) { return '<i class="' + (v === mx ? 'mx' : '') + '" style="height:' + Math.round(v / mx * 100) + '%"></i>'; }).join('') + '</div><small><span>hace ' + h + ' h</span><span>ahora</span></small></div></div>';
-  return '<section class="hr36" style="--c:' + foco.color + '"><div><span class="ey">' + esc(lugar) + ' · ' + esc(periodo21()) + '</span><h2>' + titular + '</h2><p>' + frase + '</p>' + lead +
+  return '<section class="hr36" style="--c:' + foco.color + '"><div><span class="ey">' + esc(lugar) + ', ' + esc(periodo21().toLowerCase()) + '</span><h2>' + titular + '</h2><p>' + frase + '</p>' + lead + (typeof reparto37 === 'function' ? reparto37(hs) : '') +
     '<button type="button" class="btn" data-copiar36>Copiar resumen</button></div>' + kk + '</section>';
 }
 

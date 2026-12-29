@@ -135,8 +135,8 @@ function datosDep9(rs){var o={};rs.forEach(function(r){if(r.amb!=='Regional'||!r
 function valorMet9(a,m){if(!a||!a.n)return null;if(m==='n')return a.n;if(a.n<5)return null;return m==='g'?a.g/a.n*100:(a.p-a.m)/a.n*100}
 function escalaMet9(m,T){
   if(m==='b')return T.dark?['#eb6263','#8a3c46','#383838','#2f5f9e','#519ced']:['#dc3c3d','#ef9a9a','#efefef','#8fb8ee','#2370cd'];
-  if(m==='g')return T.dark?['#2a1d18','#5e3424','#9a4f2e','#d2703f','#f18a59']:['#fde9de','#f8c3a6','#f18a59','#c9592a','#8f3a17'];
-  return T.dark?['#142742','#1b3f6e','#1b64be','#338ced','#84b9f3']:['#dcebfc','#9dc8f7','#519ced','#2370cd','#0e3d7e'];
+  if(m==='g')return T.dark?['#22348F','#6A3A8C','#A83F7C','#E0486A','#FF8A93']:['#fde9de','#f8c3a6','#f18a59','#c9592a','#8f3a17'];
+  return T.dark?['#22348F','#3450D8','#6E8CFF','#B9C8FF','#FFD21F']:['#DDE5FF','#A9BCFF','#6C8AF7','#1F45E0','#0B2390'];
 }
 function dMapa9(c,w,h,T,ag,ciud,sel,met){
   var lon0=-82.4,lon1=-66.4,lat0=-4.6,lat1=13.4,k=Math.min(w/(lon1-lon0),(h-30)/(lat1-lat0))*.985,ox=(w-(lon1-lon0)*k)/2,oy=4;
@@ -145,7 +145,7 @@ function dMapa9(c,w,h,T,ag,ciud,sel,met){
   var mx=Math.max.apply(null,vals.concat([1])),lim=met==='b'?Math.max(10,Math.min(60,Math.max.apply(null,vals.map(Math.abs).concat([10])))):met==='g'?Math.max(10,Math.min(100,mx)):mx;
   var t=function(v){if(met==='b')return(v/lim+1)/2;if(met==='g')return v/lim;return Math.pow(v/lim,.62)};
   var P2=[];
-  Object.keys(MAPA).forEach(function(iso){var v=valorMet9(ag[iso],met),fill=v==null?(T.dark?'#1F1C28':'#eef1f5'):ramp(st,met==='b'?t(v):.1+.9*t(v));
+  Object.keys(MAPA).forEach(function(iso){var v=valorMet9(ag[iso],met),fill=v==null?(T.dark?'#152270':'#eef1f5'):ramp(st,met==='b'?t(v):.1+.9*t(v));
     MAPA[iso].forEach(function(ring){c.beginPath();for(var i=0;i<ring.length;i+=2){var x=X(ring[i]/100),y=Y(ring[i+1]/100);i?c.lineTo(x,y):c.moveTo(x,y)}c.closePath();
       c.fillStyle=fill;c.fill();c.lineJoin='round';var on=S.hover===iso||sel===iso;c.strokeStyle=on?(T.dark?'#fff':'#0F172A'):T.stroke;c.lineWidth=on?1.8:.6;c.stroke();
       var pr=[];for(var q=0;q<ring.length;q+=2)pr.push(X(ring[q]/100),Y(ring[q+1]/100));P2.push([iso,pr])})});

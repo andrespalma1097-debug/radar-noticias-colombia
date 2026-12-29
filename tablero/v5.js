@@ -1,6 +1,6 @@
 /* ====================== v5 · tendencias por grupo, territorio frente al país y resumen de Noticias ====================== */
 
-function colDe(k){return COL[k]||COLG[k]||'#FFB21A'}
+function colDe(k){return COL[k]||COLG[k]||'#FFD21F'}
 /* Tendencias por grupo cuando se ven grupos completos; por tema cuando se eligió un grupo o temas sueltos. */
 function temasTend(){
   var gs=GRUPO_ORDEN.filter(function(g){return GRUPOS[g].some(function(f){return S.f.cats.indexOf(f)>=0})});
@@ -89,7 +89,7 @@ function resumenNoticias(cur){
     var r=h.r,t=r.url?'<a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">'+esc(r.t)+'</a>':esc(r.t);
     return'<div class="v5nc" style="--c:'+c+'"><div class="e">'+et+ayuda(ay)+'</div><div class="t">'+t+'</div><div class="m"><span class="dot" style="--c:'+COL[r.cat]+'"></span>'+esc(corto(r.cat))+' · '+det+'</div></div>'};
   return'<div class="v5ncs">'+
-    card('Lo más replicado','#FFB21A',rep,rep?fN(rep.medios)+' medios':'','La historia que más medios distintos contaron. Se agrupan titulares con palabras casi iguales.')+
+    card('Lo más replicado','#FFD21F',rep,rep?fN(rep.medios)+' medios':'','La historia que más medios distintos contaron. Se agrupan titulares con palabras casi iguales.')+
     card('Lo más polémico','#A78BFA',pol,pol?fN(pol.medios)+' medios · '+fN(pol.pos)+' notas en tono positivo y '+fN(pol.neg)+' en negativo':'','Una misma historia que unos medios cuentan en tono positivo y otros en negativo. No juzga quién tiene razón: muestra que la lectura está dividida.')+
     card('Lo más nuevo','#38BDF8',nov,nov?'apareció '+haceTxt(nov.t0)+(nov.medios>1?' · ya en '+fN(nov.medios)+' medios':''):'','Una historia que empezó en las últimas horas y ya la están contando varios medios.')+
     card('Lo más positivo','var(--pos)',pos,pos?fN(pos.medios)+(pos.medios===1?' medio':' medios'):'','La noticia favorable con más cobertura en el periodo.')+

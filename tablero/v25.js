@@ -76,7 +76,7 @@ function cifrasCaja25(hs, n) {
 }
 function lugarCaja25(hs) {
   var l = top(cnt(hs, function (h) { var l = lugar31(h); return l && l.ciu && l.ciu !== 'Sin ciudad' && l.ciu !== 'Sin dato' ? l.ciu + '|' + l.iso : ''; }), 7).filter(function (x) { return x[0]; }).slice(0, 6); if (l.length < 2) return '';
-  return caja25('Dónde pasa', 'Municipios con más noticias. Toca uno para ver solo ese lugar.', '<div class="b21">' + l.map(function (x) { var p = x[0].split('|'); return barra21(p[0], x[1], l[0][1], '#E8930C', 'data-m19="' + esc(p[0]) + '" data-md19="' + esc(p[1]) + '"', S.f.mun === p[0] ? 'on' : ''); }).join('') + '</div>');
+  return caja25('Dónde pasa', 'Municipios con más noticias. Toca uno para ver solo ese lugar.', '<div class="b21">' + l.map(function (x) { var p = x[0].split('|'); return barra21(p[0], x[1], l[0][1], 'var(--dat)', 'data-m19="' + esc(p[0]) + '" data-md19="' + esc(p[1]) + '"', S.f.mun === p[0] ? 'on' : ''); }).join('') + '</div>');
 }
 /* Se arma con muchas notas; al pintar se dejan solo las que caben junto a la columna izquierda. */
 function ultimoCaja25(hs, usadas) {

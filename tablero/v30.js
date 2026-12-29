@@ -114,7 +114,7 @@ S.o30 = S.o30 || 'medios';
     '.or30 div{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}' +
     '.or30 button{border:0;background:none;color:var(--dim);font:600 12.5px var(--sans);padding:8px 12px;cursor:pointer}' +
     '.or30 button+button{border-left:1px solid var(--line)}.or30 button.on{background:rgba(var(--accrgb),.15);color:var(--ink)}' +
-    'body.light .cr20 summary,body.light .cr20 details summary{color:#9A5B00}';
+    'body.light .cr20 summary,body.light .cr20 details summary{color:#1638D0}';
   document.head.appendChild(st);
 })();
 VISTAS.noticias = (function (prev) {
