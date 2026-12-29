@@ -160,6 +160,12 @@ vm.runInContext("fechaLarga_=function(){return 'hoy'}",ctx);
  const des=JSON.parse(zlib.gunzipSync(Buffer.from(comp.gz,'base64')).toString('utf8'));
  r.push(['gzip igual a plano',JSON.stringify(des)===JSON.stringify(plano.filas)&&!('filas' in comp)]);
  r.push(['caché guardada',Object.keys(cache).some(k=>k.startsWith('D5_48_'))]);
+ // llegan notas nuevas: el visitante recibe al instante el paquete anterior y completa con lo que falta
+ {const nueva=filas[filas.length-1].slice();nueva[0]='id99999999999999';filas.push(nueva);
+  const v=post0({a:'datos',t:adm.t,horas:48,gz:1});r.push(['paquete anterior sin espera',v.ok&&v.gz===comp.gz&&v.ultima===comp.ultima&&v.idUlt===comp.idUlt]);
+  const falta=post0({a:'datos',t:adm.t,desde:v.ultima,idUlt:v.idUlt,horas:48});r.push(['lo que falta llega después',falta.ok&&!falta.reset&&falta.ultima===comp.ultima+1&&falta.idUlt==='id99999999999999']);
+  const f=post0({a:'datos',t:adm.t,horas:48,gz:1,fresco:1});r.push(['fresco arma el nuevo',f.ultima===comp.ultima+1&&f.gz!==comp.gz]);
+  filas.pop();}
  r.push(['sin javascript:',!JSON.stringify(plano.filas).includes('javascript:')]);
  r.push(['idUlt',plano.idUlt==='id00000000000001'||/^id\d{14}$/.test(plano.idUlt)]);
  const inc=post0({a:'datos',t:adm.t,desde:40,idUlt:'id-que-no-coincide'});r.push(['reset si cambió la fila',inc.reset===true]);

@@ -12,7 +12,7 @@ def test_api_tiene_cifras_y_archivo_con_sesion():
 
 
 def test_calentar_cache_archiva_y_cuenta():
-    assert "try { archivar35(); } catch (e)" in GS
+    assert "try { archivar35(); } catch (err)" in GS
     # NOTAS_DIA nunca baja y el archivo no se reescribe con menos notas que antes.
     assert "if (!a || v > a[3])" in GS
     assert "info.total[d] > (ya[d] ? ya[d][1] : 0)" in GS

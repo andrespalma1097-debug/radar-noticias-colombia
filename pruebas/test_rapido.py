@@ -1,6 +1,8 @@
 """Vía rápida: solo agrega al final, no repite y no espera de más. Titulares inventados; nada sale a internet."""
 import threading
 
+import pytest
+
 import catalogos as cat
 import noticias_etl as e
 import rapido as r
@@ -40,7 +42,7 @@ def preparar(monkeypatch, notas):
     estado, caliente = [], []
     monkeypatch.setattr(e, "leer_medios", lambda: notas)
     monkeypatch.setattr(e, "marcar_estado", lambda _l, fila, proceso, d: estado.append((fila, proceso, d)))
-    monkeypatch.setattr(r.calentar, "main", lambda: caliente.append(1))
+    monkeypatch.setattr(r.calentar, "main", lambda v: caliente.append(1))
     return estado, caliente
 
 
@@ -94,3 +96,45 @@ def test_un_sitio_nunca_se_lee_dos_veces_a_la_vez(monkeypatch):
     monkeypatch.setattr(e.time, "sleep", lambda *_: None)
     assert [x[2][0][-3:] for x in e.canales_directos()] == ["t/1", "t/1", "t/2", "t/3"]  # conserva el orden
     assert set(maximo.values()) == {1}
+
+
+def test_una_vuelta_caida_no_tumba_la_corrida(monkeypatch):
+    hechas = []
+
+    def vuelta(_libro, ventanas):
+        hechas.append(ventanas)
+        if len(hechas) == 1:
+            raise ConnectionError("Sheets no responde")
+
+    monkeypatch.setenv("ESPERA", "0")
+    monkeypatch.setattr(e, "conectar", lambda: object())
+    monkeypatch.setattr(r, "vuelta", vuelta)
+    monkeypatch.setattr(r.time, "sleep", lambda *_: None)
+    r.main()
+    assert hechas == [(48,), (48, 96)]
+
+
+def test_si_fallan_todas_el_flujo_avisa(monkeypatch):
+    def vuelta(*_):
+        raise ConnectionError("Sheets no responde")
+
+    monkeypatch.setattr(e, "conectar", lambda: object())
+    monkeypatch.setattr(r, "vuelta", vuelta)
+    monkeypatch.setattr(r.time, "sleep", lambda *_: None)
+    with pytest.raises(ConnectionError):
+        r.main()
+
+
+def test_canal_caido_se_reintenta_y_se_reporta(monkeypatch):
+    pedidos = []
+
+    def parse(url, **_):
+        pedidos.append(url)
+        raise ConnectionError("cerró la conexión")
+
+    monkeypatch.setattr(cat, "MEDIOS_RSS", [("A", "https://a.test/1")])
+    monkeypatch.setattr(cat, "MAPAS_NOTICIAS", [])
+    monkeypatch.setattr(e, "permitido", lambda _u: True)
+    monkeypatch.setattr(e.feedparser, "parse", parse)
+    monkeypatch.setattr(e.time, "sleep", lambda *_: None)
+    assert list(e.canales_directos()) == [] and len(pedidos) == 2 and e.CANALES_CAIDOS == ["A"]
