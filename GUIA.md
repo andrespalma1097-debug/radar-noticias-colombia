@@ -124,6 +124,7 @@ Las tres deben pasar. `pruebas.yml` repite lo mismo en GitHub y además falla si
 Cada cambio del tablero sube la versión del pie (por ejemplo v0.66 y v0.67) y va en un archivo `tablero/vNN.js` con un sufijo propio, para que nada choque con lo anterior. El título del pie lleva la huella de las fuentes con que se armó.
 
 - v0.66: ondas de fondo de lado a lado, más visibles y con los bordes desvanecidos.
+- v0.90: rediseño completo. Menú al lado, resumen en una pantalla, azul pastel, y tres entradas: Noticias, SECOP o todo.
 - v0.67: el repositorio vuelve a ser la única fuente; el texto de metas de calidad y el manifiesto quedan versionados.
 
 ## 8. Qué decirle a un reclutador

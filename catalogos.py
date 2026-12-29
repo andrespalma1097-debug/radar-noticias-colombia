@@ -36,8 +36,8 @@ GRUPOS = {
 }
 # Orden y tonos validados para daltonismo (el tablero usa pasos propios para modo claro y oscuro).
 COLOR_GRUPO = {
-    "Estado y poder": "#257de0", "Seguridad y paz": "#f47230", "Economía": "#00b894", "Bienestar": "#f2a600",
-    "Cultura y vida": "#ee7fac", "Ciencia y ambiente": "#008a17", "Mundo": "#6a4ce2", "Otros temas": "#8c8c8c",
+    "Estado y poder": "#7C8FC9", "Seguridad y paz": "#C9705F", "Economía": "#5FA8A0", "Bienestar": "#E2AE63",
+    "Cultura y vida": "#B776A6", "Ciencia y ambiente": "#8C9A5B", "Mundo": "#86B4D6", "Otros temas": "#A5B0BB",
 }
 GRUPO_DE = {f: g for g, fs in GRUPOS.items() for f in fs}
 
