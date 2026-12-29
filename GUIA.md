@@ -4,7 +4,7 @@ Resultado: un tablero público y gratuito de noticias y contratación pública (
 
 Flujo: medios verificados, luego Python en GitHub Actions, luego Google Sheets, luego Apps Script, luego la página en GitHub Pages.
 
-La primera versión usaba Looker Studio. Desde la etapa 1 el tablero es propio: vive en `apps_script/Tablero.html` y se sirve desde Apps Script.
+La primera versión usaba Looker Studio. Desde la etapa 1 el tablero es propio: se arma en `apps_script/Tablero.html`. Desde la v0.70 la página lo sirve GitHub Pages como `radar/tablero.txt`: al cambiar el tablero, copia ese archivo al repositorio de la página.
 
 ## 1. Qué hay en este repositorio
 
