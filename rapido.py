@@ -37,7 +37,7 @@ def leer_recientes(hoja):
     return {"id": ids, "titulo": texto[0], "fuente": texto[1]}
 
 
-def vuelta(libro):
+def vuelta(libro, ventanas=(48,)):
     """Una pasada completa. Devuelve cuántas notas nuevas quedaron en la hoja."""
     t0 = time.time()
     notas = etl.leer_medios()
@@ -48,22 +48,31 @@ def vuelta(libro):
     nuevas = etl.elegir_nuevas(notas, leer_recientes(hoja))
     etl.agregar_filas(hoja, nuevas)
     seg = round(time.time() - t0)
-    etl.marcar_estado(libro, FILA_ESTADO, "rapido", f"{len(nuevas)} nuevas · {len(notas)} leídas · {seg} s")
+    caidos = f" · sin respuesta: {', '.join(sorted(set(etl.CANALES_CAIDOS)))}" if etl.CANALES_CAIDOS else ""
+    etl.marcar_estado(libro, FILA_ESTADO, "rapido", f"{len(nuevas)} nuevas · {len(notas)} leídas · {seg} s" + caidos)
     print(f"Vía rápida: {len(nuevas)} nuevas de {len(notas)} leídas en {seg} s")
     if nuevas:
-        calentar.main()
+        calentar.main(ventanas)
     return len(nuevas)
 
 
 def main():
     vueltas = max(1, int(os.environ.get("VUELTAS") or 2))
     espera = max(0, int(os.environ.get("ESPERA") or 150))
-    libro = etl.conectar()
+    libro, bien, ultimo = None, 0, None
     for n in range(vueltas):
-        inicio = time.time()
-        vuelta(libro)
-        if n < vueltas - 1:
+        inicio, final = time.time(), n == vueltas - 1
+        try:
+            libro = libro or etl.conectar()
+            vuelta(libro, (48, 96) if final else (48,))
+            bien += 1
+        except Exception as ex:  # una vuelta con problemas no se lleva a la siguiente
+            ultimo, libro = ex, None
+            print(f"Vuelta {n + 1} con problemas: {type(ex).__name__}: {str(ex)[:200]}")
+        if not final:
             time.sleep(max(0, espera - (time.time() - inicio)))
+    if not bien:
+        raise ultimo
 
 
 if __name__ == "__main__":

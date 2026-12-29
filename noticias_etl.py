@@ -392,19 +392,24 @@ def leer_mapa(url):
 
 
 HILOS_CANALES = 12
+HILOS_GOOGLE = 3
+CANALES_CAIDOS = []  # canales que no respondieron en la última lectura
 
 
-def leer_canal(medio, tipo, url):
+def leer_canal(medio, tipo, url, intentos=2):
     """Entradas de un canal directo. Devuelve (entradas, aviso): si algo falla, entradas es None y el aviso lo cuenta."""
     if not permitido(url):
         return None, f"{'Canal' if tipo == 'rss' else 'Mapa'} de {medio} omitido: su robots.txt no lo permite"
-    try:
-        if tipo == "rss":
-            return feedparser.parse(url, agent=UA).entries[:100], ""
-        # Un medio grande publica más de 300 notas en 36 horas: con menos, las de ayer no alcanzan a cruzarse.
-        return entradas_mapa(leer_mapa(url), medio)[:600], ""
-    except Exception as ex:
-        return None, f"{'RSS' if tipo == 'rss' else 'Mapa de noticias de'} {medio}: {ex}"
+    for intento in range(1, intentos + 1):
+        try:
+            if tipo == "rss":
+                return feedparser.parse(url, agent=UA).entries[:100], ""
+            # Un medio grande publica más de 300 notas en 36 horas: con menos, las de ayer no alcanzan a cruzarse.
+            return entradas_mapa(leer_mapa(url), medio)[:600], ""
+        except Exception as ex:
+            if intento == intentos:
+                return None, f"{'RSS' if tipo == 'rss' else 'Mapa de noticias de'} {medio}: {ex}"
+            time.sleep(1)
 
 
 def canales_directos():
@@ -428,6 +433,7 @@ def canales_directos():
     with ThreadPoolExecutor(max_workers=HILOS_CANALES) as hilos:
         for parte in hilos.map(leer_sitio, sitios.values()):
             leidos.update(parte)
+    CANALES_CAIDOS[:] = [canales[i][0] for i in sorted(leidos) if leidos[i][0] is None]
     for i, (medio, tipo, _) in enumerate(canales):
         entradas, aviso = leidos[i]
         if entradas is None:
@@ -476,9 +482,16 @@ def recolectar():
     por_categoria = Counter()
     lista = consultas_del_dia()
     respondieron = 0
-    for categoria, subcat, consulta in lista:
-        noticias = leer_consulta(categoria, subcat, consulta)
+
+    def leer(c):
+        noticias = leer_consulta(*c)
         time.sleep(0.3)
+        return noticias
+
+    # Tres búsquedas a la vez, cada una con su pausa. map conserva el orden: la clasificación no cambia.
+    with ThreadPoolExecutor(max_workers=HILOS_GOOGLE) as hilos:
+        leidas = list(hilos.map(leer, lista))
+    for noticias in leidas:
         if noticias is None:
             continue
         respondieron += 1

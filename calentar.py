@@ -24,24 +24,35 @@ def llamar(cuerpo, espera=90):
         return json.loads(r.read().decode("utf-8"))
 
 
-def calentar():
+def insistir(cuerpo, intentos=2):
+    """Apps Script a veces corta una respuesta: se intenta una vez más antes de rendirse."""
+    for n in range(1, intentos + 1):
+        try:
+            return llamar(cuerpo)
+        except Exception:
+            if n == intentos:
+                raise
+            time.sleep(3)
+
+
+def calentar(ventanas=(48, 96)):
     """Devuelve una lista de (horas, segundos) o lanza la excepción del primer paso que falle."""
-    s = llamar({"a": "publico"})
+    s = insistir({"a": "publico"})
     if not s.get("ok") or not s.get("t"):
         raise RuntimeError("sin sesión pública: " + str(s.get("codigo") or s.get("error") or "respuesta vacía"))
     tiempos = []
-    for horas in (48, 96):
+    for horas in ventanas:
         t0 = time.time()
-        j = llamar({"a": "datos", "t": s["t"], "horas": horas, "gz": 1})
+        j = insistir({"a": "datos", "t": s["t"], "horas": horas, "gz": 1, "fresco": 1})
         if not j.get("ok"):
             raise RuntimeError(f"datos {horas} h: " + str(j.get("codigo") or j.get("error")))
         tiempos.append((horas, round(time.time() - t0, 1)))
     return tiempos
 
 
-def main():
+def main(ventanas=(48, 96)):
     try:
-        for horas, seg in calentar():
+        for horas, seg in calentar(ventanas):
             print(f"Caché de {horas} h lista en {seg} s")
     except Exception as ex:  # nunca tumba el flujo: el activador de 5 minutos queda de respaldo
         print(f"Aviso: no se pudo calentar la caché ({type(ex).__name__}: {str(ex)[:160]})")
