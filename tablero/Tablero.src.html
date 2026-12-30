@@ -570,12 +570,6 @@ mark.qm{background:rgba(250,204,21,.45);color:inherit;border-radius:3px;padding:
 @keyframes rn-pop{0%{transform:scale(0)}70%{transform:scale(1.25)}100%{transform:scale(1)}}
 @media (max-width:760px){.pcamp{position:fixed;left:8px;right:8px;top:62px;width:auto}#bcamp{width:40px;height:40px}}
 
-/* ---------- cortina al cambiar de pestaña ---------- */
-#cortina{position:fixed;inset:0;z-index:95;pointer-events:none;display:none;place-items:center;background:radial-gradient(800px 520px at var(--ox) var(--oy),rgba(var(--accrgb),.55),transparent 70%),linear-gradient(135deg,#0B1B33,#111B3A 55%,#1C1240)}
-#cortina .cz svg{height:44px;width:auto;opacity:.95}
-#cortina.cubre{display:grid;animation:rn-cubre .36s cubic-bezier(.7,0,.3,1) both}
-#cortina.abre{display:grid;animation:rn-descubre .52s cubic-bezier(.2,.7,.2,1) both}
-#cortina.cubre .cz{animation:rn-pop .36s .08s both}
 @keyframes rn-cubre{from{clip-path:circle(0 at var(--ox) var(--oy))}to{clip-path:circle(150vmax at var(--ox) var(--oy))}}
 @keyframes rn-descubre{from{clip-path:circle(150vmax at 50% 50%);opacity:1}to{clip-path:circle(0 at 50% 50%);opacity:.6}}
 
