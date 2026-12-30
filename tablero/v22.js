@@ -153,7 +153,7 @@ tiempo21 = function (hs) {
   if (s) {
     var n = Math.min(30, s.v.length); a = s.v.slice(-n).map(function (x, i) { var t = fechaCorta18(s.f[s.f.length - n + i]); return { v: x, e: t, t: t }; });
     fu = s.fut.slice(0, 7).map(function (x) { return { v: Math.round(x[1]), lo: x[2], hi: x[3], e: fechaCorta18(x[0]), t: fechaCorta18(x[0]) + ', pronóstico', p: 1 }; });
-    tit = 'Notas por día'; sub = 'Últimos ' + n + ' días cerrados' + (fu.length ? ' y pronóstico de los próximos ' + fu.length : '') + '.';
+    tit = 'Notas por día'; sub = 'Últimos ' + n + ' días completos' + (fu.length ? ' y pronóstico de los próximos ' + fu.length : '') + '.';
   } else {
     var paso = f.h > 24 ? 2 : 1, tot = f.h / paso, ini = now() - f.h * H, b = new Array(tot).fill(0);
     notas20(hs).forEach(function (r) { var i = Math.floor((r.ts - ini) / (paso * H)); if (i >= 0 && i < tot) b[i]++; });
@@ -287,7 +287,7 @@ VISTAS.hoy = (function (prev) {
       c('w3', 'Cuántos medios cuentan cada noticia', 'Lo normal es que la mayoría salga en un solo medio: son noticias locales o propias de ese medio. Las que cuentan varios medios son las de alcance nacional. Toca un trozo para filtrar.', dona22('cob', COB22.map(function (x, j) { return [x[0], x[1], cc[x[0]] || 0, az[j]]; }))) +
       c('w3', 'Qué tan graves son', 'Nivel de impacto según las palabras del titular.', dona22('niv', [1, 2, 3, 4, 5].map(function (n) { return [String(n), NIV22[n], cn[n] || 0, ro[n - 1]]; }))) +
       c(sem ? 'w7' : 'w12', 'A qué hora se publica cada ' + que, 'Notas ' + (S.f.h > 24 ? 'cada dos horas' : 'por hora') + '. Más intenso es más notas.', calor22(hs)) +
-      (sem ? c('w5', 'Esta semana frente a la anterior', 'Cuánto subieron o bajaron las notas en los últimos 7 días cerrados.', sem) : '') +
+      (sem ? c('w5', 'Esta semana frente a la anterior', 'Cuánto subieron o bajaron las notas en los últimos 7 días completos.', sem) : '') +
       c('w5', 'Cantidad frente a gravedad', 'Cada círculo es un ' + que + '; más grande, más medios lo cuentan.', burbujas22(hs)) +
       c('', 'Medios con más noticias', 'Toca uno o varios para ver solo lo que publican.', medios22()) +
       c('w3', 'Municipios con más noticias', S.f.dep ? 'En ' + esc(nomDep(S.f.dep)) + '.' : 'En todo el país.', mun.length ? '<div class="b21">' + mun.map(function (x) { var p = x[0].split('|'); return barra21(p[0], x[1], mun[0][1], 'var(--dat)', 'data-m19="' + esc(p[0]) + '" data-md19="' + esc(p[1]) + '"', S.f.mun === p[0] ? 'on' : ''); }).join('') + '</div>' : vacio22()) + '</div>' +

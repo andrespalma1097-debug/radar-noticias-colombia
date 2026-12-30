@@ -176,7 +176,7 @@ function informe20(X, g) {
     '<p class="tx20">' + (p1.medios > 1 ? 'La de mayor cobertura, con ' + fN(p1.medios) + ' medios, es «' + esc(p1.r.t) + '». ' : '') +
     (sub.length ? (sub.length === 1 ? 'El asunto más frecuente fue ' : 'Los asuntos más frecuentes fueron ') + lista20(sub.slice(0, 3).map(function (x) { return esc(x[0]) + ' (' + fN(x[1]) + ')'; })) + '. ' : '') +
     (lug.length ? 'Los lugares más mencionados: ' + lista20(lug.slice(0, 3).map(function (x) { return esc(x[0]) + ' (' + fN(x[1]) + ')'; })) + '.' : '') + '</p>' +
-    (s ? '<p class="tx20">En los últimos 7 días cerrados se publicaron ' + fN(s.a) + ' notas de este foco, frente a ' + fN(s.b) + ' en los 7 anteriores.' + (s.f != null ? ' Para los próximos 7 días el pronóstico es de unas ' + fN(s.f) + '.' : '') + '</p>' : '');
+    (s ? '<p class="tx20">En los últimos 7 días completos se publicaron ' + fN(s.a) + ' notas de este foco, frente a ' + fN(s.b) + ' en los 7 anteriores.' + (s.f != null ? ' Para los próximos 7 días el pronóstico es de unas ' + fN(s.f) + '.' : '') + '</p>' : '');
   var hechos = '';
   if ((g === 'Seguridad y paz' || g === 'Ciencia y ambiente') && S.H && S.H.listo) {
     var cf = conteoFilas18(), hoy = dia18(now()), d7 = sumaDias18(hoy, -6), seg = g === 'Seguridad y paz';

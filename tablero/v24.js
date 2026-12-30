@@ -175,14 +175,14 @@ function tablaHechos24(g) {
     return '<tr><td>' + esc(d.n) + '</td><td><b>' + fN(a) + '</b></td><td>' + fN(b) + '</td>' + (seg ? '<td>' + (o ? '<b>' + fN(o.v) + '</b> en ' + esc(mesTxt18(o.mes)) : 'Sin dato') + '</td>' : '') + '</tr>';
   }).join('');
   if (!hay) return '';
-  return '<section class="ca24"><h3>Hechos ' + (seg ? 'de seguridad' : 'de ambiente') + tituloDe24() + '</h3><table class="tb24"><thead><tr><th>Casos que reportó la prensa</th><th>Últimos 7 días cerrados</th><th>7 días anteriores</th>' + (seg ? '<th>Cifra oficial de la Policía</th>' : '') + '</tr></thead><tbody>' + f + '</tbody></table><p class="pi24">Cada caso se cuenta una vez y solo si se sabe dónde pasó.' + (seg ? ' La prensa cuenta menos casos que la Policía: no todos llegan a los medios.' : '') + '</p></section>';
+  return '<section class="ca24"><h3>Hechos ' + (seg ? 'de seguridad' : 'de ambiente') + tituloDe24() + '</h3><table class="tb24"><thead><tr><th>Casos que reportó la prensa</th><th>Últimos 7 días completos</th><th>7 días anteriores</th>' + (seg ? '<th>Cifra oficial de la Policía</th>' : '') + '</tr></thead><tbody>' + f + '</tbody></table><p class="pi24">Cada caso se cuenta una vez y solo si se sabe dónde pasó.' + (seg ? ' La prensa cuenta menos casos que la Policía: no todos llegan a los medios.' : '') + '</p></section>';
 }
 function informe24(g, hs, hp) {
   var us = [], pr = toma24(hs, 5, us), ab = apertura24(hs, hp), asu = asuntos24(hs), gr = hs.filter(function (h) { return h.crit >= 4; }).length, cats = GRUPOS[g].filter(function (c) { return S.f.cats.indexOf(c) >= 0; }), ent = grupoCompleto(g);
   var t = (ent ? g : lista20(cats)) + tituloDe24(), s = hay22() || S.f.q ? null : series20(cats), tem = top(cnt(hs, function (h) { return h.r.cat; }), 6);
   copia24(t, ab, pr, cifras24(hs, 4));
   var tx = '<p class="tx24">' + ab + (gr ? ' ' + (gr === 1 ? '1 tiene' : fN(gr) + ' tienen') + ' impacto alto o máximo.' : '') + '</p><p class="tx24">' + (tem.length > 1 ? 'Por tema: ' + pares24(tem, 4) + '. ' : '') + (asu.length ? 'Lo que más se cuenta: ' + pares24(asu, 3) + '. ' : '') +
-    (s ? 'En los últimos 7 días cerrados hubo ' + fN(s.a) + ' notas, frente a ' + fN(s.b) + ' en los 7 anteriores' + (s.f != null ? '; el pronóstico para los próximos 7 es de unas ' + fN(s.f) : '') + '.' : '') + '</p>';
+    (s ? 'En los últimos 7 días completos hubo ' + fN(s.a) + ' notas, frente a ' + fN(s.b) + ' en los 7 anteriores' + (s.f != null ? '; el pronóstico para los próximos 7 es de unas ' + fN(s.f) : '') + '.' : '') + '</p>';
   var ti = tablaHechos24(g), izq = '<section class="ca24">' + cabeza24(t, COLG[g]) + tx + '</section><section class="ca24"><h3>Las noticias que más medios cuentan</h3><ol class="no24">' + pr.map(function (x, i) { return principal24(x, i); }).join('') + '</ol></section>' + ti;
   var sec = asu.slice(0, 9).map(function (a) { var l = hs.filter(function (h) { return h.r.sub === a[0]; }), y = toma24(l, 3, us); return { a: a, y: y }; }).filter(function (x) { return x.y.length; }), k = sec.length;
   // Filas de tres; si sobran una o dos, se quitan o se reparten para no dejar huecos.

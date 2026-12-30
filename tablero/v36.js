@@ -27,6 +27,14 @@
   var f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap'; document.head.appendChild(f);
 })();
 
+/* Comparación en palabras de todos los días: cuántas hubo en el lapso anterior, con la cifra a la vista en vez de un porcentaje. */
+function antes36(n, ant) {
+  if (!ant) return '';
+  var h = S.f.h, dif = (n - ant) / ant * 100, cuando = h === 24 ? 'el día anterior' : h === 48 ? 'los dos días anteriores' : 'las ' + h + ' horas anteriores', c = '<b>' + fN(ant) + '</b>';
+  if (n === ant) return 'Es la misma cantidad que ' + cuando + '.';
+  if (Math.abs(dif) < 5) return 'Es casi lo mismo que ' + cuando + ', cuando hubo ' + c + '.';
+  return 'Son ' + (dif > 0 ? 'más' : 'menos') + ' que ' + cuando + ', cuando hubo ' + c + '.';
+}
 /* Qué está elegido: todos los temas, un tema grande, un subtema o varios. */
 function foco36() {
   var sel = S.f.cats, gs = Object.keys(GRUPOS);
@@ -53,10 +61,10 @@ function resumen36(X) {
   var subs = top(cnt(hs, function (h) { return foco.g && GRUPOS[foco.g].length > 1 && g.length > 1 ? h.r.cat : (GRUPO_DE[h.r.cat] || ''); }), 2).filter(function (x) { return x[0]; });
   var pr = hs.slice().sort(porMedios20)[0];
   var lugar = S.f.dep ? nomDep(S.f.dep) : 'Todo el país';
-  var verbo = dif === null ? '' : Math.abs(dif) < 3 ? ' Se mantiene <em>estable</em>.' : dif > 0 ? ' Sube <em>' + fN(dif) + '\u00a0%</em>.' : ' Baja <em>' + fN(-dif) + '\u00a0%</em>.';
+  var verbo = '';
   var titular = esc(foco.nombre) + ': <em>' + fN(n) + '</em> ' + (n === 1 ? 'noticia' : 'noticias') + '.' + (verbo ? ' <span class="vb36">' + verbo.trim() + '</span>' : '');
-  var frase = (subs.length && !(subs.length === 1 && subs[0][0] === foco.nombre) ? 'Lo que más pesa es <b>' + esc(subs[0][0]) + '</b> con ' + fN(subs[0][1]) + '. ' : '') +
-    (deps.length && !S.f.dep ? 'Se concentra en <b>' + esc(nomDep(deps[0][0])) + '</b>' + (deps[1] ? ' y <b>' + esc(nomDep(deps[1][0])) + '</b>' : '') + '. ' : '') +
+  var frase = (ant ? antes36(n, ant) + ' ' : '') + (subs.length && !(subs.length === 1 && subs[0][0] === foco.nombre) ? 'De lo que más se habla es de <b>' + esc(subs[0][0]) + '</b>: ' + fN(subs[0][1]) + ' noticias. ' : '') +
+    (deps.length && !S.f.dep ? 'Donde hay más noticias: <b>' + esc(nomDep(deps[0][0])) + '</b>' + (deps[1] ? ' y <b>' + esc(nomDep(deps[1][0])) + '</b>' : '') + '. ' : '') +
     (graves ? '<b>' + fN(graves) + '</b> ' + (graves === 1 ? 'es grave' : 'son graves') + '.' : 'Ninguna es grave.');
   var u = url20(pr.r);
   var lead = '<' + (u ? 'a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer"' : 'div') + ' class="pr"><small>La más contada, en ' + (pr.medios === 1 ? '1 medio' : fN(pr.medios) + ' medios') + '</small>' + esc(pr.r.t) + '</' + (u ? 'a' : 'div') + '>';
@@ -68,8 +76,8 @@ function resumen36(X) {
   var kk = '<div class="kk">' +
     '<div><b>' + fN(dist36(hs, 'src')) + '</b><span>medios las publicaron</span></div>' +
     (n < todas.length ? '<div><b>' + Math.round(n / todas.length * 100) + ' %</b><span>de todo lo publicado</span></div>' : '<div><b>' + fN(dist36(hs.filter(function (h) { return DEPTO[h.r.iso]; }), 'iso')) + '</b><span>departamentos con noticias</span></div>') +
-    '<div><b>' + Math.round(graves / n * 100) + ' %</b><span>son graves</span></div>' +
-    '<div><b>' + fN(varios) + '</b><span>en 3 medios o más</span></div>' +
+    '<div><b>' + Math.round(graves / n * 100) + ' %</b><span>son noticias graves</span></div>' +
+    '<div><b>' + fN(varios) + '</b><span>salieron en 3 medios o más</span></div>' +
     '<div class="rt"><span>Cuándo salieron</span><div>' + t.map(function (v) { return '<i class="' + (v === mx ? 'mx' : '') + '" style="height:' + Math.round(v / mx * 100) + '%"></i>'; }).join('') + '</div><small><span>hace ' + h + ' h</span><span>ahora</span></small></div></div>';
   return '<section class="hr36" style="--c:' + foco.color + '"><div><span class="ey">' + esc(lugar) + ', ' + esc(periodo21().toLowerCase()) + '</span><h2>' + titular + '</h2><p>' + frase + '</p>' + lead + (typeof reparto37 === 'function' ? reparto37(hs) : '') +
     '<button type="button" class="btn" data-copiar36>Copiar resumen</button></div>' + kk + '</section>';

@@ -148,7 +148,7 @@ function tiempo21(hs) {
   if (s) {
     var n = Math.min(30, s.v.length), v = s.v.slice(-n), fe = s.f.slice(-n);
     pts = v.map(function (x, i) { return { e: fechaCorta18(fe[i]), v: x, t: fechaCorta18(fe[i]) }; }).concat(s.fut.slice(0, 7).map(function (x) { return { e: fechaCorta18(x[0]), v: Math.round(x[1]), t: fechaCorta18(x[0]) + ', pronóstico', p: 1 }; }));
-    tit = 'Notas por día'; sub = 'Últimos ' + n + ' días cerrados' + (s.fut.length ? ' y pronóstico de los próximos ' + Math.min(7, s.fut.length) : '') + '.';
+    tit = 'Notas por día'; sub = 'Últimos ' + n + ' días completos' + (s.fut.length ? ' y pronóstico de los próximos ' + Math.min(7, s.fut.length) : '') + '.';
   } else {
     var paso = f.h > 24 ? 2 : 1, tot = f.h / paso, ini = now() - f.h * H, b = new Array(tot).fill(0);
     notas20(hs).forEach(function (r) { var i = Math.floor((r.ts - ini) / (paso * H)); if (i >= 0 && i < tot) b[i]++; });

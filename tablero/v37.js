@@ -111,12 +111,11 @@ function ubicar37() {
 
 /* ---------------- resumen ---------------- */
 function frase37(hs, todas) {
-  var foco = foco36(), n = hs.length, ant = !S.rango35 && S.hCarga >= 2 * S.f.h ? unicas20(true).length : 0, dif = ant ? Math.round((n - ant) / ant * 100) : null;
-  var per = S.rango35 ? '' : ' en ' + S.f.h + ' horas', que = (foco.g || foco.nombre === 'Tu selección' ? foco.nombre + ': ' : '') + fN(n) + (n === 1 ? ' noticia' : ' noticias') + (S.f.dep ? ' en ' + nomDep(S.f.dep) : '') + per;
-  var tit = esc(que) + (dif === null ? '' : ', <span>' + (Math.abs(dif) < 3 ? 'igual que antes' : fN(Math.abs(dif)) + '\u00a0% ' + (dif > 0 ? 'más' : 'menos') + ' que antes') + '</span>');
+  var foco = foco36(), n = hs.length, ant = !S.rango35 && S.hCarga >= 2 * S.f.h ? unicas20(true).length : 0, per = S.rango35 ? '' : ' en las últimas ' + S.f.h + ' horas', que = (foco.g || foco.nombre === 'Tu selección' ? foco.nombre + ': ' : '') + fN(n) + (n === 1 ? ' noticia' : ' noticias') + (S.f.dep ? ' de ' + nomDep(S.f.dep) : '') + per;
+  var tit = esc(que);
   var deps = top(cnt(hs, function (h) { return DEPTO[h.r.iso] ? h.r.iso : ''; }), 3).filter(function (x) { return x[0]; });
   var sub = top(cnt(hs, function (h) { return foco.g ? h.r.sub === 'Otros temas' ? '' : h.r.sub : GRUPO_DE[h.r.cat] || ''; }), 2).filter(function (x) { return x[0]; })[0];
-  var f = (sub ? 'Pesa más <b>' + esc(sub[0]) + '</b>. ' : '') + (deps.length && !S.f.dep ? 'Se concentra en <b>' + esc(nomDep(deps[0][0])) + '</b>' + (deps[1] ? ' y <b>' + esc(nomDep(deps[1][0])) + '</b>' : '') + '. ' : '').replace('.</b>. ', '.</b> ') + (dif === null ? '' : 'Se compara con las ' + S.f.h + ' horas anteriores.');
+  var f = (ant ? antes36(n, ant) + ' ' : '') + (sub ? 'De lo que más se habla es de <b>' + esc(sub[0]) + '</b>. ' : '') + (deps.length && !S.f.dep ? 'Donde hay más noticias: <b>' + esc(nomDep(deps[0][0])) + '</b>' + (deps[1] ? ' y <b>' + esc(nomDep(deps[1][0])) + '</b>' : '') + '. ' : '').replace('.</b>. ', '.</b> ');
   return '<div class="h37"><div><h1>' + tit + '</h1><p>' + f + '</p></div><div class="pe21" role="group" aria-label="Periodo">' + [6, 12, 24, 48].map(function (h) { return '<button type="button" data-h21="' + h + '" class="' + (S.f.h === h && !S.rango35 ? 'on' : '') + '" aria-pressed="' + (S.f.h === h && !S.rango35) + '">' + h + ' h</button>'; }).join('') + '__FECHAS__</div></div>';
 }
 function temas37(hs, todas) {
@@ -170,7 +169,7 @@ VISTAS.hoy = (function (prev) {
     // Sin ofertas en pantalla, ese lugar es para cuántos medios cuentan cada noticia.
     var cob = [].filter.call(d.querySelectorAll('section.pz21'), function (e) { var t = e.querySelector('h3'); return t && t.textContent.trim() === 'Cuántos medios cuentan cada noticia'; })[0];
     if (cob) { var sb = cob.querySelector('.sb21'); if (sb) sb.textContent = 'Toca un trozo para filtrar.'; }
-    var html = cab + '<div class="k37">' + k(fN(medios), medios === 1 ? 'medio publicando' : 'medios publicando') + k(Math.round(graves / hs.length * 100) + '\u00a0%', 'son graves') + k(fN(hs.filter(function (h) { return h.medios >= 3; }).length), 'en 3 medios o más') + (ab ? k(fN(ab.length), 'ofertas abiertas', 'data-tab="secop"') : k(fN(deps), deps === 1 ? 'departamento' : 'departamentos')) + '</div>' +
+    var html = cab + '<div class="k37">' + k(fN(medios), medios === 1 ? 'medio publicó' : 'medios publicaron') + k(Math.round(graves / hs.length * 100) + '\u00a0%', 'son noticias graves') + k(fN(hs.filter(function (h) { return h.medios >= 3; }).length), 'salieron en 3 medios o más') + (ab ? k(fN(ab.length), 'ofertas del Estado abiertas', 'data-tab="secop"') : k(fN(deps), deps === 1 ? 'departamento' : 'departamentos')) + '</div>' +
       '<div class="a37">' + caja(temas37(hs, todas)) + caja('<div class="cz37"><h3>Dónde está pasando</h3>' + (S.f.dep ? '<button type="button" class="q37" data-d19="' + S.f.dep + '">Ver todo el país</button>' : '') + '</div>' + mapa37()) + caja('<div class="cz37" style="margin-bottom:14px"><h3>Lo más contado</h3><button type="button" class="q37" data-tab="noticias">Ver todas</button></div>' + lista37(hs)) + '</div>' +
       '<div class="b37">' + tiempo21(hs) + caja('<h3 style="margin-bottom:12px">Qué tan grave es</h3>' + grave37(hs)) + caja(ab ? '<div class="cz37" style="margin-bottom:12px"><h3>Ofertas que cierran</h3><button type="button" class="q37" data-tab="secop">Ver ofertas</button></div>' + cierres37(ab) : cob ? cob.innerHTML : '') + '</div>';
     // Lo que ya se muestra arriba sale de la parte de abajo.

@@ -47,10 +47,10 @@ function seccion25(t, s) { return '<div class="se25"><h2>' + t + '</h2><p>' + s 
 
 /* Cuatro cifras arriba: se leen de un vistazo y el texto de abajo solo las completa. */
 function cifrasClave25(hs, hp, extra) {
-  var ns = notas20(hs), v = hs.filter(function (h) { return h.medios >= 2; }).length, p = hp.length ? Math.round((hs.length - hp.length) / hp.length * 100) : null;
+  var ns = notas20(hs), v = hs.filter(function (h) { return h.medios >= 2; }).length, p = hp.length || null;
   var k = function (v, t, c) { return '<div><b' + (c ? ' class="' + c + '"' : '') + '>' + v + '</b><span>' + t + '</span></div>'; };
   return '<div class="k25">' + k(fN(hs.length), 'noticias distintas') + k(fN(nMedios20(ns)), 'medios que publicaron') +
-    (p == null ? k('—', 'sin periodo anterior para comparar') : k((p > 0 ? '+' : '') + fN(p) + ' %', 'frente a las ' + periodo21().replace(/^últimas /, '') + ' anteriores')) +
+    (p == null ? k('—', 'aún sin datos anteriores para comparar') : k(fN(hp.length), periodo21() === 'últimas 24 horas' ? 'hubo el día anterior' : 'hubo en las ' + periodo21().replace(/^últimas /, '') + ' anteriores')) +
     (extra || k(fN(v), 'salieron en dos o más medios')) + '</div>';
 }
 
@@ -118,7 +118,7 @@ function informe25(g, hs, hp) {
   copia24(t, ab + (gr ? ' ' + (gr === 1 ? '1 tiene' : fN(gr) + ' tienen') + ' impacto alto o máximo.' : ''), pr, cifras24(hs, 4));
   var kg = '<div><b' + (gr ? ' class="up"' : '') + '>' + fN(gr) + '</b><span>de impacto alto o máximo</span></div>';
   var tx = (tem.length > 1 ? '<p class="tx24"><b>Por tema:</b> ' + pares24(tem, 4) + '.</p>' : '') + (asu.length ? '<p class="tx24"><b>Lo que más se cuenta:</b> ' + pares24(asu, 3) + '.</p>' : '') +
-    (s ? '<p class="tx24"><b>La semana:</b> ' + fN(s.a) + ' notas en los últimos 7 días cerrados, frente a ' + fN(s.b) + ' en los 7 anteriores' + (s.f != null ? '. Para los próximos 7 se esperan unas ' + fN(s.f) : '') + '.</p>' : '');
+    (s ? '<p class="tx24"><b>La semana:</b> ' + fN(s.a) + ' notas en los últimos 7 días completos, frente a ' + fN(s.b) + ' en los 7 anteriores' + (s.f != null ? '. Para los próximos 7 se esperan unas ' + fN(s.f) : '') + '.</p>' : '');
   var izq = '<section class="ca24">' + cabeza24(t, COLG[g]) + cifrasClave25(hs, hp, kg) + tx + '</section>' + principales25(pr) + hechos25(g);
   var der = cifrasCaja25(hs, 5) + lugarCaja25(hs) + ultimoCaja25(hs, us);
   var sec = asu.slice(0, 9).map(function (a) { var l = hs.filter(function (h) { return h.r.sub === a[0]; }), y = toma24(l, 3, us); return { a: a, y: y }; }).filter(function (x) { return x.y.length; }), k = sec.length;

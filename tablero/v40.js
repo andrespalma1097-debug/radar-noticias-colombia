@@ -97,7 +97,7 @@ function elegir40(i) {
 (function () {
   var st = document.createElement('style');
   st.textContent = 'body:not(.light) .logo{--lgb:#A9CBEA;--lgo:#20405E;--lgc:#D9654F;--lgt:#EAF3FB;--lgs:#A9CBEA}.la37 .logo{padding:0 2px!important}.la37 .logo svg{height:auto!important;width:100%!important;max-width:194px!important}' +
-    '@media (max-width:480px){.top #liveTxt{display:none!important}}';
+    '.k37 b{width:100%}'+'@media (max-width:480px){.top #liveTxt{display:none!important}}';
   document.head.appendChild(st);
   // Quien pidió menos movimiento en su equipo ve el logo quieto
   if (matchMedia('(prefers-reduced-motion:reduce)').matches) $$('.lgv').forEach(function (g) { g.pauseAnimations(); });
