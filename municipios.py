@@ -96,6 +96,7 @@ MUNICIPIOS = [
     ('Barranca de Upía', 'CO-MET', 0),
     ('Barrancabermeja', 'CO-SAN', 0),
     ('Barrancas', 'CO-LAG', 1),
+    ('Barrancominas', 'CO-GUA', 0),
     ('Barranco de Loba', 'CO-BOL', 1),
     ('Barranquilla', 'CO-ATL', 2),
     ('Becerril', 'CO-CES', 1),

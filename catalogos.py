@@ -710,14 +710,14 @@ def detectar_ubicacion(titulo, contexto=None):
 # Una búsqueda por departamento, sin tema, para que ninguno quede por fuera.
 # El tema se deduce del titular. Bogotá ya tiene cobertura de sobra en las búsquedas por tema.
 CONSULTAS_DEPTO = {
-    "CO-AMA": '(Leticia OR "Amazonas Colombia")', "CO-ANT": "(Antioquia OR Medellín)",
+    "CO-AMA": '(Leticia OR "Amazonas Colombia" OR "Puerto Nariño" OR "gobernación del Amazonas" OR "trapecio amazónico")', "CO-ANT": "(Antioquia OR Medellín)",
     "CO-ARA": "(Arauca OR Saravena OR Tame)", "CO-ATL": "(Atlántico OR Barranquilla OR Soledad)",
     "CO-BOL": '("departamento de Bolívar" OR Cartagena OR Magangué)', "CO-BOY": "(Boyacá OR Tunja OR Sogamoso OR Duitama)",
     "CO-CAL": "(Caldas OR Manizales)", "CO-CAQ": "(Caquetá OR Florencia OR \"San Vicente del Caguán\")",
     "CO-CAS": "(Casanare OR Yopal)", "CO-CAU": "(Cauca OR Popayán OR \"Santander de Quilichao\")",
     "CO-CES": '(Valledupar OR "departamento del Cesar" OR Aguachica)', "CO-CHO": "(Chocó OR Quibdó)",
     "CO-COR": '(Montería OR "Córdoba Colombia" OR Lorica)', "CO-CUN": "(Cundinamarca OR Soacha OR Zipaquirá OR Girardot)",
-    "CO-GUA": "(Guainía OR Inírida)", "CO-GUV": "(Guaviare OR \"San José del Guaviare\")",
+    "CO-GUA": "(Guainía OR Inírida OR Barrancominas)", "CO-GUV": "(Guaviare OR \"San José del Guaviare\")",
     "CO-HUI": "(Huila OR Neiva OR Pitalito)", "CO-LAG": '("La Guajira" OR Riohacha OR Maicao)',
     "CO-MAG": '(Magdalena OR "Santa Marta" OR Ciénaga)', "CO-MET": '(Villavicencio OR "departamento del Meta" OR Granada Meta)',
     "CO-NAR": "(Nariño OR Pasto OR Tumaco OR Ipiales)", "CO-NSA": '("Norte de Santander" OR Cúcuta OR Catatumbo OR Ocaña)',
@@ -725,7 +725,7 @@ CONSULTAS_DEPTO = {
     "CO-RIS": "(Risaralda OR Pereira OR Dosquebradas)", "CO-SAP": '("San Andrés" OR Providencia)',
     "CO-SAN": "(Santander OR Bucaramanga OR Barrancabermeja OR Floridablanca)", "CO-SUC": '(Sincelejo OR "departamento de Sucre")',
     "CO-TOL": "(Tolima OR Ibagué OR Espinal)", "CO-VAC": '("Valle del Cauca" OR Cali OR Buenaventura OR Palmira OR Tuluá)',
-    "CO-VAU": "(Vaupés OR Mitú)", "CO-VID": '(Vichada OR "Puerto Carreño")',
+    "CO-VAU": "(Vaupés OR Mitú OR Carurú OR Taraira)", "CO-VID": '(Vichada OR "Puerto Carreño" OR Cumaribo)',
 }
 
 _CAT_DE_SUB = {sub: c for c, subs in CONSULTAS.items() for sub in subs}
