@@ -17,6 +17,16 @@ Las dos clasifican con `catalogos.py` y deciden qué es nuevo con la misma funci
 
 Google Noticias se queda cada 30 minutos a propósito: pedirle más seguido arriesga un bloqueo.
 
+## Cómo se suma o se quita un medio
+
+El flujo **Canales** (`canales.py`) prueba medios nuevos con el modo `descubrir` y mide los actuales con `revisar`: cuántas notas traen, cuántas entran al radar y cuándo fue la última. Respeta el robots.txt y no escribe en ninguna hoja. Lo que sirve se agrega a `MEDIOS_RSS` o `MAPAS_NOTICIAS` en `catalogos.py`.
+
+Google Noticias a veces reindexa páginas viejas y les pone la fecha de hoy. Por eso la Registraduría y los gobiernos de otros países quedan fuera (`fuente_excluida`), y un titular con un día que no cuadra con el calendario se descarta (`titular_viejo`).
+
+## SECOP
+
+Todo se consulta en vivo desde el navegador, sin pasar por la hoja: ofertas abiertas en `p6dx-8zbt` y contratos firmados en `jbjy-vk9h`. En firmados, la fuente suma y agrupa; al navegador solo llegan los totales. Los contratos de más de 10 billones se tratan como error de digitación de la fuente y no se suman.
+
 ## Capas del almacén
 
 | Capa | Dónde | Qué guarda | Cuánto dura |
