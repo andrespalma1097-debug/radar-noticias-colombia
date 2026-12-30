@@ -1,0 +1,43 @@
+name: Canales
+
+# revisar: cuántas notas trae hoy cada canal que lee el radar, para encontrar los que se quedaron quietos.
+# descubrir: busca el RSS o el mapa de noticias de los medios de CANDIDATOS (canales.py). No escribe en ninguna hoja.
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "revisar mide los canales actuales. descubrir prueba medios nuevos."
+        type: choice
+        default: descubrir
+        options:
+          - descubrir
+          - revisar
+
+permissions:
+  contents: read
+
+concurrency:
+  group: canales
+  cancel-in-progress: true
+
+jobs:
+  canales:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (Node 24)
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0 (Node 24)
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Medir canales
+        run: python -u canales.py "$MODO"
+        env:
+          MODO: ${{ inputs.modo }}
