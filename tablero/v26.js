@@ -50,8 +50,8 @@ function cierres26(rs) {
   var mx = Math.max.apply(null, n.concat([1]));
   return '<div class="cd26" role="img" aria-label="Procesos que cierran por día">' + n.map(function (v, i) {
     var lab = i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : et[i];
-    return '<div class="' + (i === 14 ? 'z26' : '') + '" title="' + esc(lab + ': ' + pl20(v, 'proceso', 'procesos')) + '"><small>' + (v ? fN(v) : '') + '</small><i style="height:' + (v ? Math.max(2, v / mx * 100) : 0).toFixed(1) + '%"></i></div>';
-  }).join('') + '</div><div class="ce26">' + et.map(function (x, i) { return '<span>' + (i === 0 ? 'Hoy' : i === 14 ? 'Más' : i % 2 === 0 ? esc(x.split(' ').pop()) : '') + '</span>'; }).join('') + '</div>';
+    return '<div class="' + (i === 14 ? 'z26' : '') + '" title="' + esc(lab + ': ' + pl20(v, 'proceso', 'procesos')) + '"><small' + (v ? '' : ' class="ce0"') + '>' + fN(v) + '</small><i style="height:' + (v ? Math.max(2, v / mx * 100) : 0).toFixed(1) + '%"></i></div>';
+  }).join('') + '</div><div class="ce26">' + et.map(function (x, i) { return '<span>' + (i === 0 ? 'Hoy' : i === 14 ? 'Más' : esc(x.split(' ').pop())) + '</span>'; }).join('') + '</div>';
 }
 /* Modalidad: dona con las cinco más usadas y el resto agrupado. */
 function dona26(pares, total) {
@@ -104,7 +104,7 @@ function informe26(ab) {
   S.cp26 = nom + lug + ' · SECOP II\n' + txt.replace(/<[^>]+>/g, '') + '\nValor publicado: ' + (vs.length ? plata15(suma) : 'sin dato') + '. Valor típico: ' + (vs.length ? plata15(med) : 'sin dato') + '.\n\nCierran primero:\n' +
     rs.slice().sort(function (a, b) { return a.cie - b.cie; }).slice(0, 5).map(function (f, i) { return (i + 1) + '. ' + titulo26(f) + ' (' + f.ent + ', ' + faltan15(f.cie).toLowerCase() + ')' + (f.url ? '\n' + f.url : ''); }).join('\n') + '\n\nRadar Noticias, gratis: https://andrespalma1097-debug.github.io/radar/';
 
-  var g1 = caja26('Cuándo cierran', 'Procesos que cierran cada día de las próximas dos semanas. La última columna junta los que cierran después. Todas suman ' + fN(rs.length) + '.', cierres26(rs));
+  var g1 = caja26('Cuándo cierran', 'Cada columna es un día del mes. La última, «Más», junta los que cierran en más de dos semanas. Todas suman ' + fN(rs.length) + '.', cierres26(rs));
   var g2 = caja26('Cómo se contrata', 'Modalidad de cada proceso. Menor cuantía y mínima cuantía son modalidades distintas: la mínima es para los contratos más pequeños.', dona26(mods, rs.length));
   var g3 = caja26('De qué tamaño son', 'Procesos según el valor que la entidad publicó como presupuesto. Los que no publican valor van en gris.', tamanos26(rs));
   var pri = caja26('Las que cierran primero', 'Las cinco con menos tiempo para presentar oferta.', '<ul class="pr26">' + rs.slice().sort(function (a, b) { return a.cie - b.cie; }).slice(0, 5).map(function (f) { return proceso26(f, 'cie'); }).join('') + '</ul>', 'w6');

@@ -91,7 +91,7 @@ function fila15(x) {
   };
 }
 function secopCargar(forzar) {
-  if (SC15.estado === 'cargando') return SC15.prom;
+  if (SC15.estado === 'cargando' || SC15.recarga) return SC15.prom;
   if (SC15.estado === 'listo' && !forzar && Date.now() - SC15.t < 30 * 60e3) return Promise.resolve();
   // Tras un fallo no se reintenta solo en cada repintado: espera dos minutos o el botón Reintentar.
   if (SC15.estado === 'error' && !forzar && Date.now() - SC15.tErr < 120e3) return Promise.resolve();
@@ -100,7 +100,9 @@ function secopCargar(forzar) {
     'codigo_principal_de_categoria,urlproceso,estado_resumen,proveedores_unicos_con';
   var donde = "estado_del_procedimiento='Publicado' AND fecha_de_recepcion_de >= '" + ahoraBog15() + "'";
   var u = SECOP15 + '?$select=' + encodeURIComponent(campos) + '&$where=' + encodeURIComponent(donde) + '&$order=fecha_de_recepcion_de&$limit=5000';
-  SC15.estado = 'cargando'; SC15.err = '';
+  // Con ofertas ya en pantalla, la renovación va por detrás: la vista no parpadea ni se vacía.
+  if (SC15.estado === 'listo') SC15.recarga = true; else SC15.estado = 'cargando';
+  SC15.err = '';
   SC15.prom = fetch(u, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' }).then(function (r) {
     if (!r.ok) throw new Error('Datos Abiertos respondió ' + r.status);
     return r.json();
@@ -111,8 +113,9 @@ function secopCargar(forzar) {
     SC15.filas = filas; SC15.t = Date.now(); SC15.estado = 'listo';
     SC15.corte = filas.reduce(function (m, f) { return Math.max(m, f.pub); }, 0);
   }).catch(function (e) {
+    if (SC15.recarga) { SC15.t = Date.now() - 25 * 60e3; reportarError('secop', e); return; }
     SC15.estado = 'error'; SC15.tErr = Date.now(); SC15.err = String(e && e.message || e).slice(0, 120); reportarError('secop', e);
-  }).then(function () { if (S.vista === 'secop' || S.vista === 'secopres' || S.vista === 'hoy') pintar(); });
+  }).then(function () { SC15.recarga = false; if (S.vista === 'secop' || S.vista === 'secopres' || S.vista === 'hoy') pintar(); });
   return SC15.prom;
 }
 
