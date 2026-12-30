@@ -29,6 +29,20 @@ function misma31(a, b, df, tope) {
   var nums = cuenta31(a.nu, b.nu);
   return (sh >= 4 && sh / (un || 1) >= 0.25) || (nums >= 2 && raras >= 1) || (nums === 1 && raras >= 2);
 }
+/* Dos historias solo se unen si sus titulares se parecen uno a uno. Antes se comparaban las palabras de todo el grupo:
+   al crecer, un grupo juntaba palabras de sobra y atraía sucesos vecinos (un rescate, unos explosivos y un ataque en
+   el mismo departamento quedaban como una sola noticia de 21 medios). Es historias.titulares_coinciden. */
+function par31(p, q, a, b, df, tope) {
+  var sh = 0, raras = 0, i, w, n = false;
+  for (i = 0; i < q._tk.length; i++) { w = q._tk[i]; if (p._tk.indexOf(w) >= 0 && !a.lug[w] && !b.lug[w] && !NOPRUEBAN31[w]) { sh++; if (!NUM31.hasOwnProperty(w) && (df[w] || 0) <= tope) raras++; } }
+  var nums = cuenta31(p._nu, q._nu), par = sh / ((p._tk.length + q._tk.length - sh) || 1);
+  for (w in p._nu) if (+w > 10 && q._nu[w]) n = true;
+  return sh >= 4 || (sh >= 3 && par >= 0.2) || (raras >= 2 && (nums >= 1 || par >= 0.2)) || (raras >= 1 && (nums >= 2 || (n && sh >= 2)));
+}
+function coinciden31(a, b, df, tope) {
+  var con = function (x, y) { return x.filter(function (p) { return y.some(function (q) { return par31(p, q, a, b, df, tope); }); }).length; };
+  return con(b.or, a.or) >= b.or.length * 0.5 && con(a.or, b.or) >= a.or.length * 0.2;
+}
 function resumen31(rs) {
   var m = {}, pos = 0, neg = 0, t0 = Infinity, cr = 0;
   rs.forEach(function (r) { m[r.src] = 1; if (r.sent > 0) pos++; else if (r.sent < 0) neg++; if (r.ts < t0) t0 = r.ts; if (r.crit > cr) cr = r.crit; });
@@ -49,7 +63,7 @@ function unir31(hs, todas) {
       if (r.ts > t) t = r.ts;
     });
     var iso = Object.keys(isos).sort(function (a, b) { return isos[b] - isos[a] || (a < b ? 1 : -1); })[0] || '';
-    return { rs: h.rs.slice(), tk: tk, nu: nu, lug: lug, t: t, iso: iso };
+    return { rs: h.rs.slice(), or: h.rs, tk: tk, nu: nu, lug: lug, t: t, iso: iso };
   });
   var por = {};
   gs.forEach(function (g, i) { if (g.iso) (por[g.iso] || (por[g.iso] = [])).push(i); });
@@ -60,7 +74,7 @@ function unir31(hs, todas) {
       for (var y = x + 1; y < ks.length; y++) {
         var b = gs[ks[y]];
         if (!b || Math.abs(a.t - b.t) > HORAS31 * H) continue;
-        if (misma31(a, b, df, tope)) {
+        if (misma31(a, b, df, tope) && coinciden31(a, b, df, tope)) {
           a.rs = a.rs.concat(b.rs);
           for (var k in b.tk) a.tk[k] = 1; for (k in b.nu) a.nu[k] = 1; for (k in b.lug) a.lug[k] = 1;
           a.t = Math.max(a.t, b.t); gs[ks[y]] = null;

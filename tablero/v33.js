@@ -39,7 +39,7 @@ function unir33(hs, todas) {
       if (isoOk31(r.iso)) iso = true;
       if (r.ts > t) t = r.ts;
     });
-    return { rs: h.rs.slice(), tk: tk, nu: nu, pr: pr, lug: lug, t: t, iso: iso };
+    return { rs: h.rs.slice(), or: h.rs, tk: tk, nu: nu, pr: pr, lug: lug, t: t, iso: iso };
   });
   var ind = {};
   gs.forEach(function (g, i) { for (var w in g.tk) if ((df[w] || 0) <= tope) (ind[w] || (ind[w] = [])).push(i); });
@@ -50,7 +50,7 @@ function unir33(hs, todas) {
     Object.keys(cand).map(Number).sort(function (p, q) { return p - q; }).forEach(function (y) {
       var b = gs[y];
       if (!b || (a.iso && b.iso) || Math.abs(a.t - b.t) > HORAS31 * H) return;
-      if (misma33(a, b, df, tope)) {
+      if (misma33(a, b, df, tope) && coinciden31(a, b, df, tope)) {
         a.rs = a.rs.concat(b.rs);
         var k; for (k in b.tk) a.tk[k] = 1; for (k in b.nu) a.nu[k] = 1; for (k in b.pr) a.pr[k] = 1; for (k in b.lug) a.lug[k] = 1;
         a.t = Math.max(a.t, b.t); a.iso = a.iso || b.iso; gs[y] = null;

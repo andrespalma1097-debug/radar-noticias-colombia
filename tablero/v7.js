@@ -8,7 +8,9 @@ S.fotoN=24;
 
 /* La foto de una historia: la primera nota del grupo que tenga foto o video. */
 function fotoDe(h){
-  var con=h.rs.filter(function(r){return r.img}).sort(function(a,b){return b.crit-a.crit||b.ts-a.ts})[0];
+  // La foto de la nota que da el titular; si no tiene, la de la nota con el titular más parecido.
+  var tk=fichas(h.r.t),igual=function(r){return r===h.r?99:fichas(r.t).filter(function(w){return tk.indexOf(w)>=0}).length};
+  var con=h.rs.filter(function(r){return r.img}).map(function(r){return{r:r,p:igual(r)}}).sort(function(a,b){return b.p-a.p||b.r.ts-a.r.ts})[0];con=con&&con.r;
   if(con)return{img:con.img,r:con,video:/youtube|ytimg/.test(con.img+con.url)};
   var mi=miniatura(h);return mi?{img:mi.img,r:mi.r,video:true}:null;
 }
