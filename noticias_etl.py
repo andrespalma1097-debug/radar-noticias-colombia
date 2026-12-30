@@ -1,4 +1,4 @@
-"""Vía completa del recolector (cada 30 minutos). La vía rápida, cada 5, está en rapido.py.
+"""Vía completa del recolector (cada 15 minutos). La vía rápida, cada 5, está en rapido.py.
 
 Lee Google Noticias y los canales directos de los medios y enriquece cada titular con subcategoría,
 criticidad de 1 a 5, sentimiento, actor, ubicación y franja horaria.
@@ -404,6 +404,7 @@ def leer_mapa(url):
 HILOS_CANALES = 24
 HILOS_GOOGLE = 3
 CANALES_CAIDOS = []  # canales que no respondieron en la última lectura
+CRUCE = {}  # clave_nota: (foto, dirección) de todo lo que traen los canales, también lo que no se pudo clasificar
 
 
 def leer_canal(medio, tipo, url, intentos=2):
@@ -457,6 +458,7 @@ def leer_medios():
     """Notas de los canales directos de medios verificados (RSS y mapas de noticias), con enlace directo y foto."""
     ahora = datetime.now(ZONA)
     filas, limite, con_foto, por_medio = [], ahora - timedelta(hours=36), 0, Counter()
+    CRUCE.clear()
     for medio, tipo, entradas in canales_directos():
         for e in entradas:
             titulo = re.sub(r"\s+", " ", e.get("title", "")).strip()
@@ -473,16 +475,26 @@ def leer_medios():
             # Algunos medios marcan la hora adelantada (confunden su hora con la universal). Como se leen cada pocos minutos,
             # la hora en que se vio por primera vez es la mejor aproximación; si no, quedaría horas en «hace 1 min».
             fila = armar(entrada, "#medio", None, min(publicado, ahora))
+            img = imagen_de_entrada(e) if tipo == "rss" else e.get("_img", "")
+            if img.startswith("http://"):
+                img = "https://" + img[7:]
+            # Un titular sin tema reconocible no entra por aquí, pero puede haber entrado por Google Noticias, que sí sabe
+            # con qué búsqueda llegó: su foto y su dirección se guardan para esa nota.
+            if str(e["link"]).startswith(("https://", "http://")):
+                k = clave_nota(titulo, medio)
+                if CRUCE.get(k, (SIN_IMAGEN,))[0] == SIN_IMAGEN:  # si el medio tiene varios canales, vale el que trae la foto
+                    CRUCE[k] = (img[:900] if img.startswith("https://") else SIN_IMAGEN, e["link"])
             if fila:
                 fila["_directa"] = True
-                img = imagen_de_entrada(e) if tipo == "rss" else e.get("_img", "")
-                if img.startswith("http://"):
-                    img = "https://" + img[7:]
                 if img.startswith("https://"):
                     fila["imagen"] = img[:900]
                     con_foto += 1
                 filas.append(fila)
                 por_medio[medio] += 1
+    for f in filas:
+        if not str(f["imagen"]).startswith("https://"):
+            f["imagen"] = CRUCE.get(clave_nota(f["titulo"], f["fuente"]), (f["imagen"],))[0]
+            con_foto += f["imagen"].startswith("https://")
     print(f"Notas de canales directos: {len(filas)} · con foto: {con_foto}")
     grupos = Counter()
     for medio, n in por_medio.items():
@@ -538,6 +550,14 @@ def recolectar():
                 por_titulo[k] = nota
                 por_categoria[nota["categoria"]] += 1
                 MEDIOS_DIRECTOS[k] = (nota["imagen"], nota["enlace"])
+        for k, (img, enlace) in CRUCE.items():
+            if k in MEDIOS_DIRECTOS:
+                continue
+            MEDIOS_DIRECTOS[k] = (img, enlace)
+            if k in por_titulo:
+                por_titulo[k]["enlace"] = enlace
+                if img != SIN_IMAGEN:
+                    por_titulo[k]["imagen"] = img
     except Exception as e:  # los medios directos nunca deben tumbar la carga
         print(f"RSS de medios no disponibles: {e}")
     try:

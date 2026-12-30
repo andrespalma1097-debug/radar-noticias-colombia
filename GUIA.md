@@ -49,11 +49,11 @@ Todos los flujos usan solo esos dos secretos. Cada flujo fija sus acciones por c
 
 ## 4. Cuándo corre cada flujo
 
-La vía rápida (`rapido.yml`) corre cada 5 minutos y la completa (`noticias.yml`) cada 30. El detalle está en `docs/ARQUITECTURA.md`.
+La vía rápida (`rapido.yml`) corre cada 5 minutos y la completa (`noticias.yml`) cada 15. El detalle está en `docs/ARQUITECTURA.md`.
 
 | Flujo | Cuándo | Qué hace |
 |---|---|---|
-| `noticias.yml` | minutos 7 y 37 de cada hora | ETL en vivo y luego `calentar.py` |
+| `noticias.yml` | cada 15 minutos, desde Apps Script; GitHub queda de respaldo | ETL en vivo y luego `calentar.py` |
 | `hechos.yml` | al terminar el ETL, y cada 2 horas de respaldo | Arma los hechos y publica `hechos.sqlite` en la versión «datos», con una copia diaria y otra mensual |
 | `historico.yml` | 6:17 a. m. de Bogotá, y el día 1 de cada mes en modo control | Histórico, tensión y pronóstico |
 | `oficial.yml` | lunes 8:23 a. m. de Bogotá | Cifras oficiales por mes y departamento |

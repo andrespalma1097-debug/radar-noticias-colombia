@@ -7,7 +7,7 @@ Cada corrida da dos vueltas separadas por dos minutos y medio. En cada vuelta:
     4. Agrega las nuevas al final de NOTICIAS y deja lista la caché del tablero.
 
 Nunca borra ni mueve filas. De eso, de Google Noticias, los videos y las
-palabras frecuentes se encarga la vía completa (noticias_etl.py), que corre cada 30 minutos.
+palabras frecuentes se encarga la vía completa (noticias_etl.py), que corre cada 15 minutos.
 
 Variables de entorno: GOOGLE_CREDENTIALS, SHEET_ID, VUELTAS (2 por defecto) y ESPERA (150 segundos).
 """
@@ -51,7 +51,7 @@ def completar(hoja, cols, notas, filas=FILAS_COMPLETAR, segundos=SEGUNDOS_FOTOS)
     le, li = etl.letra("enlace"), etl.letra("imagen")
     leidas = hoja.batch_get([f"{c}{ini}:{c}{fin}" for c in (le, li)], value_render_option=ValueRenderOption.unformatted)
     enl, img = ([str(f[0]) if f else "" for f in col] + [""] * (n - len(col)) for col in leidas)
-    directas = {etl.clave_nota(x["titulo"], x["fuente"]): (x["imagen"], x["enlace"]) for x in notas if x.get("_directa")}
+    directas = {**etl.CRUCE, **{etl.clave_nota(x["titulo"], x["fuente"]): (x["imagen"], x["enlace"]) for x in notas if x.get("_directa")}}
     nuevo, faltan = {}, {}
     for i in range(n - 1, -1, -1):
         d = directas.get(etl.clave_nota(cols["titulo"][i - n], cols["fuente"][i - n]))

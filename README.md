@@ -10,7 +10,7 @@ Sin ideología ni partido. El radar cuenta, ubica y enlaza la fuente. Varias not
 
 ## Qué hace
 
-1. **Lee** cada 5 minutos los canales públicos (RSS y mapas del sitio) de medios de una lista verificada que está en el código, y cada 30, Google Noticias.
+1. **Lee** cada 5 minutos los canales públicos (RSS y mapas del sitio) de medios de una lista verificada que está en el código, y cada 15, Google Noticias. Así cumple la actualización de 30 minutos que anuncia.
 2. **Agrupa** las notas del mismo suceso en una noticia única, con una regla fija y pública (`historias.py`).
 3. **Ordena** cada noticia por tema, subtema, departamento, municipio y nivel de gravedad.
 4. **Muestra** todo en cinco pestañas con un solo panel de filtros: Gráficos noticias, Resúmenes, Noticias, Gráficos SECOP y Ofertas SECOP.
@@ -31,7 +31,7 @@ flowchart LR
   end
   subgraph G["GitHub Actions"]
     RA[rapido.py<br/>cada 5 min]
-    ETL[noticias_etl.py<br/>cada 30 min]
+    ETL[noticias_etl.py<br/>cada 15 min]
     HE[hechos.py]
     HI[historico.py<br/>diario]
     OF[oficial.py<br/>semanal]

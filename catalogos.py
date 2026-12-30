@@ -1006,6 +1006,7 @@ MEDIOS_RSS = [
     ("Cuestión Pública", "https://cuestionpublica.com/feed/"),
     ("Vorágine", "https://voragine.co/feed/"),
     ("Verdad Abierta", "https://verdadabierta.com/feed/"),
+    ("Pulzo", "https://www.pulzo.com/rss/google/economia"),  # trae notas de aliados que no están en sus mapas
 ]
 
 # Mapas de noticias para buscadores (formato Google News): título, fecha, enlace y a veces foto, como un RSS.
@@ -1039,7 +1040,10 @@ MAPAS_NOTICIAS = [
     ("Tolima Online", "https://www.tolimaonline.com/news-sitemap.xml"),
     # Sumados el 29 dic 2026 con canales.py.
     ("Noticias Caracol", "https://www.noticiascaracol.com/content-sitemap.xml"),
-    ("Pulzo", "https://www.pulzo.com/sitemapnews.xml"),
+    ("Pulzo", "https://www.pulzo.com/sitemapnews.xml"),  # todo el sitio, sin fotos
+    ("Pulzo", "https://www.pulzo.com/rss/new/news/nacion.xml"),  # estos tres sí traen la foto
+    ("Pulzo", "https://www.pulzo.com/rss/new/news/economia.xml"),
+    ("Pulzo", "https://www.pulzo.com/rss/new/news/mundo.xml"),
     ("HSB Noticias", "https://hsbnoticias.com/sitemap-news.xml"),
     ("Diario del Cauca", "https://www.diariodelcauca.com.co/sitemap-news.xml"),
     ("Guajira News", "https://guajiranews.com/news-sitemap.xml"),
