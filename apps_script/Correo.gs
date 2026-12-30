@@ -13,7 +13,7 @@ function instalarAlertas() {
     if (/^disparar(ETL|Rapido)$/.test(t.getHandlerFunction())) ScriptApp.deleteTrigger(t);
   });
   if (props_().getProperty('GITHUB_TOKEN')) {
-    ScriptApp.newTrigger('dispararETL').timeBased().everyMinutes(15).create();
+    ScriptApp.newTrigger('dispararETL').timeBased().everyMinutes(30).create();
     ScriptApp.newTrigger('dispararRapido').timeBased().everyMinutes(5).create();
   }
   props_().setProperty('ALERTAS_CORREO', 'si');
@@ -213,7 +213,7 @@ function dispararRapido() {
   correrFlujo_('rapido.yml', 'normal');  // si falla, correrFlujo_ lo deja en el registro
 }
 
-/** Vía completa: cada 15 minutos lee además Google Noticias y los videos, y ordena la hoja. */
+/** Vía completa: cada 30 minutos lee además Google Noticias y los videos, y ordena la hoja. */
 function dispararETL() {
   const r = correrFlujo_('noticias.yml', 'normal');
   props_().setProperty('ETL_DISPARO', JSON.stringify({ t: Date.now(), ok: r.ok, m: r.motivo }));

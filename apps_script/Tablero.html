@@ -988,7 +988,7 @@ body.light .ticker .mov{color:#1D2B3A}body.light .v6nav button{color:#1D2B3A}
     <nav class="tabs" id="tabs"></nav>
     <section class="barra" id="barra"></section>
     <main id="vista"><div class="cargando"><div><i></i>Cargando el radar…</div></div></main>
-    <footer class="pie21"><span>Radar Noticias Colombia <span id="verTab" title="Compilación 4b15048">v1.5</span> <span class="by30">by Andrés Palma</span></span><span>Sin ideología ni partido, con datos de medios verificados, la Policía Nacional y el SECOP</span></footer>
+    <footer class="pie21"><span>Radar Noticias Colombia <span id="verTab" title="Compilación 1fbad69">v1.5</span> <span class="by30">by Andrés Palma</span></span><span>Sin ideología ni partido, con datos de medios verificados, la Policía Nacional y el SECOP; las noticias llegan con un margen de unos 30 minutos</span></footer>
   </div>
 </div>
 <div id="tip"></div>
@@ -1547,7 +1547,7 @@ function kpiDefs(X){
    {n:'Muy graves',v:fN(m.c5),u:'noticias',d:delta(m.c5,mp.c5),dir:-1,col:'#C9654F',s:sp(function(b){return b.filter(function(r){return r.crit>=5}).length}),q:'Hechos de máxima gravedad, nivel 5.',info:'Atentados, tragedias, emergencias y hechos similares.'},
    {n:'Gravedad promedio',v:f1(m.avg),u:'de 5',d:m.n&&mp.n?m.avg-mp.avg:null,dir:-1,abs:1,suf:'',s:sp(avg),q:'1 es informativa, 5 es muy grave.',info:'Promedio de la gravedad de todas las noticias.'},
    {n:'Tono',v:(m.nss>0?'+':'')+f1(m.nss),u:tonoTxt(m.nss),d:m.n&&mp.n?m.nss-mp.nss:null,dir:1,abs:1,suf:' pts',col:m.nss<-8?cv9('--neg'):m.nss>8?cv9('--pos'):'#93A7BA',s:sp(nss),q:'Negativo: más noticias desfavorables que favorables.',info:'Favorables menos desfavorables, sobre el total, por 100. Va de −100 a +100.'},
-   {n:'Departamentos con noticias',v:m.nd,u:'de 33',d:delta(m.nd,mp.nd),dir:0,s:sp(function(b){var o={};b.forEach(function(r){if(r.amb==='Regional'&&r.iso&&r.iso!=='SIN-DEPTO')o[r.iso]=1});return Object.keys(o).length}),q:'En cuántos departamentos pasó algo.',info:'Departamentos con al menos una noticia.'},
+   {n:'Departamentos con noticias',v:m.nd,u:'de 32',d:delta(m.nd,mp.nd),dir:0,s:sp(function(b){var o={};b.forEach(function(r){if(r.amb==='Regional'&&r.iso&&r.iso!=='SIN-DEPTO')o[r.iso]=1});return Object.keys(o).length}),q:'En cuántos departamentos pasó algo.',info:'Departamentos con al menos una noticia.'},
    {n:'Concentración',v:conc,u:'',d:null,dir:0,s:null,nota:conc==='Alta'?'Pocos lugares concentran casi todo.':conc==='Media'?'Algunos lugares pesan más que otros.':'Las noticias están repartidas por el país.',q:'¿Todo pasa en pocos lugares?',info:'Índice HHI de 0 a 1 sobre los departamentos. Valor actual '+f1(m.hhi)+'.'},
    {n:'Medios distintos',v:fN(m.fuentes),u:'medios',d:delta(m.fuentes,mp.fuentes),dir:1,s:sp(function(b){var o={};b.forEach(function(r){o[r.src]=1});return Object.keys(o).length}),q:'Cuántos medios publicaron.',info:'Los 5 medios más activos aportan el '+fN(m.top5*100)+'% de las noticias.'},
    (function(){var t1=now(),uh=cur.filter(function(r){return r.ts>t1-H}).length,pr=m.vel||0,dif=pr?uh/pr:1;var est=!pr?'':dif>=1.3?'Va más rápido que el promedio del periodo, que es de '+f1(pr)+' por hora.':dif<=.7?'Va más lento que el promedio del periodo, que es de '+f1(pr)+' por hora.':'Va al ritmo normal del periodo, de '+f1(pr)+' por hora.';return{n:'Última hora',v:fN(uh),u:uh===1?'noticia':'noticias',d:null,dir:0,s:null,nota:est,q:'Cuántas noticias salieron en los últimos 60 minutos.',info:'Sirve para saber si en este momento hay más movimiento de lo normal.'}})(),
@@ -1709,7 +1709,7 @@ VISTAS.geografia=function(X){
   var cur=X.cur,agg=aggDep(cur),dp=Object.keys(agg).map(function(k){return{l:DEPTO[k],v:agg[k].n,iso:k}}).sort(function(a,b){return b.v-a.v}).slice(0,14);
   var ci=aggCiu(cur).slice(0,14).map(function(c){return{l:c.nom,v:c.n}});
   var nac=cur.filter(function(r){return r.amb==='Nacional'}).length,intl=cur.filter(function(r){return r.amb==='Internacional'}).length;
-  return'<div class="grid"><div class="p c4 kpi"><div class="n">Alcance regional</div><div class="v">'+fN(X.m.regPct*100)+'<small>% de las noticias</small></div><span class="nota">'+X.m.nd+' de 33 departamentos con actividad</span></div>'+
+  return'<div class="grid"><div class="p c4 kpi"><div class="n">Alcance regional</div><div class="v">'+fN(X.m.regPct*100)+'<small>% de las noticias</small></div><span class="nota">'+X.m.nd+' de 32 departamentos con actividad</span></div>'+
    '<div class="p c4 kpi"><div class="n">Alcance nacional</div><div class="v">'+fN(nac)+'<small>noticias</small></div><span class="nota">Sin referencia a un lugar específico</span></div>'+
    '<div class="p c4 kpi"><div class="n">Alcance internacional</div><div class="v">'+fN(intl)+'<small>noticias</small></div><span class="nota">Mencionan otros países</span></div></div>'+
    '<div class="grid"><div class="p c5"><h3>Mapa de calor de Colombia<span class="sub">color = presión · círculos = ciudades</span></h3><div>'+reg('mg',0,660,function(c,w,hh,T){return dMap(c,w,hh,T,agg,aggCiu(cur),S.f.dep,{etq:8,rb:19})},TD)+'</div><div class="nota" style="margin-top:8px">Presión = volumen de noticias ponderado por criticidad. Haz clic en un departamento para filtrar todo el tablero.</div></div>'+
@@ -1796,7 +1796,7 @@ function hojasHTML(X,pre){
    '<h2>Reloj de noticias<span>hora pico y severidad</span></h2><div style="display:flex;justify-content:center">'+reg(pre+'r',250,250,function(c,w,hh,T){dClock(c,w,hh,T,horasData(cur))},TL)+'</div></div></div>'+
    '<div class="cols"><div><h2>Tono por foco<span>sentimiento neto</span></h2>'+sentimientoHTML(X.fc,TL,X.cur)+'</div><div><h2>Actores protagonistas</h2>'+reg(pre+'a',520,Math.max(60,ac.length*26),function(c,w,hh,T){dBarsH(c,w,hh,T,ac.map(function(d){return{l:d.l,v:d.v,c:accC(T)}}),{lw:140,rowH:26})},TL)+'</div></div>'+
    '<h2>Matriz de riesgo<span>subcategorías con más noticias · columnas = nivel de criticidad 1 a 5</span></h2>'+matrizRiesgo(cur,8,TL)+
-   '<div class="metodo"><b>Metodología.</b> Las noticias se obtienen de Google Noticias (RSS) con 82 búsquedas temáticas y regionales que se actualizan cada 15 minutos, y de los canales directos de los medios, que se leen cada 5. La subcategoría, la criticidad de 1 a 5, el sentimiento, el actor y la ubicación se asignan por reglas explícitas sobre el titular. El Índice de Pulso combina la tasa de alertas (45%), la negatividad (25%) y la severidad media (30%). Son indicadores orientativos y no sustituyen el criterio editorial.</div>',X);
+   '<div class="metodo"><b>Metodología.</b> Las noticias se obtienen de Google Noticias (RSS) con 82 búsquedas temáticas y regionales que se actualizan cada 30 minutos, y de los canales directos de los medios, que se leen cada 5. La subcategoría, la criticidad de 1 a 5, el sentimiento, el actor y la ubicación se asignan por reglas explícitas sobre el titular. El Índice de Pulso combina la tasa de alertas (45%), la negatividad (25%) y la severidad media (30%). Son indicadores orientativos y no sustituyen el criterio editorial.</div>',X);
   return[H1,H2,H3];
 }
 function hojasPreview(X){
@@ -3750,7 +3750,7 @@ avisoDatos = function () {
   var atraso = h != null && h >= 2.5 ? '<div class="avisoDatos" role="status"><b>Datos en pausa.</b> La última captura fue ' + (h < 24 ? 'hace ' + Math.round(h) + ' horas' : 'el ' + fechaCorta(e.n)) + '. El sistema intenta reanudarla solo; lo que ves es real pero puede faltar lo más reciente.</div>' : '';
   var cob = '<div class="cob10">' +
     '<div><h4>Qué se capturó</h4><p><b>' + fN(d24.length) + '</b> notas en las últimas 24 horas y <b>' + fN(rs.length) + '</b> en las últimas ' + fN(horas) + ' horas, de <b>' + fN(medios) + '</b> medios verificados.</p></div>' +
-    '<div><h4>Dónde y de qué</h4><p><b>' + fN(focos) + '</b> de ' + fN(CATS.length) + ' focos y <b>' + fN(Object.keys(deps).length) + '</b> de ' + fN(Object.keys(DEPTO).length) + ' departamentos con noticias' + (sinDep.length ? '. Sin noticias: ' + esc(sinDep.slice(0, 8).join(', ')) + (sinDep.length > 8 ? ' y ' + fN(sinDep.length - 8) + ' más' : '') : '') + '.</p></div>' +
+    '<div><h4>Dónde y de qué</h4><p><b>' + fN(focos) + '</b> de ' + fN(CATS.length) + ' focos y <b>' + fN(Object.keys(deps).filter(function (k) { return k !== 'CO-DC'; }).length) + '</b> de 32 departamentos con noticias' + (sinDep.length ? '. Sin noticias: ' + esc(sinDep.slice(0, 8).join(', ')) + (sinDep.length > 8 ? ' y ' + fN(sinDep.length - 8) + ' más' : '') : '') + '.</p></div>' +
     '<div><h4>Cómo se clasifica</h4><p>El foco, la gravedad, el tono y el lugar salen de reglas automáticas sobre el titular. Todavía no hay una revisión humana publicada que mida su acierto.</p></div>' +
     '<div><h4>Límites</h4><ul><li>Diez medios con la misma historia son una sola noticia. Se agrupan por parecido del titular: si los titulares son muy distintos, un mismo suceso puede quedar en dos noticias.</li><li>Un lugar sin medios puede parecer tranquilo sin estarlo.</li><li>El tono es el de las palabras del titular, no el estado del país.</li><li>Las tendencias salen de un histórico pedido a Google Noticias; los días viejos pueden traer menos noticias y eso está en revisión.</li></ul></div>' +
     '<div><h4>Procesos</h4><p>Captura: ' + esc(hora10(e.n)) + (e.nd ? ' · ' + esc(e.nd) : '') + '.' + (e.v ? '<br>Vía rápida: ' + esc(hora10(e.v)) + (e.vd ? ' · ' + esc(e.vd) : '') + '.' : '') + '<br>Histórico: ' + esc(hora10(e.h)) + '.' + (e.r ? '<br>Respaldo: ' + esc(hora10(e.r)) + (e.rd ? ' · ' + esc(e.rd) : '') + '.' : '') + '</p></div>' +
@@ -4655,7 +4655,7 @@ VISTAS.hoy = function (X) {
   // Métricas del país.
   var hs = S.H && S.H.listo ? hechosPeriodo11() : [];
   var deps = {}; F.cur.forEach(function (r) { if (r.amb === 'Regional' && DEPTO[r.iso]) deps[r.iso] = 1; });
-  var nDep = Object.keys(DEPTO).filter(function (k) { return k.indexOf('CO-') === 0; }).length;
+  var nDep = Object.keys(DEPTO).filter(function (k) { return k.indexOf('CO-') === 0 && k !== 'CO-DC'; }).length;
   var k = function (e, v, d) { return '<div><div class="e">' + e + '</div><div class="v">' + v + '</div><div class="d">' + d + '</div></div>'; };
   var t = tot.n || 1;
   var kpis = '<div class="r14k">' +
@@ -4664,7 +4664,7 @@ VISTAS.hoy = function (X) {
     k('Desfavorables', fN(tot.neg), fN(Math.round(tot.neg / t * 100)) + ' % del total') +
     k('Favorables', fN(tot.pos), fN(Math.round(tot.pos / t * 100)) + ' % del total') +
     k('Hechos contables', S.H && S.H.listo ? fN(hs.length) : '…', 'seguridad y ambiente, en prueba') +
-    k('Territorio', S.f.dep ? esc(nomDep(S.f.dep)) : fN(Object.keys(deps).length) + '<small style="font-size:14px;color:var(--dim)">/' + fN(nDep) + '</small>', S.f.dep ? 'filtro activo' : 'departamentos con noticias · ' + fN(tot.medios || 0) + ' medios') +
+    k('Territorio', S.f.dep ? esc(nomDep(S.f.dep)) : fN(Object.keys(deps).filter(function (k) { return k !== 'CO-DC'; }).length) + '<small style="font-size:14px;color:var(--dim)">/' + fN(nDep) + '</small>', S.f.dep ? 'filtro activo' : 'departamentos con noticias · ' + fN(tot.medios || 0) + ' medios') +
     '</div>';
   // Tarjetas de grupo.
   var tarjetas = grupos.map(function (x) {
@@ -8054,7 +8054,7 @@ pintarMetodo13 = function () {
     if (r.amb === 'Regional' && DEPTO[r.iso]) deps[r.iso] = 1;
     var g = typeof GRUPO_DE !== 'undefined' ? GRUPO_DE[r.cat] : null; if (g) grupos[g] = 1;
   });
-  var nG = Object.keys(GRUPOS).length, nD = Object.keys(DEPTO).length;
+  var nG = Object.keys(GRUPOS).length;
   var e = S.etl || {};
   var abiertas = (typeof SC15 !== 'undefined' && SC15.estado === 'listo') ? SC15.filas.filter(function (f) { return f.cie > now(); }).length : null;
   var kp = function (v, t) { return '<div><b>' + v + '</b><span>' + t + '</span></div>'; };
@@ -8081,7 +8081,7 @@ pintarMetodo13 = function () {
     /* 1. Lo esencial en cuatro pasos */
     '<section class="cd29 nt31"><h3>Sin ideología ni partido</h3><p>El radar cuenta las noticias, las ubica y enlaza la fuente, sin opinar ni apoyar a ningún partido, candidato o gobierno, y sin elegir medios por su línea editorial. Las cifras salen de reglas fijas y públicas que se aplican igual a todas las noticias.</p></section>' +
     '<section class="cd29"><h3>En pocas palabras</h3><p class="sb29">El radar hace cuatro cosas, siempre en este orden.</p><div class="ps29">' +
-      '<div><i>1</i><b>Lee</b><span>Cada 5 minutos revisa las noticias de medios colombianos de una lista verificada.</span></div>' +
+      '<div><i>1</i><b>Lee</b><span>Revisa solo las noticias de medios colombianos de una lista verificada, con un margen de unos 30 minutos.</span></div>' +
       '<div><i>2</i><b>Agrupa</b><span>Si diez medios cuentan lo mismo, aunque con otras palabras, es una sola noticia con diez fuentes.</span></div>' +
       '<div><i>3</i><b>Ordena</b><span>Ubica cada noticia por tema, departamento y nivel de gravedad.</span></div>' +
       '<div><i>4</i><b>Muestra</b><span>Lo presenta en gráficos, resúmenes y listas, junto a la contratación pública del día.</span></div>' +
@@ -8092,7 +8092,7 @@ pintarMetodo13 = function () {
       kp(fN(d24.length), 'notas publicadas') +
       kp(fN(Object.keys(medios).length), 'medios verificados con notas') +
       kp(fN(Object.keys(grupos).length) + ' de ' + fN(nG), 'temas con noticias') +
-      kp(fN(Object.keys(deps).length) + ' de ' + fN(nD), 'departamentos con noticias') +
+      kp(fN(Object.keys(deps).filter(function (k) { return k !== 'CO-DC'; }).length) + ' de 32', 'departamentos con noticias' + (deps['CO-DC'] ? ', además de Bogotá D.C.' : '')) +
       kp(abiertas == null ? 'Al abrir' : fN(abiertas), abiertas == null ? 'SECOP se consulta al entrar a sus pestañas' : 'procesos SECOP que reciben ofertas') +
       kp(e.n ? esc(hhmm(e.n)) : 'Sin dato', e.n ? 'última captura de noticias' + (nuevas ? ', ' + esc(nuevas) + ' nuevas' : '') : 'última captura') +
     '</div></section>' +
@@ -8894,7 +8894,7 @@ function resumen36(X) {
   var mx = Math.max.apply(null, t.concat([1]));
   var kk = '<div class="kk">' +
     '<div><b>' + fN(dist36(hs, 'src')) + '</b><span>medios las publicaron</span></div>' +
-    (n < todas.length ? '<div><b>' + Math.round(n / todas.length * 100) + ' %</b><span>de todo lo publicado</span></div>' : '<div><b>' + fN(dist36(hs.filter(function (h) { return DEPTO[h.r.iso]; }), 'iso')) + '</b><span>departamentos con noticias</span></div>') +
+    (n < todas.length ? '<div><b>' + Math.round(n / todas.length * 100) + ' %</b><span>de todo lo publicado</span></div>' : '<div><b>' + fN(dist36(hs.filter(function (h) { return DEPTO[h.r.iso] && h.r.iso !== 'CO-DC'; }), 'iso')) + '</b><span>departamentos con noticias</span></div>') +
     '<div><b>' + Math.round(graves / n * 100) + ' %</b><span>son noticias graves</span></div>' +
     '<div><b>' + fN(varios) + '</b><span>salieron en 3 medios o más</span></div>' +
     '<div class="rt"><span>Cuándo salieron</span><div>' + t.map(function (v) { return '<i class="' + (v === mx ? 'mx' : '') + '" style="height:' + Math.round(v / mx * 100) + '%"></i>'; }).join('') + '</div><small><span>hace ' + h + ' h</span><span>ahora</span></small></div></div>';
@@ -9108,7 +9108,7 @@ VISTAS.hoy = (function (prev) {
     var cab = frase37(hs, todas).replace('__FECHAS__', fechas);
     if (!hs.length) return cab + '<section class="pz21"><h3>No hay noticias con estos filtros</h3><p class="sb21">Prueba con un periodo más largo o quita un filtro.</p><button type="button" class="q37" data-limpiar37>Quitar los filtros</button></section>';
     if (S.linea === 'todo') secopCargar();
-    var ab = S.linea === 'todo' ? abiertas37() : null, medios = nMedios20(notas20(hs)), graves = hs.filter(function (h) { return h.crit >= 4; }).length, deps = Object.keys(porDep21()).length;
+    var ab = S.linea === 'todo' ? abiertas37() : null, medios = nMedios20(notas20(hs)), graves = hs.filter(function (h) { return h.crit >= 4; }).length, deps = Object.keys(porDep21()).filter(function (k) { return k !== 'CO-DC'; }).length;
     var k = function (n, t, at) { var e = at ? 'button type="button" ' + at : 'div'; return '<' + e + '><b>' + n + '</b><span>' + t + '</span></' + e.split(' ')[0] + '>'; };
     var caja = function (h) { return '<section class="pz21">' + h + '</section>'; };
     // Sin ofertas en pantalla, ese lugar es para cuántos medios cuentan cada noticia.
@@ -9605,7 +9605,7 @@ VISTAS.vivo = function () {
     .sort(function (a, b) { var p = function (x) { return x[1] * 2 + x[0].medios + (x[0].crit >= 4 ? 4 : 0); }; return p(b) - p(a); }).slice(0, 4);
   var bt = function (id, on, a, b) { return '<button type="button" data-b41="' + id + '" aria-pressed="' + !!on + '" class="' + (on ? 'on' : '') + '">' + (on ? b : a) + '</button>'; };
   var sg = L41.sigo.map(function (t) { var hs = todas.filter(function (h) { return delHilo41(h, t); }); return '<li><button type="button" data-s41="' + esc(t) + '" class="' + (L41.solo === t ? 'on' : '') + '" aria-pressed="' + (L41.solo === t) + '"><b>' + esc(t) + '</b><span>' + (hs.length ? pl20(hs.length, 'noticia', 'noticias') + ', la última ' + haceTxt(hs[0].t0) : 'Nada en 24 horas') + '</span></button><button type="button" class="x41" data-x41="' + esc(t) + '" aria-label="Dejar de seguir ' + esc(t) + '">×</button></li>'; }).join('');
-  return '<div class="h37 h41"><div><h1>En vivo</h1><p>' + (ult ? 'La última noticia salió <b data-h41="' + ult + '">' + haceTxt(ult) + '</b> y en la última hora hubo <b>' + fN(hora) + '</b> publicaciones.' : 'Esperando noticias.') + '</p></div>' +
+  return '<div class="h37 h41"><div><h1>En vivo</h1><p>' + (ult ? 'La última noticia salió <b data-h41="' + ult + '">' + haceTxt(ult) + '</b> y en la última hora hubo <b>' + fN(hora) + '</b> publicaciones; el margen de retraso es de unos 30 minutos.' : 'Esperando noticias.') + '</p></div>' +
     '<div class="bo41">' + bt('pausa', L41.pausa, 'Pausar', 'Seguir en vivo') + bt('tv', L41.tv, 'Pantalla completa', 'Salir') + '</div></div>' +
     '<div class="re41"><b>' + (L41.pausa ? 'En pausa' : 'En vivo') + '</b><time id="rj41">' + hhmm(now()) + '</time></div>' +
     '<div class="g41"><section class="pz21 co41" aria-live="off"><button type="button" class="ll41" data-b41="ver"' + (esp ? '' : ' hidden') + '>' + (esp === 1 ? '1 noticia nueva' : fN(esp) + ' noticias nuevas') + '</button>' +
