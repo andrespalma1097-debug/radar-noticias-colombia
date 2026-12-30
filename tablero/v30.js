@@ -2,8 +2,7 @@
 /* 1. Gráficos abre con lo principal: las noticias que más medios contaron y una frase que lo resume.
    2. Los dos gráficos pensados para analistas pasan al final, bajo «Para ir más a fondo».
    3. Una sola forma de nombrar: tema (los 8 grandes), subtema y asunto. Antes se mezclaban «tema» y «foco».
-   4. El filtro de tono sale del panel: podía leerse como una opinión del radar.
-   5. El botón «Salir» ya no aparece un instante mientras carga: el radar es de acceso libre. */
+   4. El filtro de tono sale del panel: podía leerse como una opinión del radar. */
 (function () {
   var css =
     '.grp:has(#sto){display:none!important}' +
@@ -21,7 +20,6 @@
     '@media (max-width:520px){.lp30{padding:14px}.lp30 li{padding:11px 12px}}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   S.f.tono = 'Todos';
-  try { var bs = document.getElementById('bsalir'); if (bs && typeof PUBLICO !== 'undefined' && !PUBLICO) bs.style.display = ''; } catch (e) { /* sin botón */ }
 })();
 
 /* ---------------- 1. Lo principal, arriba de los gráficos ---------------- */

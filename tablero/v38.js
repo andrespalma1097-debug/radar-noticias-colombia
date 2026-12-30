@@ -85,7 +85,7 @@ VISTAS.secopfir = function () {
   var mods = (ult.mod || []).filter(function (x) { return x.k; }).map(function (x) { return [x.k, mod38(x.k) + (/sin manifestacion/i.test(x.k) ? ', sin manifestación' : '')]; });
   if (F38.dep && !deps.some(function (x) { return x[0] === F38.dep; })) deps.push([F38.dep, depNom15(F38.dep)]);
   if (F38.mod && !mods.some(function (x) { return x[0] === F38.mod; })) mods.push([F38.mod, mod38(F38.mod)]);
-  var html = '<div class="cab19"><h2>Contratos firmados</h2><p>Quién contrata, quién gana y cuánto vale, con datos del SECOP II' + (ult.corte ? ' publicados hasta el ' + esc(dia15(ult.corte)) : '') + '.</p></div>' +
+  var html = '<div class="cab19"><h2>Contratos firmados</h2><p>Quién contrata, quién gana y cuánto vale, con datos del SECOP II.</p></div>' +
     '<div class="fi38"><div class="pe38" role="group" aria-label="Periodo">' + [7, 30, 90].map(function (n) { return '<button type="button" data-d38="' + n + '" class="' + (F38.dias === n ? 'on' : '') + '" aria-pressed="' + (F38.dias === n) + '">' + n + ' días</button>'; }).join('') + '</div>' +
     '<select class="sel" id="dep38" aria-label="Departamento">' + op('', 'Todo el país', F38.dep) + deps.map(function (x) { return op(x[0], x[1], F38.dep); }).join('') + '</select>' +
     '<select class="sel" id="mod38" aria-label="Modalidad">' + op('', 'Modalidad', F38.mod) + mods.map(function (x) { return op(x[0], x[1], F38.mod); }).join('') + '</select>' +

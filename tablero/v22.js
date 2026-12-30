@@ -32,7 +32,7 @@ conteoBarra = function () { var o = {}; sin22(false, null, true).forEach(functio
 filtrosActivos = (function (prev) { return function () { return hay22() || prev(); }; })(filtrosActivos);
 
 (function () {
-  var F = 'body[data-v]:not([data-v="accesos"])';
+  var F = 'body[data-v]';
   var css = '' +
     '#nota9{display:none!important}body.light .lnk,body.light .pie21 button{color:#3F78A8}#barra #sq{height:40px!important;box-sizing:border-box}body.lat #barra #sq{height:36px!important}body.fhoja-on #barra #sq{height:46px!important}' +
     '#fres.fres{display:flex;flex-wrap:wrap;gap:6px;white-space:normal;overflow:visible;flex:1;cursor:default;align-items:center}#fres.fres:empty{display:none!important}.fhdr .sp{display:none}' +
@@ -299,7 +299,7 @@ VISTAS.panorama = VISTAS.hoy; VISTAS.indicadores = VISTAS.hoy; VISTAS.kpis = VIS
 /* ---------------- ventana inicial ---------------- */
 var ABRE22 = { hoy: 'Gráficos', resumen: 'Resúmenes', secop: 'Ofertas SECOP', secopres: 'Resumen SECOP', noticias: 'Noticias' };
 // Quien entra sin cuenta guarda su radar en su propio navegador.
-if (PUBLICO) {
+{
   try { var pg22 = JSON.parse(guarda22('rc_pref22') || 'null'); if (pg22 && Array.isArray(pg22.focos)) { pg22.focos = migrarFocos(pg22.focos); if (pg22.focos.length) { PREF = pg22; verMisTemas(); if (ABRE22[PREF.vista]) S.vista = PREF.vista; if (DEPTO[PREF.dep]) S.f.dep = PREF.dep; } } } catch (e) { /* preferencia dañada: se ignora */ }
 }
 abrirPerfil = function (primera) {
@@ -311,21 +311,20 @@ abrirPerfil = function (primera) {
     '<div class="cu22"><h4>Perfil</h4><div class="pp22">' + PERFILES.map(function (p, i) { return '<button type="button" class="' + (pf === p[0] ? 'on' : '') + '" data-pf="' + i + '"><b>' + esc(p[0]) + '</b><span>' + esc(p[1]) + '</span></button>'; }).join('') + '</div>' +
     '<h4>Temas</h4><div class="te22">' + GRUPO_ORDEN.map(function (g) { return '<div><strong><i style="background:' + COLG[g] + '"></i>' + esc(g) + '</strong>' + GRUPOS[g].map(function (c) { return '<button type="button" class="' + (tm.indexOf(c) >= 0 ? 'on' : '') + '" aria-pressed="' + (tm.indexOf(c) >= 0) + '" data-pt="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div>'; }).join('') + '</div>' +
     '<h4>Al abrir</h4><div class="op22"><label>Departamento<select class="sel" id="mpd">' + op('', 'Todo el país', dep) + Object.keys(DEPTO).sort(function (x, y) { return DEPTO[x].localeCompare(DEPTO[y]); }).map(function (k) { return op(k, DEPTO[k], dep); }).join('') + '</select></label><label>Pestaña<select class="sel" id="mpv">' + Object.keys(ABRE22).map(function (k) { return op(k, ABRE22[k], vi); }).join('') + '</select></label>' +
-    (PUBLICO ? '' : '<label>Palabras para seguir, hasta 3, separadas por comas<input id="mpw" maxlength="120" autocomplete="off" placeholder="dengue, Ecopetrol, paro camionero" value="' + esc(PREF && PREF.palabras ? PREF.palabras.join(', ') : '') + '"></label>') + '</div>' + (PUBLICO ? '' : '<label class="av22"><input type="checkbox" id="mpa" checked> Avisarme por correo cuando aparezcan</label>') + '</div>' +
+    '</div></div>' +
     '<div class="bo22"><button type="button" data-pcerrar="1">' + (primera ? 'Ver todo por ahora' : 'Cancelar') + '</button><button type="button" class="si22" data-pguardar="1">Guardar mi radar</button></div></div>';
   document.body.appendChild(d); document.body.style.overflow = 'hidden'; guarda22('rc_pf22', '1');
   requestAnimationFrame(function () { d.classList.add('abre'); }); var x = d.querySelector('[data-pf]'); if (x) x.focus({ preventScroll: true });
 };
 cerrarPerfil = (function (prev) { return function () { prev(); document.body.style.overflow = ''; }; })(cerrarPerfil);
-guardarPerfil = (function (prev) {
+guardarPerfil = (function () {
   return function () {
     var fo = $$('#perfil [data-pt].on').map(function (b) { return b.dataset.pt; }); if (!fo.length) { avisar('Elige al menos un tema'); return; }
     limpiar22(); S.f.dep = $('#mpd').value || null; S.f.mun = null;
-    if (!PUBLICO) { prev(); return; }
     PREF = { focos: fo, palabras: [], perfil: $('#perfil').dataset.pf || '', dep: S.f.dep || '', vista: $('#mpv').value }; guarda22('rc_pref22', JSON.stringify(PREF));
     verMisTemas(); S.vista = PREF.vista; cerrarPerfil(); pintar(); window.scrollTo(0, 0); avisar('Listo, tu radar quedó guardado en este navegador.');
   };
-})(guardarPerfil);
+})();
 PERFILES.forEach(function (p) { if (!ABRE22[p[3]]) p[3] = 'hoy'; });
 document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('#perfil [data-pf],#perfil [data-pt]'); if (b) setTimeout(function () { $$('#perfil [data-pt]').forEach(function (x) { x.setAttribute('aria-pressed', x.classList.contains('on')); }); }, 0); }, true);
 // El botón de la hoja de filtros del celular cuenta noticias únicas, igual que las tarjetas.

@@ -219,7 +219,7 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 var NOAPLICA9={
   hoy:{vivo:['gper'],hist:['gper','smun','sc','sto','sq']},
   tendencias:['gper','smun','sc','sto','sq'],
-  territorio:['smun'],noticias:[],boletin:[],accesos:['gper','sf','sdep','smun','sc','sto','sq']
+  territorio:['smun'],noticias:[],boletin:[]
 };
 var NOMF9={gper:'Periodo',sf:'Temas',sdep:'Departamento',smun:'Municipio',sc:'Nivel',sto:'Tono',sq:'Buscar'};
 function marcarFiltros9(){

@@ -8,7 +8,6 @@
 */
 TABS.length=0;
 [['hoy','Hoy'],['tendencias','Tendencias y pronóstico'],['territorio','Territorio'],['noticias','Noticias']].forEach(function(t){TABS.push(t)});
-if(ADMIN)TABS.push(['accesos','Accesos']);
 VISTA_NOM.hoy='Hoy';VISTA_NOM.territorio='Territorio';VISTA_NOM.tendencias='Tendencias y pronóstico';
 ICO.hoy='<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>';
 ICO.tendencias='<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>';
@@ -145,7 +144,7 @@ VISTAS.hoy=function(X){
   var pic=picosLista();
   var matriz='<div class="p '+(pic.length?'c7':'c12')+'"><h3>Riesgo por tema y nivel<span class="sub">'+ayuda('Los temas con más noticias en las últimas 24 horas y cuántas hay de cada nivel, de 1 (informativa) a 5 (crítica). Entre más a la derecha y más intenso el color, más riesgo.')+'</span></h3>'+matrizRiesgo(d.c24,8)+'</div>';
   var cambios=pic.length?'<div class="p c5"><h3>Lo que se salió de lo normal ayer'+'<span class="sub">frente a lo esperado</span></h3><div class="v3chips">'+pic.map(function(x){var col=x.tipo==='tema'?COL[x.k]:'var(--acc)';return'<button type="button" class="v3chip" '+(x.tipo==='tema'?'data-v3t="'+esc(x.k)+'"':'data-v3d="'+esc(x.k)+'"')+' style="--c:'+col+'"><i></i><b>'+esc(x.nom)+'</b> '+(x.v>0?'▲':'▼')+' '+pctTxt(x.v)+'</button>'}).join('')+'</div></div>':'';
-  var per=DEMO&&typeof abrirPerfil==='function'?' <button type="button" class="v3per" data-perfil="1">Personalizar mi radar</button>':'';
+  var per=typeof abrirPerfil==='function'?' <button type="button" class="v3per" data-perfil="1">Personalizar mi radar</button>':'';
   return frase(fraseHoy(d,ten)+per,'Corte '+hhmm(now())+' · '+fechaLarga(now()))+
    '<div class="v3ks">'+k1+k2+k3+k4+'</div>'+
    '<div class="grid st">'+graf+'<div class="p c4"><h3>Lo más grave hoy<span class="sub">últimas 24 h</span></h3><div class="scrl" style="max-height:300px">'+titularesHTML(titulares(d.c24,5),true)+'</div><a href="#" class="v3mas" data-ir="noticias">Ver todas las noticias →</a></div></div>'+
@@ -285,7 +284,7 @@ VISTAS.riesgo=VISTAS.noticias;
 function bnav(){
   if(document.getElementById('bnav'))return;
   var ic=function(k){return'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(ICO[k]||(k==='secopfir'?'<path d="M6 3h9l4 4v14H6z"/><path d="m9 14 2 2 4-5"/>':ICO.panorama))+'</svg>'};
-  var cortos={hoy:'Gráficos',resumen:'Resúmenes',secop:'SECOP',secopres:'Res. SECOP',tendencias:'Tendencias',territorio:'Territorio',noticias:'Noticias',accesos:'Accesos'};
+  var cortos={hoy:'Gráficos',resumen:'Resúmenes',secop:'SECOP',secopres:'Res. SECOP',tendencias:'Tendencias',territorio:'Territorio',noticias:'Noticias'};
   document.body.insertAdjacentHTML('beforeend','<nav class="bnav" id="bnav" aria-label="Secciones">'+TABS.map(function(t){return'<button data-tab="'+t[0]+'">'+ic(t[0])+'<span>'+cortos[t[0]]+'</span></button>'}).join('')+'</nav><div class="hoja-mas" id="hmas"></div><div class="velo-m" id="velom"></div>');
 }
 function marcarBnav(){$$('#bnav [data-tab]').forEach(function(b){b.classList.toggle('on',b.dataset.tab===S.vista)})}

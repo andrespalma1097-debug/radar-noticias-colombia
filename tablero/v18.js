@@ -9,16 +9,11 @@ S.r18g = '';                       // foco elegido ('' = todos)
 S.n18N = {};                       // cuántas historias se ven por foco en Noticias
 // Los filtros escondidos de la barra lateral no deben recortar nada: se arranca limpio.
 S.f.cats = CATS.slice(); S.f.crit = 1; S.f.tono = 'Todos'; S.f.amb = 'Todos';
-var PUBLICO = R.r === 'publico';
 
-TABS = [['hoy', 'Resumen'], ['secop', 'Ofertas SECOP'], ['noticias', 'Noticias']].concat(ADMIN ? [['accesos', 'Accesos']] : []);
+TABS = [['hoy', 'Resumen'], ['secop', 'Ofertas SECOP'], ['noticias', 'Noticias']];
 VISTA_NOM.hoy = 'Resumen'; VISTA_NOM.secop = 'Ofertas SECOP'; VISTA_NOM.noticias = 'Noticias';
 DESPUES.push(function () {
   var b = document.querySelector('#bnav [data-tab="secop"] span'); if (b) b.textContent = 'SECOP';
-  if (PUBLICO) {
-    var s = document.getElementById('bsalir'); if (s) s.style.display = 'none';
-    var ses = document.querySelector('.ses,#ses,#sesion'); if (ses) ses.innerHTML = 'Acceso libre';
-  }
 });
 
 (function () {
@@ -346,11 +341,3 @@ document.addEventListener('input', function (e) {
     var el = document.getElementById('r18q'); if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(pos, pos); } catch (x) { /* sin cursor */ } }
   }, 300);
 });
-// En acceso libre no hay cuenta que venza: el reloj de sesión dice que es gratuito y, si el pase vence, se renueva solo.
-if (PUBLICO) {
-  tictac = function () {
-    var s = $('#ses');
-    if (R.exp - Date.now() <= 0) { location.reload(); return; }
-    if (s) s.innerHTML = 'Acceso libre · <b>gratuito</b>';
-  };
-}

@@ -158,7 +158,7 @@ VISTAS.indicadores=function(X){
    '<div class="grid"><div class="p c5"><h3>Cómo se llegó al nivel de tensión '+m.pulso+'</h3>'+desgloseHTML(m)+'</div><div class="p c7"><h3>¿Cómo se decide si una noticia es grave?</h3>'+criterioHTML()+'</div></div>';
 };
 VISTAS.panorama=function(X){
-  var cur=X.cur,m=X.m,h=S.f.h,sub=ADMIN,uno=S.f.cats.length===1;
+  var cur=X.cur,m=X.m,h=S.f.h,sub=false,uno=S.f.cats.length===1;
   var R=analisis(X);
   var temas=top(cnt(cur,function(r){return r.cat+'|'+r.sub}),uno?5:10).map(function(x){var p=x[0].split('|');return{l:p[1],v:x[1],c:COL[p[0]]}});
   var g='<div class="grid">'+
@@ -236,30 +236,9 @@ VISTAS.kpis=function(){
    GLOSARIO.map(function(g){return'<div class="p"><h4>'+g[0]+'</h4><p>'+g[1]+'</p><p class="ej"><b>Ejemplo:</b> '+g[2]+'</p><code>Cálculo: '+g[3]+'</code></div>'}).join('')+'</div>';
 };
 VISTAS.boletin=function(X){
-  return'<div class="p" style="margin-bottom:16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div><div class="tt">Boletín ejecutivo</div><div class="nota">Tres hojas A4 listas para descargar en PDF o PNG, con los filtros actuales'+(etiquetaFiltros()?' ('+esc(etiquetaFiltros())+')':'')+'.'+(PUEDE_EXP?'':' En el acceso de prueba puedes verlo completo; la descarga está reservada para la versión completa.')+'</div></div><div class="sp"></div><button class="btn pri'+(PUEDE_EXP?'':' bloq')+'" data-e="pdf">Descargar PDF</button><button class="btn'+(PUEDE_EXP?'':' bloq')+'" data-e="png">Descargar PNG</button></div><div class="visor" id="visor">'+hojasPreview(X)+'</div>';
-};
-VISTAS.accesos=function(){
-  return'<div class="p"><h3>Uso del radar<span class="sub">últimos 30 días · cuentas de prueba</span></h3><div id="amet"><div class="vacio">Cargando métricas…</div></div></div>'+
-   '<div class="p" style="margin-top:16px"><h3>Crear acceso de prueba</h3><p class="nota" style="max-width:90ch;margin-bottom:14px">Cada acceso permite una sola sesión a la vez. Puedes darle más tiempo o revocarlo cuando quieras desde la tabla de abajo.</p>'+
-   '<div class="frm"><div><label for="an">Nombre</label><input type="text" id="an" maxlength="40" placeholder="Ej. Laura Gómez"></div><div><label for="ae">Empresa</label><input type="text" id="ae" maxlength="40" placeholder="Ej. Acme"></div><div><label for="ac">Correo</label><input type="text" id="ac" maxlength="80" placeholder="correo@empresa.com"></div>'+
-   '<div><label for="ah">Duración</label><div class="dur"><input type="number" id="ah" min="1" max="30" value="4"><select class="sel" id="au"><option value="1">horas</option><option value="24">días</option></select></div></div>'+
-   '<div><label class="chk"><input type="checkbox" id="ax"> Permitir descargas</label></div><div><button class="btn pri" id="acrear">Crear acceso</button></div></div><div id="acred"></div></div>'+
-   '<div class="p" style="margin-top:16px"><h3>Accesos creados<span class="sub">usuario, clave, uso y tiempo restante</span></h3><div id="alista"><div class="vacio">Cargando…</div></div></div>';
+  return'<div class="p" style="margin-bottom:16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div><div class="tt">Boletín ejecutivo</div><div class="nota">Tres hojas A4 listas para descargar en PDF o PNG, con los filtros actuales'+(etiquetaFiltros()?' ('+esc(etiquetaFiltros())+')':'')+'.'+'</div></div><div class="sp"></div><button class="btn pri" data-e="pdf">Descargar PDF</button><button class="btn" data-e="png">Descargar PNG</button></div><div class="visor" id="visor">'+hojasPreview(X)+'</div>';
 };
 var VISTA_NOM={panorama:'Panorama',region:'Mi región',indicadores:'Indicadores',geografia:'Geografía',tendencias:'Tendencias',riesgo:'Riesgo y actores',noticias:'Noticias',boletin:'Boletín',kpis:'Glosario',mapas:'Mapas de calor'};
-function minTxt(m){return m<60?fN(m)+' min':Math.floor(m/60)+' h '+(m%60)+' min'}
-function metricasHTML(j){
-  var dias=Object.keys(j.dias).sort(),tot={c:0,i:0,f:0};dias.forEach(function(d){tot.c+=j.dias[d].creados;tot.i+=j.dias[d].ingresos;tot.f+=j.dias[d].fallidos});
-  var min=0;j.personas.forEach(function(p){min+=p.minutos});
-  var vt=top(j.vistas,10),emp=top(j.empresas,8);
-  var ult14=[];for(var k=13;k>=0;k--){var t=now()-k*24*H,b=bg(t),key=b.Y+'-'+pad(b.Mo+1)+'-'+pad(b.D);ult14.push({k:key,l:pad(b.D)+'/'+pad(b.Mo+1),d:j.dias[key]||{creados:0,ingresos:0}})}
-  var mx=Math.max.apply(null,ult14.map(function(x){return Math.max(x.d.ingresos,x.d.creados)}))||1;
-  var kp=function(n,v,q){return'<div class="mk"><div class="n">'+n+'</div><div class="v">'+v+'</div><div class="q">'+q+'</div></div>'};
-  return'<div class="mks">'+kp('Accesos creados',fN(tot.c),'cuentas de prueba nuevas')+kp('Ingresos',fN(tot.i),'veces que entraron')+kp('Personas',fN(j.personas.length),'invitados que usaron el radar')+kp('Tiempo de uso',minTxt(min),'suma de todas las visitas')+kp('Pestaña favorita',vt[0]?(VISTA_NOM[vt[0][0]]||vt[0][0]):'—',vt[0]?fN(vt[0][1])+' visitas':'aún sin datos')+'</div>'+
-   '<div class="mgr"><div><div class="mh">Por día · últimos 14 días</div><div class="dbar">'+ult14.map(function(x){return'<div class="dc" title="'+x.l+': '+x.d.creados+' accesos creados, '+x.d.ingresos+' ingresos"><div class="bb"><i class="c" style="height:'+(x.d.creados/mx*100)+'%"></i><i class="g" style="height:'+(x.d.ingresos/mx*100)+'%"></i></div><span>'+x.l.slice(0,2)+'</span></div>'}).join('')+'</div><div class="lg2"><span><span class="dot" style="--c:var(--acc2)"></span>Accesos creados</span><span><span class="dot" style="--c:var(--acc)"></span>Ingresos</span></div></div>'+
-   '<div><div class="mh">Pestañas más vistas</div>'+(vt.length?vt.map(function(x){return'<div class="mrow"><span>'+(VISTA_NOM[x[0]]||esc(x[0]))+'</span><b>'+fN(x[1])+'</b></div>'}).join(''):'<div class="nota">Se llena a medida que los invitados navegan.</div>')+'</div>'+
-   '<div><div class="mh">Empresas que más prueban</div>'+(emp.length?emp.map(function(x){return'<div class="mrow"><span>'+esc(x[0])+'</span><b>'+fN(x[1])+'</b></div>'}).join(''):'<div class="nota">Aún sin datos.</div>')+'</div></div>';
-}
 
 /* ====================== boletín ====================== */
 var LOGO_FULL=__LOGO_FULL__;
@@ -309,14 +288,7 @@ function cargaScript(src){return new Promise(function(ok,ko){var s=document.crea
 function libs(){var p=Promise.resolve();if(!window.html2canvas)p=p.then(function(){return cargaScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js')});if(!window.jspdf)p=p.then(function(){return cargaScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')});return p}
 function descargar(blob,nombre){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500)}
 function nombreArchivo(ext,suf){var t=now(),b=bg(t);return'Radar Noticias Boletin '+b.Y+'-'+pad(b.Mo+1)+'-'+pad(b.D)+' '+pad(b.H)+pad(b.M)+(suf?' '+suf:'')+'.'+ext}
-function pedirCuenta(){
-  if(S.vista!=='boletin'){S.vista='boletin';pintar();window.scrollTo(0,0)}
-  var m='andrespalma1097@gmail.com',asunto='Cuenta completa · Radar Noticias',cuerpo='Hola, estoy usando el acceso de prueba ('+(R.n||'')+') y quiero una cuenta completa para descargar el boletín.';
-  $('#veloPedir').href='mailto:'+m+'?subject='+encodeURIComponent(asunto)+'&body='+encodeURIComponent(cuerpo);
-  $('#velo').classList.add('abre');$('#veloVer').focus();
-}
 function exportar(tipo){
-  if(!PUEDE_EXP){pedirCuenta();return}
   if(!S.cargado)return;avisar('Preparando el boletín…');
   var cur=ventana(S.f.h),prv=ventana(S.f.h,S.f.h),X={cur:cur,prv:prv,m:M(cur,S.f.h),mp:M(prv,S.f.h),fc:porFoco(cur,prv,S.f.h)};
   var cont=$('#exp'),hs=hojasHTML(X,'x'),canv=[];
@@ -376,7 +348,6 @@ function pintar(){tip();
   try{dibujar(v)}catch(e){reportarError(S.vista+'-g',e)}
   try{ticker(cur)}catch(e){reportarError('ticker',e)}
   window.scrollTo(0,y);
-  if(S.vista==='accesos')cargarAccesos();
 }
 function reportarError(donde,e){try{console.error(e);if(!reportarError.n)reportarError.n=0;if(reportarError.n++<5)api('evento',{v:('err-'+String(donde||'x')).replace(/[^a-z0-9_-]/gi,'').slice(0,20)}).catch(function(){})}catch(x){}}
 function vistaError(){return'<div class="vacio vErr"><b>Esta vista tuvo un problema al dibujarse.</b><br>Los datos están bien. Prueba con otra vista o recarga la página.<br><button class="btn" data-tab="hoy">Ir al resumen</button></div>'}
@@ -387,36 +358,6 @@ function ultimaNoticia(){var m=0;(S.rows||[]).forEach(function(r){if(r.ts>m)m=r.
 function marcaVivo(ok){var l=$('#live'),u=ultimaNoticia(),viejo=ok&&u&&(now()-u)>90*60000;l.classList.toggle('off',!ok||viejo);
   $('#liveTxt').textContent=!ok?'Reconectando…':viejo?'Sin noticias nuevas desde las '+hhmm(u):'En vivo · '+hhmm(now());
   l.title=viejo?'La última noticia recibida es de las '+hhmm(u)+' ('+haceTxt(u)+'). La actualización automática puede estar detenida.':''}
-function tictac(){
-  var s=$('#ses'),rest=R.exp-Date.now();if(rest<=0){fin(false);return}
-  var t=Math.floor(rest/1000),hh=Math.floor(t/3600),mm=Math.floor(t%3600/60),ss=t%60,tx=pad(hh)+':'+pad(mm)+':'+pad(ss);
-  s.innerHTML=(DEMO?'Acceso de prueba · vence en <b>':'Sesión de administrador · <b>')+tx+'</b>';s.classList.toggle('corto',rest<15*60e3);
-}
-function fin(revocado){
-  clearInterval(fin.a);clearInterval(fin.b);try{sessionStorage.removeItem('rc_s')}catch(e){}
-  $('#finT').textContent=revocado?'Tu sesión terminó':DEMO?'Tu acceso de prueba terminó':'Tu sesión venció';
-  $('#finP').textContent=revocado?'El acceso se cerró desde la administración. Vuelve a ingresar para continuar.':DEMO?'Gracias por probar el radar. Pide un nuevo acceso de prueba para seguir viendo las noticias, las tendencias y el pronóstico.':'Por seguridad la sesión se cierra sola. Vuelve a ingresar para continuar.';
-  $('#finB').textContent=DEMO&&!revocado?'Pedir nuevo acceso':'Volver a ingresar';
-  $('#fin').style.display='grid';$('#app').style.filter='blur(14px)';
-}
-function cargarAccesos(){
-  Promise.all([api('admin_listar'),api('admin_metricas').catch(function(){return{ok:false}})]).then(function(rr){var j=rr[0],mt=rr[1];
-    var me=$('#amet');if(me)me.innerHTML=mt&&mt.ok?metricasHTML(mt):'<div class="vacio">No se pudieron cargar las métricas.</div>';
-    if(!j.ok)return;var el=$('#alista');if(!el)return;var uso={};if(mt&&mt.ok)mt.personas.forEach(function(p){uso[p.u]=p});
-    el.innerHTML=j.lista.length?'<div style="overflow-x:auto"><table class="feed acc"><tr><th>Usuario y clave</th><th>Invitado</th><th>Estado</th><th>Vence</th><th>Uso</th><th>Dar más tiempo</th><th></th></tr>'+j.lista.map(function(c){
-      var e=c.rev?'<span class="est r">Revocada</span>':c.vence<j.ahora?'<span class="est v">Vencida</span>':c.enUso?'<span class="est u">En uso</span>':'<span class="est a">Activa</span>';
-      var q=Math.max(0,c.vence-j.ahora),rest=c.activa?(q>=48*H?Math.floor(q/(24*H))+' días':Math.floor(q/3600e3)+' h '+Math.floor(q%3600e3/60e3)+' min'):'—';
-      var u=uso[c.u],vv=u?top(u.vistas,3).map(function(x){return VISTA_NOM[x[0]]||x[0]}).join(', '):'';
-      var quien=c.persona?'<b>'+esc(c.persona)+'</b>'+(c.empresa?' · '+esc(c.empresa):''):esc(c.n);
-      return'<tr><td class="h"><div>'+esc(c.u)+'</div>'+(c.p?'<div class="clv"><code>'+esc(c.p)+'</code><button class="btn mini" data-cp="'+esc(c.u+' / '+c.p)+'">Copiar</button></div>':'<div class="nota">clave no disponible</div>')+'</td>'+
-        '<td>'+quien+(c.correo?'<div class="nota">'+esc(c.correo)+'</div>':'')+'<div class="nota">'+(c.origen==='autoacceso'?'Se registró solo':'Creado por ti')+' · '+fechaCorta(c.creado)+' '+hhmm(c.creado)+(c.exp?' · con descargas':'')+'</div></td>'+
-        '<td>'+e+'</td><td>'+hhmm(c.vence)+' · '+fechaCorta(c.vence)+'<div class="nota">'+(c.activa?'quedan '+rest:'')+'</div></td>'+
-        '<td>'+(u?fN(u.ingresos)+(u.ingresos===1?' ingreso':' ingresos')+' · '+minTxt(u.minutos)+(vv?'<div class="nota">Vio: '+esc(vv)+'</div>':''):'<span class="nota">Sin uso todavía</span>')+'</td>'+
-        '<td><div class="ext"><button class="btn mini" data-ext="'+esc(c.id)+'" data-h="2">+2 h</button><button class="btn mini" data-ext="'+esc(c.id)+'" data-h="24">+1 día</button><button class="btn mini" data-ext="'+esc(c.id)+'" data-h="168">+7 días</button>'+
-        '<span class="extc"><input type="number" min="1" max="30" value="3" id="xn_'+esc(c.id)+'"><select class="sel" id="xu_'+esc(c.id)+'"><option value="1">h</option><option value="24" selected>días</option></select><button class="btn mini" data-extc="'+esc(c.id)+'">Dar</button></span></div></td>'+
-        '<td>'+(c.activa?'<button class="btn" data-rev="'+esc(c.id)+'">Revocar</button>':'')+'</td></tr>'}).join('')+'</table></div>':'<div class="vacio">Aún no hay accesos.</div>'});
-}
-
 /* ====================== eventos ====================== */
 function eventos(){
   document.addEventListener('click',function(e){
@@ -432,22 +373,8 @@ function eventos(){
     if(t.closest('#qd')){S.f.dep=null;pintar();return}
     if(t.id==='mas'){S.feedN+=60;pintar();return}
     var ex=t.closest('[data-e]');if(ex){$('#mexp').classList.remove('abre');exportar(ex.dataset.e);return}
-    if(t.id==='velo'||t.closest('#veloVer')){$('#velo').classList.remove('abre');return}
     if(t.closest('#bexp')){$('#mexp').classList.toggle('abre');return}else if(!t.closest('#mexp'))$('#mexp').classList.remove('abre');
     if(t.closest('#btema')){aplicarModo(!document.body.classList.contains('light'));pintar();return}
-    if(t.id==='bsalir'){api('salir').then(function(){}).catch(function(){}).then(function(){try{sessionStorage.removeItem('rc_s')}catch(e){}location.reload()});return}
-    if(t.id==='finB'){location.reload();return}
-    if(t.id==='acrear'){var nombre=($('#an').value||'').trim()||'Invitado',emp=($('#ae').value||'').trim(),cor=($('#ac').value||'').trim(),hs=Math.max(1,Number($('#ah').value)||1)*Number($('#au').value);t.disabled=true;
-      api('admin_crear',{nombre:nombre+(emp?' · '+emp:''),persona:nombre,empresa:emp,correo:cor,horas:hs,exportar:$('#ax').checked}).then(function(j){t.disabled=false;
-      if(!j.ok){avisar(j.error||'No se pudo crear');return}
-      var dur=j.horas>=24&&j.horas%24===0?(j.horas/24)+(j.horas===24?' día':' días'):j.horas+' h';
-      var txt='Radar Noticias · acceso de prueba para '+j.n+'\nEnlace: '+location.href.split('#')[0]+'\nUsuario: '+j.u+'\nContraseña: '+j.p+'\nVálido por '+dur+', hasta las '+hhmm(j.vence)+' del '+fechaCorta(j.vence)+' (hora de Bogotá).';
-      $('#acred').innerHTML='<div class="cred" id="credTxt">'+esc(txt)+'</div><button class="btn" id="copiar" style="margin-top:10px">Copiar mensaje</button>';cargarAccesos()}).catch(function(){t.disabled=false;avisar('Sin conexión')});return}
-    var ex=t.closest('[data-ext]');if(ex){ex.disabled=true;api('admin_extender',{id:ex.dataset.ext,horas:Number(ex.dataset.h)}).then(function(j){if(!j.ok){avisar(j.error||'No se pudo');ex.disabled=false;return}avisar('Tiempo agregado');cargarAccesos()});return}
-    var exc=t.closest('[data-extc]');if(exc){var id=exc.dataset.extc,hh=Math.max(1,Number(document.getElementById('xn_'+id).value)||1)*Number(document.getElementById('xu_'+id).value);exc.disabled=true;api('admin_extender',{id:id,horas:hh}).then(function(j){if(!j.ok){avisar(j.error||'No se pudo');exc.disabled=false;return}avisar('Tiempo agregado');cargarAccesos()});return}
-    var cp=t.closest('[data-cp]');if(cp){(navigator.clipboard?navigator.clipboard.writeText(cp.dataset.cp):Promise.reject()).then(function(){avisar('Usuario y clave copiados')}).catch(function(){avisar('No se pudo copiar')});return}
-    if(t.id==='copiar'){var tx=$('#credTxt').textContent;(navigator.clipboard?navigator.clipboard.writeText(tx):Promise.reject()).then(function(){avisar('Copiado')}).catch(function(){avisar('Selecciona y copia el texto manualmente')});return}
-    var rv=t.closest('[data-rev]');if(rv){api('admin_revocar',{id:rv.dataset.rev}).then(function(){cargarAccesos();avisar('Acceso revocado')});return}
   });
   document.addEventListener('input',function(e){
     if(e.target.id==='sq'){clearTimeout(eventos.t);var v=e.target.value.trim().toLowerCase();eventos.t=setTimeout(function(){S.f.q=v;pintar()},260)}
@@ -457,23 +384,15 @@ function eventos(){
   document.addEventListener('mouseleave',function(){tip()});
   document.addEventListener('click',function(e){var el=e.target.closest&&e.target.closest('canvas[data-cv]');if(el&&el._hit&&el._hit.click)el._hit.click(e,el)});
   var rz,an=window.innerWidth;window.addEventListener('resize',function(){if(window.innerWidth===an)return;an=window.innerWidth;clearTimeout(rz);rz=setTimeout(pintar,200)}); // en el celular la barra del navegador cambia el alto al bajar: eso no redibuja
-  if(DEMO){
-    document.addEventListener('contextmenu',function(e){e.preventDefault()});
-    document.addEventListener('copy',function(e){if(!/INPUT|TEXTAREA/.test((e.target||{}).tagName||''))e.preventDefault()});
-    document.addEventListener('dragstart',function(e){e.preventDefault()});
-    document.addEventListener('keydown',function(e){var k=(e.key||'').toLowerCase();if((e.ctrlKey||e.metaKey)&&['s','p','u','c','a'].indexOf(k)>=0&&!/INPUT|TEXTAREA/.test((e.target||{}).tagName||'')){e.preventDefault();avisar('Función deshabilitada en cuentas de prueba')}if(k==='f12'||(e.ctrlKey&&e.shiftKey&&['i','j','c'].indexOf(k)>=0))e.preventDefault()});
-  }
 }
 
 /* ====================== arranque ====================== */
 function iniciar(){
-  if(DEMO)document.body.classList.add('demo');
   var md='';try{md=localStorage.getItem('rc_modo2')||''}catch(e){}aplicarModo(md?md==='claro':true);
-  if(!PUEDE_EXP){$('#bexp').title='Descarga disponible con cuenta completa';$('#mexp').classList.add('bloq')}
-  document.addEventListener('keydown',function(e){if(e.key==='Escape'){$('#velo').classList.remove('abre');var mx=$('#mexp');if(mx.classList.contains('abre')){mx.classList.remove('abre');$('#bexp').focus()}}if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.mc){e.preventDefault();e.target.click()}});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'){var mx=$('#mexp');if(mx.classList.contains('abre')){mx.classList.remove('abre');$('#bexp').focus()}}if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.mc){e.preventDefault();e.target.click()}});
 
-  construirBarra();eventos();tictac();fin.a=setInterval(tictac,1000);
-  cargar(48).then(function(){marcaVivo(true);pintar();setTimeout(refrescar,8000);fin.b=setInterval(function(){if(!document.hidden)refrescar()},60000);document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-(S.ultRef||0)>45000)refrescar()})}).catch(function(e){if($('#vista'))$('#vista').innerHTML='<div class="cargando"><div>No se pudieron cargar los datos.<br><span class="nota">'+esc(e.message||'')+'</span></div></div>'});
+  construirBarra();eventos();
+  cargar(48).then(function(){marcaVivo(true);pintar();setTimeout(refrescar,8000);iniciar.b=setInterval(function(){if(!document.hidden)refrescar()},60000);document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-(S.ultRef||0)>45000)refrescar()})}).catch(function(e){if($('#vista'))$('#vista').innerHTML='<div class="cargando"><div>No se pudieron cargar los datos.<br><span class="nota">'+esc(e.message||'')+'</span></div></div>'});
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(S.cargado)dibujar(document)});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',iniciar);else iniciar();

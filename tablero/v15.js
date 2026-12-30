@@ -306,7 +306,7 @@ VISTAS.secop = function () {
   return '<div class="s15"><h2>Ofertas SECOP</h2><p class="lead">Procesos de contratación pública de todo el país que hoy reciben ofertas. Dinos qué hace tu empresa y dónde trabaja: te mostramos cuántas oportunidades hay, cuándo cierran y el enlace a cada proceso.</p>' +
     filtrosHTML15() + '<div id="s15res" aria-live="polite">' + resultados15() + '</div></div>';
 };
-TABS.splice(TABS.filter(function (t) { return t[0] !== 'accesos'; }).length, 0, ['secop', 'Ofertas SECOP']);
+TABS.splice(TABS.length, 0, ['secop', 'Ofertas SECOP']);
 ICO.secop = ICO15;
 VISTA_NOM.secop = 'Ofertas SECOP';
 DESPUES.push(function () { var b = document.querySelector('#bnav [data-tab="secop"] span'); if (b) b.textContent = 'SECOP'; });
@@ -349,7 +349,6 @@ function guardar15() {
   pintar();
 }
 function csv15() {
-  if (!PUEDE_EXP) { pedirCuenta(); return; }
   var rs = filtrar15(), c = function (v) { v = String(v == null ? '' : v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
   var cab = ['Referencia', 'Entidad', 'NIT', 'Departamento', 'Ciudad', 'Objeto', 'Modalidad', 'Tipo de contrato', 'Valor base', 'Publicado', 'Cierre de ofertas', 'Fase', 'Enlace'];
   var lin = [cab.join(';')].concat(rs.sort(function (a, b) { return a.cie - b.cie; }).map(function (f) {

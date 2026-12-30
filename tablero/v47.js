@@ -47,7 +47,7 @@ function poner47(cs) { S.f.cats = cs.length ? CATS.filter(function (c) { return 
 (function () {
   var st = document.createElement('style');
   st.textContent = '.fi39 label>i{width:10px;height:10px;border-radius:50%;flex:none}.su47 label{padding-left:51px!important;font-size:14px!important}.fi39 .ab47{flex:none;width:34px;height:36px;padding:0!important;display:grid;place-items:center;opacity:1!important;color:var(--dim)!important}.ab47 svg{transition:transform .15s}.ab47[aria-expanded=true] svg{transform:rotate(180deg)}.pa47 .fi39 label>i{margin-right:-2px}' +
-    'body[data-v^="secop"] .tm47,body[data-v="accesos"] .tm47{display:none!important}' +
+    'body[data-v^="secop"] .tm47{display:none!important}' +
     // Noticias: título, periodo y conteo a la izquierda; el orden, en un desplegable a la derecha, en la misma línea del título
     'body[data-v="noticias"] .cab19{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:2px 20px;align-items:center;margin-bottom:18px}body[data-v="noticias"] .cab19>*{grid-column:1;margin:0!important;text-align:left!important}body[data-v="noticias"] .cab19 .or30{grid-column:2;grid-row:1/span 3;display:block}#app .or30 select{height:42px;border:0;border-radius:12px;background-color:var(--panel);color:var(--ink);font:600 14px var(--sans);padding:0 34px 0 14px!important}body[data-v="noticias"] .cab19>p{font:400 14.5px/1.5 var(--sans)!important;color:var(--dim)!important}' +
     // En el computador el botón ya dice qué temas hay: no se repite abajo

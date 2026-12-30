@@ -18,7 +18,7 @@ toObj = (function (prev) { return function (a) { var r = prev(a); if (r) r.src =
 var ABRIO23 = false;
 DESPUES.push(function () {
   if (ABRIO23 || !S.cargado) return; ABRIO23 = true;
-  if (!ADMIN && !PREF) setTimeout(function () { if (!$('#perfil')) abrirPerfil(true); }, 700);
+  if (!PREF) setTimeout(function () { if (!$('#perfil')) abrirPerfil(true); }, 700);
 });
 
 /* Los focos sin noticias no ocupan espacio cuando hay un filtro puesto. */

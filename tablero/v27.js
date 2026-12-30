@@ -3,7 +3,7 @@
    En las vistas SECOP el panel cambia sus campos por los de contratación; los de noticias se ocultan. */
 
 /* ---------------- pestañas: primero noticias, después SECOP ---------------- */
-TABS = [['hoy', 'Gráficos noticias'], ['resumen', 'Resúmenes'], ['noticias', 'Noticias'], ['secopres', 'Gráficos SECOP'], ['secop', 'Ofertas SECOP']].concat(ADMIN ? [['accesos', 'Accesos']] : []);
+TABS = [['hoy', 'Gráficos noticias'], ['resumen', 'Resúmenes'], ['noticias', 'Noticias'], ['secopres', 'Gráficos SECOP'], ['secop', 'Ofertas SECOP']];
 VISTA_NOM.hoy = 'Gráficos noticias'; VISTA_NOM.secopres = 'Gráficos SECOP';
 ABRE22.hoy = 'Gráficos noticias'; ABRE22.secopres = 'Gráficos SECOP';
 DESPUES.push(function () {

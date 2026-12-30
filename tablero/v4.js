@@ -349,16 +349,8 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
   $$('#perfil [data-pt]').forEach(function(x){x.classList.toggle('on',p[2].indexOf(x.dataset.pt)>=0)});
   var v=$('#mpv');if(v)v.value=p[3];
 },true);
-guardarPerfil=function(){var focos=$$('#perfil [data-pt].on').map(function(b){return b.dataset.pt});if(!focos.length){avisar('Elige al menos un tema');return}
-  var palabras=($('#mpw').value||'').split(',').map(function(x){return x.replace(/[<>"'`\\]/g,'').trim()}).filter(function(x){return x.length>=3}).slice(0,3),avisos=$('#mpa').checked;
-  var dep=$('#mpd').value||'',vista=$('#mpv').value||'hoy',perfil=($('#perfil').dataset.pf||'').slice(0,40);
-  var antes=PREF;PREF={focos:focos,palabras:palabras,perfil:perfil,dep:dep,vista:vista};verMisTemas();if(dep)S.tDep=dep;S.vista=vista;cerrarPerfil();pintar();window.scrollTo(0,0);
-  avisar('Listo: tu radar quedó ajustado'+(avisos&&palabras.length?' y tus alertas creadas':'')+'.');
-  api('preferencias',{pref:PREF,avisos:avisos}).then(function(j){if(!j||!j.ok){PREF=antes;pintar();avisar((j&&j.error)||'No se pudo guardar');return}PREF=j.pref;PREF.focos=migrarFocos(PREF.focos);if(j.alertas){AL.lista=j.alertas;AL.cargado=true;pintarCampana();botonesSeguirRefrescar()}}).catch(function(){PREF=antes;pintar();avisar('Sin conexión: no se guardaron tus temas')})};
-
 /* Nombres de las vistas */
 TABS.length=0;[['hoy','Resumen'],['tendencias','Tendencias y pronóstico'],['territorio','Territorio'],['noticias','Noticias']].forEach(function(t){TABS.push(t)});
-if(ADMIN)TABS.push(['accesos','Accesos']);
 VISTA_NOM.hoy='Resumen';
 DESPUES.push(function(){var b=document.querySelector('#bnav [data-tab="hoy"] span');if(b)b.textContent='Resumen'});
 

@@ -7,7 +7,7 @@
    Los textos se arman solo con conteos y titulares: no llevan opinión ni adjetivos propios.
 */
 S.r20g = ''; S.r20s = ''; S.n20 = {};
-TABS = [['hoy', 'Gráficos'], ['resumen', 'Resúmenes'], ['secop', 'Ofertas SECOP'], ['secopres', 'Resumen SECOP'], ['noticias', 'Noticias']].concat(ADMIN ? [['accesos', 'Accesos']] : []);
+TABS = [['hoy', 'Gráficos'], ['resumen', 'Resúmenes'], ['secop', 'Ofertas SECOP'], ['secopres', 'Resumen SECOP'], ['noticias', 'Noticias']];
 VISTA_NOM.hoy = 'Gráficos'; VISTA_NOM.resumen = 'Resúmenes'; VISTA_NOM.secopres = 'Resumen SECOP';
 ICO.hoy = '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>';
 ICO.resumen = '<path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h3"/>';

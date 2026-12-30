@@ -128,7 +128,7 @@ VISTAS.panorama=function(X){
    '<div class="p c4"><h3>Nivel de tensión<span class="sub">0 a 100</span></h3>'+reg('g1',0,210,function(c,w,hh,T){dGauge(c,w,hh,T,m.pulso)})+'<div class="expl">'+cap(EXPLICA_NIVEL[etqPulso(m.pulso)[2]])+'.</div><h4 class="mini">De dónde sale el '+m.pulso+'</h4>'+desgloseHTML(m)+'</div></div>'+
    '<div class="sec"><h2>'+(uno?'Temas de '+S.f.cats[0]:S.f.cats.length===CATS.length?'Los focos':(typeof esMisTemas==='function'&&esMisTemas()?'Tus '+S.f.cats.length+' focos':'Focos elegidos ('+S.f.cats.length+')'))+'</h2><span>'+(uno?'haz clic en el foco de arriba para volver a todos':'haz clic en un foco para ver su detalle')+'</span></div>'+
    '<div class="focos7'+(uno?' g5x':S.f.cats.length<CATS.length?' gn':'')+'" style="--n:'+S.f.cats.length+'">'+(uno?subCardsHTML(X,m):X.fc.filter(function(f){return S.f.cats.indexOf(f.cat)>=0}).map(function(f,i){return focoCardHTML(f,'fs',i,m)}).join(''))+'</div>'+
-   '<div class="grid st"><div class="p c6"><h3>Titulares de mayor impacto<span class="sub">las noticias más graves del periodo</span></h3><div class="scrl" style="max-height:520px">'+titularesHTML(titulares(cur,8),ADMIN)+'</div>'+'</div>'+
+   '<div class="grid st"><div class="p c6"><h3>Titulares de mayor impacto<span class="sub">las noticias más graves del periodo</span></h3><div class="scrl" style="max-height:520px">'+titularesHTML(titulares(cur,8),false)+'</div>'+'</div>'+
    '<div class="p c6"><h3>¿Dónde está pasando?<span class="sub">clic en un departamento para filtrar</span></h3>'+reg('mp',0,520,function(c,w,hh,T){return dMap(c,w,hh,T,aggDep(cur),aggCiu(cur),S.f.dep)},TD)+'</div></div>'+
    '<div class="masdet"><span>¿Quieres más detalle?</span><a href="#" data-ir="tendencias">Noticias hora a hora →</a><a href="#" data-ir="indicadores">Todas las cifras →</a><a href="#" data-ir="riesgo">Temas y riesgos →</a><a href="#" data-ir="geografia">Mapa completo →</a></div>';
 };
@@ -149,7 +149,7 @@ function m5detHTML(rk){
   if(!S.mcel)return'<p class="nota" style="margin-top:10px">Haz clic en una casilla para ver todos sus temas.</p>';
   var pi=S.mcel.split('-'),p=+pi[0],i=+pi[1],its=rk.filter(function(r){return r.p===p&&r.i===i});if(!its.length)return'';
   return'<div class="m5det"><div class="mdh"><b>'+PROB[p]+' · '+IMP[i]+'</b><span class="zb" style="--z:'+ZONAS[zona(p,i)][1]+'">'+ZONAS[zona(p,i)][0]+'</span><button class="btn" data-mc="x" type="button">Cerrar</button></div>'+
-   its.map(function(r){return'<div class="mdr"><div class="mdt"><span class="dot" style="--c:'+COL[r.cat]+'"></span><b>'+esc(r.s)+'</b><span>'+r.cat+' · '+fN(r.n)+(r.n===1?' noticia':' noticias')+' · impacto promedio '+f1(r.avg)+' de 5</span></div>'+titularesHTML(titulares(r.rs,3),ADMIN)+(r.n>3?'<a href="#" class="vmas" data-vsub="'+esc(r.cat)+'|'+esc(r.s)+'">Ver las '+fN(r.n)+' noticias de este tema →</a>':'')+'</div>'}).join('')+'</div>';
+   its.map(function(r){return'<div class="mdr"><div class="mdt"><span class="dot" style="--c:'+COL[r.cat]+'"></span><b>'+esc(r.s)+'</b><span>'+r.cat+' · '+fN(r.n)+(r.n===1?' noticia':' noticias')+' · impacto promedio '+f1(r.avg)+' de 5</span></div>'+titularesHTML(titulares(r.rs,3),false)+(r.n>3?'<a href="#" class="vmas" data-vsub="'+esc(r.cat)+'|'+esc(r.s)+'">Ver las '+fN(r.n)+' noticias de este tema →</a>':'')+'</div>'}).join('')+'</div>';
 }
 function matriz5HTML(rk){
   var h='<div class="m5"><div class="ylab">Impacto →</div><div class="mg">';
@@ -262,7 +262,7 @@ VISTAS.region=function(X){
   return'<div class="p reghd"><div><label for="selDep">Selecciona dónde vives</label><select class="sel" id="selDep">'+opts+'</select></div><p class="frase">'+(m.n?'En '+periodoTxt(h)+' se publicaron <b>'+fN(m.n)+' noticias</b> sobre <b>'+DEPTO[dep]+'</b>'+(pv.length?compTxt(m.n,pv.length,h):'')+'. Su nivel de tensión es <b>'+m.pulso+' de 100 ('+b[2]+')</b>, '+cmp+' promedio nacional, que está en '+mn.pulso+'. '+cap(EXPLICA_NIVEL[b[2]])+'.':'No hay noticias sobre <b>'+DEPTO[dep]+'</b> en '+periodoTxt(h)+'. Prueba con un periodo más largo.')+'</p></div>'+
    '<div class="sec"><h2>Cómo te afecta cada foco</h2><span>noticias que mencionan '+DEPTO[dep]+'</span></div><div class="focos7 rgg">'+cards+resumenRegionHTML(rs,h,dep,m)+'</div>'+
    '<div class="grid st"><div class="p c5"><h3>Ubicación<span class="sub">'+DEPTO[dep]+' resaltado</span></h3>'+reg('mr',0,440,function(c,w,hh,T){return dMap(c,w,hh,T,aggDep(nac),[],dep)},TD)+'</div>'+
-   '<div class="p c7"><h3>Últimas noticias de '+DEPTO[dep]+'<span class="sub">ordenadas por impacto</span></h3><div class="scrl" style="max-height:440px">'+titularesHTML(titulares(rs,10),ADMIN)+'</div></div></div>'+
+   '<div class="p c7"><h3>Últimas noticias de '+DEPTO[dep]+'<span class="sub">ordenadas por impacto</span></h3><div class="scrl" style="max-height:440px">'+titularesHTML(titulares(rs,10),false)+'</div></div></div>'+
    '<p class="nota">Las recomendaciones son orientaciones generales según el tema de las noticias. Para decisiones concretas sigue siempre a las autoridades locales.</p>';
 };
 
@@ -333,7 +333,7 @@ var DESPUES=[];
   pintar=function(){
     var anim=S._anim;S._anim=0;
     var cambioVista=anim&&S.vista!==animarVista.ult;
-    if(S.vista!==animarVista.ult&&R.r==='demo'){try{api('evento',{v:S.vista}).then(function(j){if(j&&j.vence)R.exp=j.vence}).catch(function(){})}catch(e){}}
+
     var hacer=function(){_p.apply(this,arguments);DESPUES.forEach(function(f){try{f()}catch(e){console.error(e)}});if(anim)animarVista();animarVista.ult=S.vista};
     if(cambioVista&&animarVista.ult){
       hacer();window.scrollTo(0,0);
@@ -352,8 +352,7 @@ var INTRO={
  noticias:'La lista completa de titulares con su nivel de impacto, del más reciente al más antiguo.',
  boletin:'Un informe de tres páginas listo para compartir, armado con los filtros que tienes activos.',
  kpis:'Cómo se calcula cada dato del tablero. Si algo no se entiende, la explicación está aquí.',
- mapas:'Las mismas noticias cruzadas por lugar, tema y hora, para ver patrones de un vistazo.',
- accesos:'Quién ha usado el radar, cuánto tiempo y qué miró. Aquí creas, extiendes o revocas accesos de prueba.'
+ mapas:'Las mismas noticias cruzadas por lugar, tema y hora, para ver patrones de un vistazo.'
 };
 var CTX={
  'Resumen ejecutivo':'Las conclusiones principales del periodo, escritas a partir de los datos de abajo.',
@@ -402,7 +401,7 @@ var CTX={
 function filtrosTxt(){var o=[(S.f.h===24?'Último día':S.f.h===48?'Últimos 2 días':'Últimas '+S.f.h+' horas')];o.push(S.f.cats.length===CATS.length?'todos los focos':S.f.cats.length===1?S.f.cats[0]:S.f.cats.length+' focos');o.push(S.f.crit>1?'impacto '+S.f.crit+' o más':'todos los niveles de impacto');if(S.f.amb!=='Todos')o.push('alcance '+S.f.amb.toLowerCase());if(S.f.dep)o.push(DEPTO[S.f.dep]);if(S.f.q)o.push('búsqueda «'+S.f.q+'»');return o.join(' · ')}
 function ponerContexto(){
   var v=$('#vista');if(!v)return;
-  if(INTRO[S.vista]&&!v.querySelector('.vintro'))v.insertAdjacentHTML('afterbegin','<div class="vintro"><div><b>Qué ves aquí.</b> '+INTRO[S.vista]+'</div>'+(S.vista!=='accesos'&&S.vista!=='kpis'?'<div class="vf">Mostrando: '+esc(filtrosTxt())+'</div>':'')+'</div>');
+  if(INTRO[S.vista]&&!v.querySelector('.vintro'))v.insertAdjacentHTML('afterbegin','<div class="vintro"><div><b>Qué ves aquí.</b> '+INTRO[S.vista]+'</div>'+(S.vista!=='kpis'?'<div class="vf">Mostrando: '+esc(filtrosTxt())+'</div>':'')+'</div>');
   var keys=Object.keys(CTX).sort(function(a,b){return b.length-a.length});
   v.querySelectorAll('.p > h3, .sec > h2').forEach(function(h){var c=h.cloneNode(true);c.querySelectorAll('.sub,span').forEach(function(x){x.remove()});var tx=c.textContent.trim();
     var k=keys.find(function(k){return tx.indexOf(k)===0});if(!k)return;var ancla=h.parentElement.classList.contains('sec')?h.parentElement:h;var sig=ancla.nextElementSibling;if(sig&&sig.classList.contains('ctx'))return;ancla.insertAdjacentHTML('afterend','<p class="ctx">'+CTX[k]+'</p>')});
@@ -460,7 +459,7 @@ function marcarCoincidencias(q){if(!q)return;var nq=normT(q);if(nq.length<2)retu
       var m=document.createElement('mark');m.className='qm';var r=document.createRange();r.setStart(tn,i);r.setEnd(tn,i+nq.length);try{r.surroundContents(m)}catch(e){}})});
 }
 DESPUES.push(function(){
-  var v=$('#vista'),vi=v&&v.querySelector('.vintro');if(!vi||S.vista==='accesos'||S.vista==='kpis')return;
+  var v=$('#vista'),vi=v&&v.querySelector('.vintro');if(!vi||S.vista==='kpis')return;
   if(filtrosActivos()){var n=S.rows.filter(function(r){return r.ts>now()-S.f.h*H&&pasa(r)}).length;
     vi.classList.add('activo');vi.insertAdjacentHTML('afterbegin','<div class="res"><div class="rn"><b>'+fN(n)+'</b><span>'+(n===1?'noticia encontrada':'noticias encontradas')+'</span></div><div class="rt"><b>Tu resultado</b><span>'+esc(filtrosTxt())+'</span></div><button class="btn" id="rlimp" type="button">Quitar filtros</button></div>');
     marcarCoincidencias(S.f.q);
@@ -468,64 +467,20 @@ DESPUES.push(function(){
 });
 document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#rlimp')){var l=$('#flimp');if(l)l.click()}});
 
-/* ---------- alertas: campana, novedades y seguir noticias ---------- */
-var AL={lista:[],correo:'',activo:false,cargado:false};
-var STOP={'sobre':1,'entre':1,'desde':1,'hasta':1,'contra':1,'durante':1,'tras':1,'para':1,'porque':1,'cuando':1,'donde':1,'segun':1,'estos':1,'estas':1,'este':1,'esta':1,'tiene':1,'tienen':1,'nuevo':1,'nueva':1,'colombia':1,'anuncia':1,'despues':1,'antes':1,'otros':1,'todos':1};
-function claveVisto(){return'rc_visto_'+(R.r==='admin'?'admin':(R.n||'demo'))}
-function vistos(){try{return JSON.parse(localStorage.getItem(claveVisto())||'{}')}catch(e){return{}}}
-function guardarVistos(v){try{localStorage.setItem(claveVisto(),JSON.stringify(v))}catch(e){}}
-function coincide(a,r){var nt=normT(r.t);return normT(a.termino).split(' ').filter(function(w){return w.length>1}).every(function(w){return nt.indexOf(w)>=0})}
-function novedades(){var v=vistos(),o=[];AL.lista.forEach(function(a){var desde=Math.max(v[a.id]||0,a.creado||0);var hs=titulares((S.rows||[]).filter(function(r){return r.ts>desde&&coincide(a,r)}),5);hs.forEach(function(r){o.push({a:a,r:r})})});return o.sort(function(x,y){return y.r.ts-x.r.ts})}
-function pintarCampana(){var nv=novedades(),b=$('#cbadge');if(b){b.textContent=nv.length>9?'9+':nv.length;b.classList.toggle('on',nv.length>0)}
-  var p=$('#pcamp');if(!p||!$('#camp').classList.contains('abre'))return nv;
-  p.innerHTML='<h4>Alertas</h4><p class="nota">Te avisamos cuando salga una noticia con estas palabras. '+(AL.activo?'También te llega un correo.':'Por ahora el aviso aparece aquí con el tablero abierto; el correo se activa pronto.')+'</p>'+
-   '<div class="af"><label class="alab" for="aterm">¿Sobre qué quieres que te avisemos?</label><input id="aterm" maxlength="80" placeholder="Ej. Outlook, apagón Bogotá, paro camionero" value="'+esc(AL.pend||'')+'"><label class="alab" for="acor">¿A qué correo te enviamos el aviso?</label><input id="acor" type="email" maxlength="80" placeholder="tucorreo@empresa.com" value="'+esc(AL.correo||'')+'"'+(!ADMIN&&AL.correo?' readonly title="En el acceso de prueba los avisos llegan al correo con el que te registraste."':'')+'><button class="btn pri" id="acrea" type="button">Crear alerta</button></div>'+
-   '<div class="sh">Novedades</div>'+(nv.length?nv.slice(0,12).map(function(x){return'<div class="nv"><b>'+esc(x.r.t)+'</b><em>«'+esc(x.a.termino)+'» · '+x.r.cat+' · '+haceTxt(x.r.ts)+'</em></div>'}).join('')+'<button class="lnk" id="avisto" type="button" style="margin-top:8px">Marcar todo como visto</button>':'<p class="nota">Sin noticias nuevas para tus alertas.</p>')+
-   '<div class="sh">Mis alertas</div>'+(AL.lista.length?AL.lista.map(function(a){return'<div class="al"><b>«'+esc(a.termino)+'»</b><small>'+(a.correo?'correo':'en pantalla')+'</small><button class="btn mini" data-abor="'+esc(a.id)+'" type="button">Borrar</button></div>'}).join(''):'<p class="nota">Aún no tienes alertas.</p>');
-  return nv}
-function cargarAlertas(){return api('alertas_listar').then(function(j){if(!j||!j.ok)return;AL.lista=j.alertas||[];AL.correo=j.correo||'';AL.activo=!!j.correoActivo;AL.cargado=true;pintarCampana()}).catch(function(){})}
-function avisarNuevas(antes){var nv=novedades();if(nv.length>antes){var x=nv[0];avisar('Nueva noticia sobre «'+x.a.termino+'»: '+x.r.t);try{if(window.Notification&&Notification.permission==='granted')new Notification('Radar Noticias · «'+x.a.termino+'»',{body:x.r.t})}catch(e){}}pintarCampana()}
-function terminoDe(t){var ws=String(t).replace(/[«»"“”'‘’:;,.!?¿¡()|\-–—]/g,' ').split(/\s+/).filter(function(w){var n=normT(w);return n.length>=5&&!STOP[n]});return ws.slice(0,3).join(' ')}
-function terminoDeEl(c){var mk=c.querySelector('mark'),t=c.textContent,out=[];
-  var ws=String(t).replace(/[«»"“”'‘’:;,.!?¿¡()|\-–—]/g,' ').split(/\s+/).filter(Boolean),nom=[];
-  ws.forEach(function(w,i){var n=normT(w);if(i>0&&/^[A-ZÁÉÍÓÚÑ]/.test(w)&&n.length>=4&&!STOP[n]&&nom.indexOf(w)<0)nom.push(w)});
-  if(mk){var k=mk.textContent.trim();if(k.length>=3)out.push(k)}
-  nom.sort(function(a,b){return b.length-a.length});
-  nom.forEach(function(w){if(out.length<2&&normT(out.join(' ')).indexOf(normT(w))<0)out.push(w)});
-  if(out.length<2){var largas=ws.filter(function(w){var n=normT(w);return n.length>=6&&!STOP[n]&&normT(out.join(' ')).indexOf(n)<0}).sort(function(a,b){return b.length-a.length});if(largas[0])out.push(largas[0])}
-  return out.join(' ')}
-function crearAlerta(term,tipo,btn){if(!term||term.length<3){avisar('Escribe al menos tres letras');return}var cor=($('#acor')&&$('#acor').value.trim())||AL.correo||'';if(!cor){avisar('Escribe tu correo para enviarte el aviso');var k=$('#acor');if(k)k.focus();return}AL.pend='';
-  // Se muestra al instante; el servidor confirma por detrás y, si falla, se deshace.
-  var tmp={id:'tmp'+Date.now(),termino:term,correo:cor,tipo:tipo||'palabra',creado:Date.now(),pend:1};AL.lista=AL.lista.concat([tmp]);AL.correo=cor;
-  avisar('Alerta creada: «'+term+'». '+(AL.activo?'Te enviamos un correo de confirmación.':''));if(btn){btn.classList.add('ok');btn.textContent='Siguiendo'}pintarCampana();botonesSeguirRefrescar();var at=$('#aterm');if(at)at.value='';
-  api('alerta_crear',{termino:term,correo:cor,tipo:tipo||'palabra'}).catch(function(e){return{ok:false,error:'Sin conexión con el servidor'}}).then(function(j){if(!j||!j.ok){AL.lista=AL.lista.filter(function(a){return a.id!==tmp.id});pintarCampana();botonesSeguirRefrescar();avisar((j&&j.error)||'No se pudo crear la alerta');return}AL.lista=j.alertas;AL.correo=j.correo||cor;AL.activo=!!j.correoActivo;pintarCampana();botonesSeguirRefrescar();
-    try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}})}
-document.addEventListener('click',function(e){var t=e.target;if(!t.closest)return;
-  if(t.closest('#bcamp')){var c=$('#camp');c.classList.toggle('abre');if(c.classList.contains('abre')){if(!AL.cargado)cargarAlertas();pintarCampana()}return}
-  if(t.closest('#acrea')){crearAlerta(($('#aterm').value||'').trim(),'palabra');return}
-  if(t.closest('#avisto')){var v=vistos(),ah=now();AL.lista.forEach(function(a){v[a.id]=ah});guardarVistos(v);pintarCampana();return}
-  var bo=t.closest('[data-abor]');if(bo){var idb=bo.dataset.abor,antes=AL.lista;AL.lista=AL.lista.filter(function(a){return a.id!==idb});pintarCampana();botonesSeguirRefrescar();avisar('Alerta borrada');api('alerta_borrar',{id:idb}).then(function(j){if(j&&j.ok){AL.lista=j.alertas;pintarCampana();botonesSeguirRefrescar()}else{AL.lista=antes;pintarCampana();avisar('No se pudo borrar la alerta')}}).catch(function(){AL.lista=antes;pintarCampana();avisar('Sin conexión: no se borró la alerta')});return}
-  var sg=t.closest('.seguir');if(sg){e.preventDefault();e.stopPropagation();if(sg.classList.contains('ok'))return;var c=$('#camp');c.classList.add('abre');AL.pend=sg.dataset.term;(AL.cargado?Promise.resolve():cargarAlertas()).then(function(){pintarCampana();var a=$('#aterm'),k=$('#acor');if(a)a.value=AL.pend;if(k){k.focus();k.select()}window.scrollTo({top:0,behavior:'smooth'})});return}
-  if(!t.closest('#camp'))$('#camp')&&$('#camp').classList.remove('abre');
-},true);
-function botonesSeguir(){if(S.vista==='accesos')return;$$('#vista .tit .t, #vista .feed tr td:nth-child(4)').forEach(function(el){if((el.closest('.tit')||el).querySelector('.seguir'))return;var c=el.cloneNode(true);c.querySelectorAll('.pq,a.lk').forEach(function(x){x.remove()});var tm=terminoDeEl(c);if(!tm)return;
-  var ya=AL.lista.some(function(a){return normT(a.termino)===normT(tm)});var b='<button class="seguir'+(ya?' ok':'')+'" type="button" data-term="'+esc(tm)+'" title="Avísame cuando haya noticias sobre: '+esc(tm)+'">'+(ya?'Siguiendo':'🔔 Seguir')+'</button>';
-  var meta=el.classList.contains('t')&&el.parentElement.querySelector('.m');if(meta){var g=meta.querySelector('.tacc');if(!g){meta.insertAdjacentHTML('beforeend','<span class="tacc"></span>');g=meta.querySelector('.tacc')}g.insertAdjacentHTML('afterbegin',b);return}var g2=el.querySelector('.tacc');if(g2){g2.insertAdjacentHTML('afterbegin',b);return}el.insertAdjacentHTML('beforeend',b)})}
-var _p5=pintar;pintar=function(){S._antesNov=AL.cargado?novedades().length:0;_p5.apply(this,arguments)};
-DESPUES.push(function(){botonesSeguir();if(AL.cargado)avisarNuevas(S._antesNov||0)});
-setTimeout(function(){cargarAlertas().then(function(){botonesSeguir()})},1500);
+/* ---------- la campana lleva a «En vivo», donde cada quien sigue temas en su propio navegador, sin cuenta ni correo ---------- */
+document.addEventListener('click',function(e){if(!e.target.closest||!e.target.closest('#bcamp'))return;
+  S.vista='vivo';pintar();window.scrollTo(0,0);var q=$('#q41');if(q)q.focus({preventScroll:true})},true);
 
 /* Panorama más liviano: el tono y la distribución pasan a Indicadores */
 var _vInd=VISTAS.indicadores;
 VISTAS.indicadores=function(X){return _vInd(X)+'<div class="grid st"><div class="p c6"><h3>Tono de la cobertura<span class="sub">por foco</span></h3>'+sentimientoHTML(X.fc,null,X.cur)+'</div>'+
   '<div class="p c6"><h3>Distribución por nivel de impacto<span class="sub">'+fN(X.m.n)+' noticias</span></h3><div class="nvs">'+nivelesHTML(X.cur)+'</div></div></div>'};
 
-function botonesSeguirRefrescar(){$$('#vista .seguir').forEach(function(b){var ya=AL.lista.some(function(a){return normT(a.termino)===normT(b.dataset.term)});b.classList.toggle('ok',ya);b.textContent=ya?'Siguiendo':'🔔 Seguir'})}
 
 /* ====================== tu radar personal: temas, palabras y asistente ====================== */
 var PREF=(R.pref&&R.pref.focos&&R.pref.focos.length)?R.pref:null;
 function misTemas(){return PREF?PREF.focos.filter(function(c){return CATS.indexOf(c)>=0}):[]}
-function nombreCorto(){if(ADMIN)return'';var n=String(R.n||'').split(' · ')[0].trim();return n.split(/\s+/)[0]||''}
+function nombreCorto(){return''}
 function verMisTemas(){var t=misTemas();S.f.cats=t.length&&t.length<CATS.length?t.slice():CATS.slice()}
 if(PREF)verMisTemas();
 function esMisTemas(){var t=misTemas();return t.length>0&&t.length<CATS.length&&S.f.cats.length===t.length&&t.every(function(c){return S.f.cats.indexOf(c)>=0})}
@@ -553,7 +508,7 @@ function asistenteHTML(){
   var p2=top&&!todos&&tm.length>1?' El tema con más movimiento es <b>'+esc(top)+'</b> ('+fN(cnt[top])+').':'';
   var g=gr[0],p3=g?'<div class="as-g"><span class="cr c'+g.crit+'" style="--cc:'+CRC[g.crit]+'">'+g.crit+'</span><div><div class="as-l">Lo más grave en tus temas</div>'+(g.url?'<a href="'+esc(g.url)+'" target="_blank" rel="noopener noreferrer">'+esc(g.t)+'</a>':esc(g.t))+'<div class="as-m">'+esc(g.cat)+' · '+esc(g.src||'')+' · '+hhmm(g.ts)+'</div></div></div>':'';
   var pal=PREF&&PREF.palabras&&PREF.palabras.length?'<div class="as-p"><span class="as-l">Tus palabras</span>'+PREF.palabras.map(function(w){var n=S.rows.filter(function(r){return r.ts>ini&&normT(r.t).indexOf(normT(w))>=0}).length;return'<button class="as-w" data-vsub="'+esc((tm[0]||CATS[0]))+'|'+esc(w)+'" title="Ver noticias con «'+esc(w)+'»">'+esc(w)+' <b>'+n+'</b></button>'}).join('')+'</div>':'';
-  var nv=AL.cargado?novedades().length:0,pal2=nv?'<div class="as-n">Tienes <b>'+nv+'</b> '+(nv===1?'novedad':'novedades')+' en tus alertas. Ábrelas en la campana.</div>':'';
+  var pal2='';
   var acc=PREF?'<div class="as-b">'+(esMisTemas()?'<button class="btn" data-vertodo="1">Ver todos los temas</button>':(misTemas().length<CATS.length?'<button class="btn" data-mis="1">Ver solo mis temas</button>':''))+'<button class="btn" data-perfil="1">Editar mis temas</button></div>'
     :'<div class="as-b"><button class="btn pri" data-perfil="1">Personalizar mi radar</button></div>';
   return'<div class="p asist"><div class="as-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5" opacity=".5"/><path d="M12 12l6-4.5"/><circle cx="15.5" cy="7" r="1.3" fill="currentColor" stroke="none"/></svg></div><div class="as-c"><div class="as-t">Tu radar personal</div><p class="as-x">'+p1+p2+'</p>'+p3+pal+pal2+(PREF?'':'<p class="as-x as-s">Elige tus temas y palabras: el resumen, los titulares y las alertas se ajustan a lo que te importa.</p>')+'</div>'+acc+'</div>';
@@ -570,10 +525,7 @@ function abrirPerfil(primera){cerrarPerfil();var tm=PREF?misTemas():CATS.slice()
    '<div class="mp-b"><button class="btn" data-pcerrar="1">'+(primera?'Ahora no':'Cancelar')+'</button><button class="btn pri" data-pguardar="1">Guardar</button></div></div>';
   document.body.appendChild(d);requestAnimationFrame(function(){d.classList.add('abre')});var c=d.querySelector('[data-pt]');if(c)c.focus()}
 function cerrarPerfil(){var d=$('#perfil');if(d)d.remove()}
-function guardarPerfil(){var focos=$$('#perfil [data-pt].on').map(function(b){return b.dataset.pt});if(!focos.length){avisar('Elige al menos un tema');return}
-  var palabras=($('#mpw').value||'').split(',').map(function(x){return x.replace(/[<>"'`\\]/g,'').trim()}).filter(function(x){return x.length>=3}).slice(0,3),avisos=$('#mpa').checked;
-  var antes=PREF;PREF={focos:focos,palabras:palabras};verMisTemas();cerrarPerfil();pintar();avisar('Listo: tu radar quedó ajustado'+(avisos&&palabras.length?' y tus alertas creadas':'')+'.');
-  api('preferencias',{pref:PREF,avisos:avisos}).then(function(j){if(!j||!j.ok){PREF=antes;pintar();avisar((j&&j.error)||'No se pudo guardar');return}PREF=j.pref;if(j.alertas){AL.lista=j.alertas;AL.cargado=true;pintarCampana();botonesSeguirRefrescar()}}).catch(function(){PREF=antes;pintar();avisar('Sin conexión: no se guardaron tus temas')})}
+function guardarPerfil(){/* v22.js: el radar personal se guarda solo en el navegador */}
 document.addEventListener('keydown',function(e){if(e.key==='Escape')cerrarPerfil()});
 // Primera vez de una cuenta de prueba sin temas: se le ofrece armar su radar.
-if(!ADMIN&&!PREF)setTimeout(function(){if(S.cargado&&!$('#perfil'))abrirPerfil(true)},2500);
+if(!PREF)setTimeout(function(){if(S.cargado&&!$('#perfil'))abrirPerfil(true)},2500);

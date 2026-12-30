@@ -8,7 +8,7 @@ var LINEA37 = {
   secop: { n: 'SECOP', v: ['secopres', 'secop'], ini: 'secopres' },
   todo: { n: 'Todo', v: ['hoy', 'resumen', 'noticias', 'secopres', 'secop'], ini: 'hoy' }
 };
-TABS = [['hoy', 'Resumen'], ['resumen', 'Por tema'], ['noticias', 'Noticias'], ['secopres', 'Contratación'], ['secop', 'Ofertas abiertas']].concat(ADMIN ? [['accesos', 'Accesos']] : []);
+TABS = [['hoy', 'Resumen'], ['resumen', 'Por tema'], ['noticias', 'Noticias'], ['secopres', 'Contratación'], ['secop', 'Ofertas abiertas']];
 (function () {
   var css =
     ':root{--li:rgba(0,0,0,.25);--dat:#A9CBEA;--cal:#8DB8DF;--acc:#A9CBEA;--accrgb:169,203,234;--bg:#16202B;--panel:#1F2C3A;--panel2:#2A3A4B;--ink:#EFF5FB;--mute:#B7C8D9;--dim:#93A7BA;--line:rgba(170,198,224,.10);--line2:rgba(170,198,224,.18);--lado:#121B25;--lado2:#2A3A4B;--ladot:#B7C8D9;--ladoh:#FFFFFF;--ale:#DF8A78}' +
@@ -40,7 +40,7 @@ TABS = [['hoy', 'Resumen'], ['resumen', 'Por tema'], ['noticias', 'Noticias'], [
     '#btema{padding:3px!important;gap:2px!important}#btema>span{display:flex;align-items:center;gap:6px;padding:7px 11px;border-radius:9px;color:var(--dim)}#btema>span.on{background:var(--panel2);color:var(--ink)}#btema svg{width:16px;height:16px}' +
     '.li37{display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--li)}.li37 button{all:unset;cursor:pointer;flex:1;text-align:center;font:600 13px var(--sans);color:var(--ladot);padding:8px 4px;border-radius:9px}.li37 button:hover{color:var(--ladoh)}.li37 button[aria-pressed="true"]{background:#A5C8E8;color:#1D2B3A}.li37 button:focus-visible,.la37 .tabs button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}' +
     '.la37{display:none}' +
-    'body[data-linea="noticias"] .tabs [data-tab^="secop"],body[data-linea="noticias"] #bnav [data-tab^="secop"],body[data-linea="secop"] .tabs button:not([data-tab^="secop"]):not([data-tab="accesos"]),body[data-linea="secop"] #bnav button:not([data-tab^="secop"]):not([data-tab="accesos"]){display:none!important}' +
+    'body[data-linea="noticias"] .tabs [data-tab^="secop"],body[data-linea="noticias"] #bnav [data-tab^="secop"],body[data-linea="secop"] .tabs button:not([data-tab^="secop"]),body[data-linea="secop"] #bnav button:not([data-tab^="secop"]){display:none!important}' +
     '@media (min-width:1000px){body{padding-left:226px}.la37{position:fixed;left:0;top:0;bottom:0;width:226px;background:var(--lado);padding:26px 16px 20px;display:flex;flex-direction:column;gap:22px;z-index:40}' +
     '.la37 .logo{cursor:pointer;padding:0 6px;display:block}.la37 .logo svg{height:46px;width:auto}' +
     '.la37 .tabs{display:grid!important;gap:4px;margin:0!important;padding:0;border:0;background:none;overflow:visible;position:static}.la37 .tabs button,body.light .la37 .tabs button{all:unset;box-sizing:border-box;cursor:pointer;display:block;padding:12px 14px;border-radius:11px;font:600 15px var(--sans);color:var(--ladot);background:none;box-shadow:none}.la37 .tabs button:hover{color:var(--ladoh)}.la37 .tabs button.on,body.light .la37 .tabs button.on{background:var(--lado2);color:var(--ladoh)}' +
@@ -62,7 +62,7 @@ function ponerLinea37(k, ir) {
   if (!LINEA37[k]) k = 'todo';
   S.linea = k; document.body.dataset.linea = k;
   document.querySelectorAll('.li37 button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.li37 === k)); });
-  if (LINEA37[k].v.indexOf(S.vista) < 0 && S.vista !== 'accesos') S.vista = LINEA37[k].ini;
+  if (LINEA37[k].v.indexOf(S.vista) < 0) S.vista = LINEA37[k].ini;
   if (ir) { pintar(); window.scrollTo(0, 0); }
 }
 /* Periodo: en el computador es un filtro más de la fila de arriba y vale para todas las vistas de noticias. */
@@ -103,7 +103,7 @@ function ubicar37() {
   window.addEventListener('resize', ubicar37);
   // Un enlace interno puede llevar a la otra línea: entonces se muestran las dos.
   var pi = pintar;
-  pintar = function () { if (S.linea && S.linea !== 'todo' && S.vista !== 'accesos' && LINEA37[S.linea].v.indexOf(S.vista) < 0) ponerLinea37('todo'); return pi.apply(this, arguments); };
+  pintar = function () { if (S.linea && S.linea !== 'todo' && LINEA37[S.linea].v.indexOf(S.vista) < 0) ponerLinea37('todo'); return pi.apply(this, arguments); };
   DESPUES.push(ubicar37); DESPUES.push(periodo37);
   DESPUES.push(function () { var n = { hoy: 'Resumen', resumen: 'Por tema', secopres: 'Contratos', secop: 'Ofertas' }; Object.keys(n).forEach(function (k) { var b = document.querySelector('#bnav [data-tab="' + k + '"] span'); if (b) b.textContent = n[k]; }); });
   DESPUES.push(function () { document.body.dataset.v = S.vista; $$('#tabs button').forEach(function (b) { if (b.dataset.tab === S.vista) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); });
@@ -181,7 +181,7 @@ VISTAS.hoy = (function (prev) {
     // Sin ofertas en pantalla, ese lugar es para cuántos medios cuentan cada noticia.
     var cob = [].filter.call(d.querySelectorAll('section.pz21'), function (e) { var t = e.querySelector('h3'); return t && t.textContent.trim() === 'Cuántos medios cuentan cada noticia'; })[0];
     if (cob) { var sb = cob.querySelector('.sb21'); if (sb) sb.textContent = 'Toca un trozo para filtrar.'; }
-    var html = cab + '<div class="k37">' + k(fN(medios), medios === 1 ? 'medio publicó' : 'medios publicaron') + k(Math.round(graves / hs.length * 100) + '\u00a0%', 'son noticias graves') + k(fN(hs.filter(function (h) { return h.medios >= 3; }).length), 'salieron en 3 medios o más') + (ab ? k(fN(ab.length), 'ofertas del Estado abiertas', 'data-tab="secop"') : k(fN(deps), deps === 1 ? 'departamento' : 'departamentos')) + '</div>' +
+    var html = cab + '<div class="k37">' + k(fN(medios), medios === 1 ? 'medio publicó' : 'medios publicaron') + k(Math.round(graves / hs.length * 100) + '\u00a0%', 'son noticias graves') + k(fN(hs.filter(function (h) { return h.medios >= 3; }).length), 'salieron en 3 medios o más') + (ab ? k(fN(ab.length), 'ofertas del Estado, publicadas hasta el ' + esc(dia15(SC15.corte)), 'data-tab="secop"') : k(fN(deps), deps === 1 ? 'departamento' : 'departamentos')) + '</div>' +
       '<div class="a37">' + caja(temas37(hs, todas)) + caja('<div class="cz37"><h3>Dónde está pasando</h3>' + (S.f.dep ? '<button type="button" class="q37" data-d19="' + S.f.dep + '">Ver todo el país</button>' : '') + '</div>' + mapa37()) + caja('<div class="cz37" style="margin-bottom:14px"><h3>Lo más contado</h3><button type="button" class="q37" data-tab="noticias">Ver todas</button></div>' + lista37(hs)) + '</div>' +
       '<div class="b37">' + tiempo21(hs) + caja('<h3 style="margin-bottom:12px">Qué tan grave es</h3>' + grave37(hs)) + caja(ab ? '<div class="cz37" style="margin-bottom:12px"><h3>Ofertas que cierran</h3><button type="button" class="q37" data-tab="secop">Ver ofertas</button></div>' + cierres37(ab) : cob ? cob.innerHTML : '') + '</div>';
     // Lo que ya se muestra arriba sale de la parte de abajo.
