@@ -15,7 +15,7 @@ Un dato recorre siempre el mismo camino: fuente, recolector, almacén, API y tab
 
 Las dos clasifican con `catalogos.py` y deciden qué es nuevo con la misma función, `elegir_nuevas`. Pueden escribir a la vez porque la rápida nunca mueve ni pisa filas. La completa relee la hoja antes de poner fotos, para que cada una caiga en su fila.
 
-La foto llega de tres formas: en el RSS o el mapa del medio, o leyendo la etiqueta `og:image` de la nota (`fotos.py`). La rápida la busca para cada nota nueva, con un tope de 12 segundos; la completa termina lo que falte, con un tope de 90. Se respeta el robots.txt. En la hoja, `ninguna` es «aún sin leer» y `revisada` es «la página no declara una foto propia». Las notas que solo llegan por Google Noticias no traen la dirección del medio y quedan sin foto.
+La foto llega de tres formas: en el RSS o el mapa del medio, o leyendo la etiqueta `og:image` de la nota (`fotos.py`). La rápida la busca para cada nota nueva, con un tope de 12 segundos; la completa termina lo que falte, con un tope de 90. Se respeta el robots.txt. En la hoja, `ninguna` es «aún sin leer» y `revisada` es «la página no declara una foto propia». Las notas que solo llegan por Google Noticias no traen la dirección del medio: `enlaces.py` busca el mismo titular en la portada y en los mapas del medio, guarda esa dirección y así se les puede leer la foto. Las que no aparecen ahí quedan sin foto.
 
 Google Noticias se queda cada 30 minutos a propósito: pedirle más seguido arriesga un bloqueo.
 
