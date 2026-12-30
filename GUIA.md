@@ -78,7 +78,7 @@ El robots.txt de news.google.com no permite leer `/rss/search`. Es la única fue
 El plan para cerrarla:
 
 1. Sumar el canal directo (RSS o mapa de noticias) de cada medio verificado que lo tenga y cuyo robots.txt lo permita. Están en `MEDIOS_RSS`, `MAPAS_NOTICIAS` y `FUENTES_SITEMAP` de `catalogos.py`.
-2. Medir cada día qué parte de las noticias llega solo por Google Noticias. Sale en la hoja ESTADO, fila `google`.
+2. Medir cada día qué parte de las noticias llega solo por Google Noticias. Sale en la hoja ESTADO, fila `google`. Desde el 30 de diciembre de 2026 esa cifra baja también porque `enlaces.py` cambia el enlace de Google por el del medio cuando encuentra el mismo titular en su portada: una nota así se descubrió por Google. Antes de apagar la fuente hay que comprobar que esos medios ya tengan canal directo.
 3. Cuando esa parte baje del 20 %, apagar Google Noticias en `noticias_etl.py` y en `historico.py`.
 
 YouTube ya no se lee: su robots.txt cierra `/feeds/videos.xml`.

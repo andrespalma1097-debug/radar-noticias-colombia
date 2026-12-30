@@ -6,7 +6,7 @@ etiqueta og:image, la misma que leen WhatsApp y las redes sociales para armar la
 Reglas:
     · Se respeta el robots.txt de cada sitio y se identifica como RadarNoticias.
     · Un sitio se lee de a una página, con pausa. Sitios distintos van en paralelo.
-    · Solo se baja el encabezado de la página, nunca la nota ni la foto: el tablero muestra la foto desde el medio.
+    · Casi siempre basta el encabezado de la página. La foto no se copia: el tablero la muestra desde el medio.
     · Hay un tope de tiempo. Lo que no alcanza queda para la siguiente vuelta.
     · Una imagen repetida en varias notas del mismo medio es su logo o su portada genérica, y no se usa.
 """
@@ -46,30 +46,49 @@ def de_pagina(pagina, base):
         if nombre in _ORDEN and a.get("content") and nombre not in vistas:
             vistas[nombre] = a["content"]
     for nombre in _ORDEN:
-        u = html.unescape(vistas.get(nombre, "")).strip()
-        if not u:
-            continue
-        u = urllib.parse.urljoin(base, u)
-        if u.startswith("http://"):
-            u = "https://" + u[7:]
-        if u.startswith("https://") and not re.search(r"[\s\"'<>]", u) and len(u) <= 900 and not generica(u):
+        u = limpia_foto(vistas[nombre], base) if vistas.get(nombre) else ""
+        if u:
             return u
     return ""
 
 
-def encabezado(url, agente, espera=8):
-    """Baja la página solo hasta </head>."""
+def limpia_foto(u, base):
+    u = urllib.parse.urljoin(base, html.unescape(u or "").strip())
+    if u.startswith("http://"):
+        u = "https://" + u[7:]
+    return u if u.startswith("https://") and not re.search(r"[\s\"'<>]", u) and len(u) <= 900 and not generica(u) else ""
+
+
+def del_cuerpo(pagina, base):
+    """Para sitios que no declaran la foto (varias entidades del Estado): la primera imagen después del titular de la nota."""
+    h1 = next((m for m in re.finditer(r"<h1\b[^>]*>(.*?)</h1>", pagina, re.I | re.S) if len(re.sub(r"<[^>]+>|\s+", " ", m.group(1)).strip()) >= 25), None)
+    if not h1:
+        return ""
+    for tag in re.findall(r"<img\b[^>]*>", pagina[h1.end():h1.end() + 9000], re.I):
+        a = {k.lower(): b or c or d for k, b, c, d in _RX_ATR.findall(tag)}
+        ancho = re.match(r"\d+", a.get("width", ""))
+        src = a.get("data-src") or a.get("src") or ""
+        if (ancho and int(ancho.group()) < 250) or re.search(r"\.svg|avatar|autor|author|perfil|icon|share|whatsapp|facebook|twitter|banner|publicidad|pixel", src, re.I):
+            continue
+        u = limpia_foto(src, base)
+        if u:
+            return u
+    return ""
+
+
+def encabezado(url, agente, espera=8, completa=False):
+    """Baja la página solo hasta </head>, o entera si se pide."""
     req = urllib.request.Request(url, headers={"User-Agent": agente, "Accept": "text/html"})
     with urllib.request.urlopen(req, timeout=espera) as r:
         zip_ = zlib.decompressobj(47) if (r.headers.get("Content-Encoding") or "").lower() in ("gzip", "deflate") else None
         datos, leidos = b"", 0
-        while leidos < TOPE:
+        while leidos < (TOPE * 3 if completa else TOPE):
             parte = r.read(32768)
             if not parte:
                 break
             leidos += len(parte)
             datos += zip_.decompress(parte) if zip_ else parte
-            if b"</head" in datos[-(len(parte) * 12 + 16):].lower():
+            if not completa and b"</head" in datos[-(len(parte) * 12 + 16):].lower():
                 break
         return datos.decode("utf-8", "replace")
 
@@ -96,7 +115,11 @@ def buscar(enlaces, segundos, permitido, agente, leer=encabezado):
                     continue
                 if n:
                     time.sleep(PAUSA)
-                hallado[u] = de_pagina(leer(u, agente), u)
+                foto = de_pagina(leer(u, agente), u)
+                if not foto and re.search(r"\.gov\.co$|\.mil\.co$", urllib.parse.urlsplit(u).netloc):
+                    time.sleep(PAUSA)
+                    foto = del_cuerpo(leer(u, agente, completa=True), u)
+                hallado[u] = foto
                 seguidos = 0
             except Exception as ex:  # un sitio con problemas no frena a los demás
                 seguidos += 1

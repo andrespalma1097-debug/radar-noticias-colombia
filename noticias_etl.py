@@ -36,6 +36,7 @@ import gspread
 from gspread.utils import ValueInputOption, ValueRenderOption
 
 import catalogos as cat
+import enlaces
 import fotos
 
 ZONA = ZoneInfo("America/Bogota")
@@ -195,6 +196,9 @@ def armar(entrada, categoria, subcat, publicado=None):
     o si la noticia de un departamento no encaja en ningún tema."""
     enlace = entrada.get("link", "")
     titulo, fuente = separar_fuente(entrada)
+    sitio = str((entrada.get("source") or {}).get("href") or "")
+    if sitio.startswith("http"):
+        SITIOS[texto_seguro(fuente)] = sitio  # Google Noticias dice cuál es el sitio de cada medio
     if not enlace or not titulo:
         return None
     if not str(enlace).startswith(("https://", "http://")):
@@ -229,6 +233,7 @@ def armar(entrada, categoria, subcat, publicado=None):
 
 
 DESCARTES = Counter()
+SITIOS = {}  # medio: su página, según Google Noticias
 
 
 def descargar(consulta):
@@ -940,6 +945,26 @@ def fotos_de_notas(notas, segundos):
     print(f"Fotos leídas en la nota: {sum(1 for f in halladas.values() if f)} de {len(faltan)} que llegaron sin foto")
 
 
+def enlaces_propios(hoja, cols, segundos=75, dias=2):
+    """Notas que solo llegaron por Google Noticias: se busca el mismo titular en la portada del medio y se guarda su dirección."""
+    hoy, filas, pendientes = datetime.now(ZONA).date(), {}, {}
+    for i, (f, e, t, d) in enumerate(zip(cols["fuente"], cols["enlace"], cols["titulo"], cols["fecha"])):
+        dia, origen = a_fecha(d), SITIOS.get(str(f))
+        if not origen or "news.google.com/" not in str(e) or dia is None or (hoy - dia).days > dias:
+            continue
+        filas.setdefault((origen, str(t)), []).append(i)
+        pendientes.setdefault(origen, []).append(str(t))
+    halladas = enlaces.buscar(pendientes, segundos, permitido, pedir)
+    le, cambios = letra("enlace"), []
+    for k, u in halladas.items():
+        for i in filas[k]:
+            cols["enlace"][i] = u
+            cambios.append({"range": f"{le}{i + 2}", "values": [[u]]})
+    for k in range(0, len(cambios), 1000):
+        hoja.batch_update(cambios[k:k + 1000], value_input_option=ValueInputOption.raw)
+    print(f"Enlaces propios: {len(halladas)} de {len(filas)} notas de Google Noticias, en {len(pendientes)} sitios")
+
+
 def fotos_pendientes(hoja, cols, segundos=90, dias=2):
     """Lo mismo para las filas que ya están en la hoja, de la más nueva a la más vieja. Solo escribe la celda de la foto."""
     hoy, filas = datetime.now(ZONA).date(), {}
@@ -1096,6 +1121,10 @@ def main():
     cols = leer_columnas(hoja_n)
     poner_fotos_existentes(hoja_n, cols)
     try:
+        enlaces_propios(hoja_n, cols)
+    except Exception as e:
+        print(f"Enlaces propios no disponibles: {type(e).__name__}: {str(e)[:200]}")
+    try:
         fotos_pendientes(hoja_n, cols)
     except Exception as e:  # las fotos nunca tumban la carga
         print(f"Fotos pendientes no disponibles: {type(e).__name__}: {str(e)[:200]}")
@@ -1104,7 +1133,7 @@ def main():
     marcar_estado(libro, 2, "noticias", f"{len(cols['id']) - antes} nuevas · {len(cols['id'])} en la hoja")
     try:
         g, n, pct = parte_google(cols, hoy)
-        marcar_estado(libro, 9, "google", f"{pct} % solo por Google Noticias · {g} de {n} en 7 días · se apaga bajo 20 %")
+        marcar_estado(libro, 9, "google", f"{pct} % con enlace de Google Noticias · {g} de {n} en 7 días")
     except Exception as e:  # la medida nunca tumba la carga
         print(f"Medida de Google Noticias no disponible: {e}")
 
