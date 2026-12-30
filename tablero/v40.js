@@ -55,6 +55,8 @@ function elegir40(i) {
     '.bs27 .rs27,.pcamp,.pe37 .fe35{border:0!important;border-radius:18px!important;box-shadow:0 24px 60px -18px rgba(29,43,58,.45)!important;background:var(--panel)!important}.bs27 .rs27{padding:10px!important;top:50px!important}.rs27 h5{margin:8px 11px 4px!important;font:600 13px var(--sans)!important}.rs27 button,.rs27 a{border-radius:11px!important;padding:10px 11px!important}.rs27 p{margin:10px 11px!important}' +
     '.pe37 .fe35{padding:16px!important;gap:12px!important}.fe35 input{height:42px;border:0!important;border-radius:12px!important;background:var(--panel2)!important;color:var(--ink);padding:0 12px!important;font:500 14.5px var(--sans)!important;box-sizing:border-box}.fe35 button{border:0!important;border-radius:12px!important;min-height:42px;padding:0 18px!important}' +
     '.pcamp{padding:18px!important}.pcamp h4{font:650 17px var(--disp)!important}.pcamp input,.pcamp textarea{height:42px;border:0!important;border-radius:12px!important;background:var(--panel2)!important;color:var(--ink)!important;font:500 14.5px var(--sans)!important;padding:0 13px!important}.pcamp .af button{border:0!important;border-radius:12px!important;min-height:42px;background:#3E78AB!important;color:#fff!important;font:600 14px var(--sans)!important}.pcamp .sh{letter-spacing:0!important;text-transform:none!important;font:600 13.5px var(--sans)!important}' +
+    // La cabecera siempre cabe en una fila, con o sin barra de desplazamiento
+    '@media (min-width:1000px){body:not([data-v^="secop"]) .top .wrap{flex-wrap:nowrap!important}body:not([data-v^="secop"]) .top .bs27{min-width:0;flex-shrink:1}.top .camp,.top .live{flex:none}}@media (min-width:1000px) and (max-width:1500px){.top #liveTxt{display:none}.top .live{padding:0 4px!important}}@media (min-width:1000px) and (max-width:1320px){.top #barra .grp{flex-basis:98px}.top #barra .sel,.top #barra #sc,.md39 button{font-size:13px!important}}@media (min-width:1000px) and (max-width:1090px){.top #barra .grp{flex-basis:88px}.top .live{display:none}}' +
     '@media (max-width:999px){@keyframes sale40{from{transform:translateY(40px);opacity:0}}#app select{background-position:right 9px center!important;padding-right:22px!important}#q39,#q40,.fe35 input,.pcamp input{height:46px!important;font-size:16px!important}.op40{padding:13px 12px;font-size:16px}.pa40{max-height:74vh;max-height:74dvh}#app .bo24 select{height:44px;font-size:15px}}@media (prefers-reduced-motion:reduce){.pa39{animation:none}}';
   document.head.appendChild(st);
   document.addEventListener('click', function (e) {
@@ -88,4 +90,15 @@ function elegir40(i) {
   window.addEventListener('resize', lugar40); window.addEventListener('scroll', function (e) { if (!P40.hidden && !(e.target.closest && e.target.closest('.pa40')) && window.innerWidth >= 1000) lugar40(); }, { passive: true, capture: true });
   // Un filtro puesto se pinta igual que «Medios». Ordenar no es filtrar.
   DESPUES.push(function () { $$('#app select').forEach(function (s) { s.classList.toggle('si40', s.selectedIndex > 0 && !!s.value && !/ord/i.test((s.dataset.s15f || '') + (s.dataset.f || '')) && !!s.closest('#barra,.fi38')); }); if (!P40.hidden) lugar40(); });
+})();
+
+/* ================= v0.98 · Marca viva y cambio de modo suave =================
+   El logo es un solo dibujo con colores en variables; al pasar de claro a oscuro cambia de tono poco a poco. */
+(function () {
+  var st = document.createElement('style');
+  st.textContent = 'body:not(.light) .logo{--lgb:#A9CBEA;--lgo:#20405E;--lgc:#D9654F;--lgt:#EAF3FB;--lgs:#A9CBEA}.la37 .logo{padding:0 2px!important}.la37 .logo svg{height:auto!important;width:100%!important;max-width:194px!important}' +
+    '@media (max-width:480px){.top #liveTxt{display:none!important}}';
+  document.head.appendChild(st);
+  // Quien pidió menos movimiento en su equipo ve el logo quieto
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) $$('.lgv').forEach(function (g) { g.pauseAnimations(); });
 })();
