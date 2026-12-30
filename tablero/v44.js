@@ -13,9 +13,9 @@ function fuente44() {
 }
 function aviso44() {
   if (SC15.estado !== 'listo' || !SC15.corte) return '';
-  var dias = Math.round((Date.parse(dia18(now())) - Date.parse(dia18(SC15.corte))) / 864e5), hoy = F44.act && bog35(F44.act) === bog35(now());
-  return '<div class="av44' + (dias > 2 ? ' ta44' : '') + '" role="note"><i></i><div><b>' + (dias < 1 ? 'Ofertas publicadas hasta hoy' : 'Ofertas publicadas hasta el ' + esc(dia15(SC15.corte)) + (dias === 1 ? ', ayer' : ', hace ' + fN(dias) + ' días')) + '</b>' +
-    '<p>' + (F44.act ? 'El Estado actualizó esta base ' + (hoy ? 'hoy' : 'el ' + esc(dia15(F44.act))) + ' a las ' + hhmm(F44.act) + '. ' : '') + (dias > 1 ? 'La entrega con días de atraso; las ofertas más nuevas solo están en SECOP II. ' : '') + 'El radar la revisa cada 5 minutos.</p></div>' +
+  var dias = Math.round((Date.parse(dia18(now())) - Date.parse(dia18(SC15.corte))) / 864e5);
+  return '<div class="av44' + (dias > 2 ? ' ta44' : '') + '" role="note"><i></i><div><b>' + (dias < 1 ? 'Ofertas al día' : 'Ofertas hasta el ' + esc(dia15(SC15.corte)) + (dias === 1 ? ', ayer' : ', hace ' + fN(dias) + ' días')) + '</b>' +
+    '<p>' + (dias > 1 ? 'Es lo último que el Estado ha entregado al público. Lo de estos días todavía está solo en SECOP II.' : 'El radar revisa la base oficial cada 5 minutos.') + '</p></div>' +
     '<a href="' + OFI44 + '" target="_blank" rel="noopener noreferrer">Buscar en SECOP II</a></div>';
 }
 DESPUES.push(function () {

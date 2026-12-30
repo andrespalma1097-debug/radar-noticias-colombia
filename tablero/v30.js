@@ -122,11 +122,8 @@ VISTAS.noticias = (function (prev) {
     var orden = porMedios20, html;
     if (S.o30 === 'recientes') porMedios20 = function (a, b) { return b.t0 - a.t0 || b.medios - a.medios; };
     try { html = prev.call(this, X); } finally { porMedios20 = orden; }
-    var bot = function (k, t) { return '<button type="button" data-o30="' + k + '" class="' + (S.o30 === k ? 'on' : '') + '" aria-pressed="' + (S.o30 === k) + '">' + t + '</button>'; };
-    return html.replace(' · primero las que más medios cuentan</p></div>', '</p></div><div class="or30"><span>Ordenar:</span><div role="group" aria-label="Orden de las noticias">' + bot('medios', 'Más medios primero') + bot('recientes', 'Más recientes primero') + '</div></div>');
+    var op = function (k, t) { return '<option value="' + k + '"' + (S.o30 === k ? ' selected' : '') + '>' + t + '</option>'; };
+    return html.replace(' · primero las que más medios cuentan</p></div>', '</p><div class="or30"><select id="so30" data-f="orden" aria-label="Ordenar noticias">' + op('medios', 'Más medios primero') + op('recientes', 'Más recientes primero') + '</select></div></div>');
   };
 })(VISTAS.noticias);
-document.addEventListener('click', function (e) {
-  var b = e.target && e.target.closest && e.target.closest('[data-o30]'); if (!b) return;
-  e.preventDefault(); e.stopPropagation(); S.o30 = b.getAttribute('data-o30'); S.n19N = {}; pintar();
-}, true);
+document.addEventListener('change', function (e) { if (e.target.id !== 'so30') return; S.o30 = e.target.value; S.n19N = {}; pintar(); });

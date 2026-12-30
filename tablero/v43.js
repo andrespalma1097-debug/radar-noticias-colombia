@@ -62,7 +62,6 @@ function pone43() {
     var v = NAV43[S.linea] || NAV43.todo; [].forEach.call(nav.querySelectorAll('[data-tab]'), function (x) { x.classList.toggle('no43', v.indexOf(x.dataset.tab) < 0); });
     m.classList.toggle('on', v.indexOf(S.vista) < 0); nav.scrollLeft = 0;
   }
-  [].forEach.call(document.querySelectorAll('#vista .or30 button'), function (x) { x.textContent = x.textContent.replace(' primero', ''); });
 }
 DESPUES.push(pone43);
 document.addEventListener('click', function (e) {
