@@ -234,7 +234,7 @@ PALABRAS_SUBCAT = {
     "Salarios y pensiones": ["salario", "minimo", "pension", "colpensiones", "fondos de pensiones", "prima", "aumento salarial", "cesantias"],
     "Derechos laborales": ["reforma laboral", "trabajador", "laboral", "sindicat", "huelga", "despido", "jornada laboral",
         "horas extra", "recargo", "ministerio del trabajo", "mintrabajo"],
-    "Producción agrícola": ["agricult", "agro\\b", "agricola", "cosecha", "cafe\\b", "cafeter", "arroz", "papa\\b", "platano", "banano",
+    "Producción agrícola": ["agricult", "agro\\b", "agricola", "cosecha", "cafe\\b", "cafeter", "arroz", "la papa\\b", "papas\\b", "papa (?:pastusa|criolla|capira|sabanera)", "(?:cultivos?|precio|bultos?|kilos?|productores|siembra) de papa\\b", "paper[oa]s?\\b", "platano", "banano",
         "flores", "aguacate", "cacao", "palma", "fertilizante", "cultivo", "caficultor", "productores agricolas", "federacion de cafeteros"],
     "Ganadería y alimentos": ["ganader", "ganado", "leche", "carne", "pollo", "huevo", "fedegan", "pesca", "alimentos",
         "seguridad alimentaria", "abastecimiento"],
