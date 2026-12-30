@@ -179,3 +179,10 @@ def test_palabra_dura_que_no_es_hecho_grave():
     assert n("Sin muertos: atentado con carro bomba en Cauca") == 5
     assert n("Hallan sin vida a la niña desaparecida en Sesquilé") == 4
     assert n("Yahir Acuña, capturado por presunta corrupción") == 4
+
+
+def test_el_papa_no_es_un_cultivo():
+    import catalogos as cat
+    assert cat.clasificar_categoria("El papa interviene en la crisis entre Cuba y Estados Unidos y pide frenar la violencia") != "Agro y campo"
+    assert cat.clasificar_categoria("Sube el precio de la papa por las heladas en Boyacá") == "Agro y campo"
+    assert cat.clasificar_categoria("Productores de papa pastusa piden ayuda") == "Agro y campo"
