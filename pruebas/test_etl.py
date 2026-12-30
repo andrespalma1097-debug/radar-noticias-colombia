@@ -151,3 +151,17 @@ def test_fuentes_excluidas():
         assert cat.fuente_excluida(f) and not cat.fuente_confiable(f)
     for f in ("Ministerio de Ambiente y Desarrollo Sostenible", "Presidencia de la República", "Bogota.gov.co", "Procuraduria General de la Nación", "El Tiempo"):
         assert not cat.fuente_excluida(f) and cat.fuente_confiable(f)
+
+
+def test_reparar_quita_las_notas_con_hora_futura(monkeypatch):
+    import noticias_etl as m
+    from datetime import datetime, timedelta
+    ahora = datetime.now(m.ZONA)
+    f = lambda d: (ahora + d).strftime("%Y-%m-%d %H:%M:%S")
+    quitadas = []
+    monkeypatch.setattr(m, "borrar_filas", lambda hoja, filas: quitadas.extend(filas))
+    cols = {"id": ["a" * 16, "b" * 16], "titulo": ["Una noticia de hoy", "Otra con el reloj adelantado"],
+            "fuente": ["Semana", "El Meridiano"], "enlace": ["https://a.co/1", "https://b.co/2"],
+            "publicado": [f(-timedelta(hours=1)), f(timedelta(hours=3))]}
+    assert "publicado" in m.COL_LEIDAS
+    assert m.reparar(None, cols)["id"] == ["a" * 16] and quitadas == [3]
