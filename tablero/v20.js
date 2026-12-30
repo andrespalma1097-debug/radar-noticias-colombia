@@ -245,7 +245,7 @@ function cruda20(h) {
   var r = h.r, u = url20(r), f = fotoDe(h), lu = lugarDe20(r), otras = h.rs.slice().sort(function (a, b) { return a.ts - b.ts; });
   return '<li class="' + (f ? '' : 'sf20') + '"><div>' + (u ? '<a class="ti20" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(r.t) + '</a>' : '<span class="ti20">' + esc(r.t) + '</span>') +
     '<div class="me20">' + medios20(h.medios) + ' ' + esc(r.src) + ' · ' + esc(r.cat) + (lu ? ' · ' + esc(lu) : '') + ' · ' + haceTxt(h.t0) + '</div>' +
-    (h.n > 1 ? '<details><summary>Ver las ' + fN(h.n) + ' notas de esta noticia</summary><ul>' + otras.slice(0, 20).map(function (x) { return '<li><b>' + esc(x.src) + '</b>, ' + hhmm(x.ts) + ': ' + (url20(x) ? '<a href="' + esc(url20(x)) + '" target="_blank" rel="noopener noreferrer">' + esc(x.t) + '</a>' : esc(x.t)) + '</li>'; }).join('') + '</ul></details>' : '') +
+    (h.medios > 1 ? '<button type="button" class="mb42 cm42" data-n42="' + h.medios + '" aria-haspopup="dialog">Comparar los ' + fN(h.medios) + ' titulares</button>' : h.n > 1 ? '<details><summary>Ver las ' + fN(h.n) + ' notas de esta noticia</summary><ul>' + otras.slice(0, 20).map(function (x) { return '<li><b>' + esc(x.src) + '</b>, ' + hhmm(x.ts) + ': ' + (url20(x) ? '<a href="' + esc(url20(x)) + '" target="_blank" rel="noopener noreferrer">' + esc(x.t) + '</a>' : esc(x.t)) + '</li>'; }).join('') + '</ul></details>' : '') +
     '</div>' + (f ? '<img src="' + esc(f.img) + '" alt="" title="Foto: ' + esc(f.r && f.r.src || r.src) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-quitar="1">' : '') + '</li>';
 }
 VISTAS.noticias = function (X) {
