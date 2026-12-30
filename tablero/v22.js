@@ -148,25 +148,36 @@ function ancho22(s) { LZ22.font = '600 13px Inter,sans-serif'; return LZ22.measu
 function vacio22() { return '<p class="nt19">Sin datos con estos filtros.</p>'; }
 
 /* Área por día con el histórico y pronóstico en línea punteada con su rango; por hora si el histórico no guarda el filtro. */
+/* Curva que pasa por todos los puntos y nunca sube ni baja más que ellos. */
+function suave22(p, sigue) {
+  var n = p.length, s = (sigue ? 'L' : 'M') + p[0][0].toFixed(1) + ' ' + p[0][1].toFixed(1), d = [], m = [], i; if (n < 2) return s;
+  for (i = 0; i < n - 1; i++) d.push((p[i + 1][1] - p[i][1]) / (p[i + 1][0] - p[i][0]));
+  for (i = 0; i < n; i++) m.push(i === 0 ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]));
+  for (i = 1; i < n; i++) { var q = (p[i][0] - p[i - 1][0]) / 3; s += 'C' + (p[i - 1][0] + q).toFixed(1) + ' ' + (p[i - 1][1] + m[i - 1] * q).toFixed(1) + ' ' + (p[i][0] - q).toFixed(1) + ' ' + (p[i][1] - m[i] * q).toFixed(1) + ' ' + p[i][0].toFixed(1) + ' ' + p[i][1].toFixed(1); }
+  return s;
+}
 tiempo21 = function (hs) {
+  var cel = window.innerWidth < 700;   // en el celular van menos días para que la línea respire
   var f = S.f, sinDia = hay22() || f.mun || (f.dep && !todos19()) || f.crit > 1 || f.q || f.tono !== 'Todos' || f.amb !== 'Todos', s = sinDia ? null : serie19(), a, fu = [], tit, sub;
   if (s) {
-    var n = Math.min(30, s.v.length); a = s.v.slice(-n).map(function (x, i) { var t = fechaCorta18(s.f[s.f.length - n + i]); return { v: x, e: t, t: t }; });
-    fu = s.fut.slice(0, 7).map(function (x) { return { v: Math.round(x[1]), lo: x[2], hi: x[3], e: fechaCorta18(x[0]), t: fechaCorta18(x[0]) + ', pronóstico', p: 1 }; });
+    var n = Math.min(cel ? 14 : 30, s.v.length); a = s.v.slice(-n).map(function (x, i) { var t = fechaCorta18(s.f[s.f.length - n + i]); return { v: x, e: t, t: t }; });
+    fu = s.fut.slice(0, cel ? 4 : 7).map(function (x) { return { v: Math.round(x[1]), lo: x[2], hi: x[3], e: fechaCorta18(x[0]), t: fechaCorta18(x[0]) + ', pronóstico', p: 1 }; });
     tit = 'Notas por día'; sub = 'Últimos ' + n + ' días completos' + (fu.length ? ' y pronóstico de los próximos ' + fu.length : '') + '.';
   } else {
     var paso = f.h > 24 ? 2 : 1, tot = f.h / paso, ini = now() - f.h * H, b = new Array(tot).fill(0);
     notas20(hs).forEach(function (r) { var i = Math.floor((r.ts - ini) / (paso * H)); if (i >= 0 && i < tot) b[i]++; });
     a = b.map(function (x, i) { var q = ini + i * paso * H; return { v: x, e: hhmm(q), t: 'De ' + hhmm(q) + ' a ' + hhmm(q + paso * H) }; }); tit = 'Notas por hora'; sub = cap(periodo21()) + ', con los filtros elegidos.';
   }
-  return '<section class="pz21 ti22"><h3>' + tit + '</h3><p class="sb21">' + sub + '</p>' + caja22('tiempo', 220, function (W, h) {
+  var va = a.filter(function (x) { return x.v; }), hi = a.reduce(function (p, x) { return x.v > p.v ? x : p; }, a[0]), lo = (va.length ? va : a).reduce(function (p, x) { return x.v < p.v ? x : p; }, va[0] || a[0]), por = s ? 'día' : f.h > 24 ? 'cada 2 horas' : 'hora', da = function (t, v, e) { return '<div><span>' + t + '</span><b>' + fN(v) + '</b>' + (e ? '<small>' + e + '</small>' : '') + '</div>'; };
+  var datos = va.length ? '<div class="dt22">' + da('Promedio', Math.round(a.reduce(function (p, x) { return p + x.v; }, 0) / a.length), por.indexOf('cada') ? 'por ' + por : por) + da('Más alto', hi.v, hi.e) + da('Más bajo', lo.v, lo.e) + '</div>' : '';
+  return '<section class="pz21 ti22"><h3>' + tit + '</h3><p class="sb21">' + sub + '</p>' + datos + caja22('tiempo', cel ? 150 : 170, function (W, h) {
     var P0 = a.concat(fu), L = 44, B = 24, T0 = 8, mx = Math.max.apply(null, P0.map(function (p) { return p.hi || p.v; }).concat([4])), pa = paso22(mx, 4); mx = Math.ceil(mx / pa) * pa;
-    var dx = (W - L - 6) / P0.length, X = function (i) { return L + (i + .5) * dx; }, Y = function (v) { return T0 + (h - T0 - B) * (1 - v / mx); }, g = '', lin = function (l, d) { return l.map(function (p, i) { return (i ? 'L' : 'M') + X(i + d).toFixed(1) + ' ' + Y(p.v).toFixed(1); }).join(''); };
+    var dx = (W - L - 6) / P0.length, X = function (i) { return L + (i + .5) * dx; }, Y = function (v) { return T0 + (h - T0 - B) * (1 - v / mx); }, g = '', lin = function (l, d) { return suave22(l.map(function (p, i) { return [X(i + d), Y(p.v)]; })); };
     for (var q = 0; q <= mx; q += pa) g += '<line x1="' + L + '" x2="' + W + '" y1="' + Y(q) + '" y2="' + Y(q) + '" stroke="var(--line2)"/>' + tx22(L - 8, Y(q), fN(q), 'end');
     g += '<path d="' + lin(a, 0) + 'L' + X(a.length - 1).toFixed(1) + ' ' + Y(0) + 'L' + X(0).toFixed(1) + ' ' + Y(0) + 'Z" fill="var(--cal)" fill-opacity=".28"/><path d="' + lin(a, 0) + '" fill="none" stroke="var(--dat)" stroke-width="2" stroke-linejoin="round"/>';
     if (fu.length) {
       var u = a.length;
-      g += '<path d="' + fu.map(function (p, i) { return (i ? 'L' : 'M') + X(u + i).toFixed(1) + ' ' + Y(p.hi).toFixed(1); }).join('') + fu.slice().reverse().map(function (p, i) { return 'L' + X(u + fu.length - 1 - i).toFixed(1) + ' ' + Y(p.lo).toFixed(1); }).join('') + 'Z" fill="#E2AE63" fill-opacity=".2"/><path d="' + lin([a[u - 1]].concat(fu), u - 1) + '" fill="none" stroke="#E2AE63" stroke-width="2" stroke-dasharray="5 4"/>';
+      g += '<path d="' + suave22(fu.map(function (p, i) { return [X(u + i), Y(p.hi)]; })) + suave22(fu.map(function (p, i) { return [X(u + i), Y(p.lo)]; }).reverse(), 1) + 'Z" fill="#E2AE63" fill-opacity=".2"/><path d="' + lin([a[u - 1]].concat(fu), u - 1) + '" fill="none" stroke="#E2AE63" stroke-width="2" stroke-dasharray="5 4"/>';
     }
     var cada = Math.ceil(P0.length / Math.max(3, Math.floor(W / 85)));
     g += P0.map(function (p, i) { return (i % cada === 0 && X(i) < W - 18 ? tx22(X(i), h - 9, p.e, 'middle') : '') + '<rect class="h22" x="' + (L + i * dx).toFixed(1) + '" y="' + T0 + '" width="' + dx.toFixed(1) + '" height="' + (h - T0 - B) + '"' + et21(p.t, pl20(p.v, 'nota', 'notas') + (p.p ? ' (entre ' + fN(Math.round(p.lo)) + ' y ' + fN(Math.round(p.hi)) + ')' : '')) + '/>'; }).join('');
