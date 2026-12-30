@@ -1,4 +1,4 @@
-"""Vía completa del recolector (cada 15 minutos). La vía rápida, cada 5, está en rapido.py.
+"""Vía completa del recolector (cada 30 minutos). La vía rápida, cada 5, está en rapido.py.
 
 Lee Google Noticias y los canales directos de los medios y enriquece cada titular con subcategoría,
 criticidad de 1 a 5, sentimiento, actor, ubicación y franja horaria.

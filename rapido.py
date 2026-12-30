@@ -7,7 +7,7 @@ Cada corrida da dos vueltas separadas por dos minutos y medio. En cada vuelta:
     4. Agrega las nuevas al final de NOTICIAS y deja lista la caché del tablero.
 
 Nunca borra ni mueve filas. De eso, de Google Noticias, los videos y las
-palabras frecuentes se encarga la vía completa (noticias_etl.py), que corre cada 15 minutos.
+palabras frecuentes se encarga la vía completa (noticias_etl.py), que corre cada 30 minutos.
 
 Variables de entorno: GOOGLE_CREDENTIALS, SHEET_ID, VUELTAS (2 por defecto) y ESPERA (150 segundos).
 """

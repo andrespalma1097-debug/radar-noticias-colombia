@@ -947,7 +947,6 @@ MEDIOS_RSS = [
     ("Caracol Radio", "https://caracol.com.co/arc/outboundfeeds/rss/?outputType=xml"),
     ("El Colombiano", "https://www.elcolombiano.com/rss/colombia.xml"),
     ("El Heraldo", "https://www.elheraldo.co/arc/outboundfeeds/rss/?outputType=xml"),
-    ("Minuto30", "https://www.minuto30.com/feed/"),
     ("El País Cali", "https://www.elpais.com.co/arc/outboundfeeds/rss/?outputType=xml"),
     ("Vanguardia", "https://www.vanguardia.com/arc/outboundfeeds/rss/?outputType=xml"),
     # El Universal: su RSS dejó de actualizarse (100 entradas viejas); se lee su mapa de noticias, más abajo.
@@ -1016,6 +1015,7 @@ MAPAS_NOTICIAS = [
     ("Blu Radio", "https://www.bluradio.com/content-sitemap-latest.xml"),
     ("La FM", "https://www.lafm.com.co/sitemapnews"),
     ("RTVC Noticias", "https://www.rtvcnoticias.com/sitemap-news.xml"),
+    ("Minuto30", "https://www.minuto30.com/sitemap-news.xml"),  # su RSS solo trae 20 notas, menos de una hora
     ("Las2orillas", "https://www.las2orillas.co/news-sitemap.xml"),
     ("LaRepublica.co", "https://www.larepublica.co/sitemapnews"),
     ("Portafolio", "https://www.portafolio.co/sitemap-google-news.xml"),

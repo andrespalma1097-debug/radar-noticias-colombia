@@ -110,7 +110,8 @@ def paginas(raiz, pedir):
                 lista.append(m)
     except Exception:
         pass
-    return lista[:PAGINAS]
+    # Primero las secciones del país: es lo que más llega solo por Google Noticias.
+    return [lista[0]] + sorted(lista[1:], key=lambda u: "nacion" not in u)[:PAGINAS - 1]
 
 
 def buscar(pendientes, segundos, permitido, pedir):
