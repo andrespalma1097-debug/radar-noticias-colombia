@@ -1,6 +1,6 @@
 # Radar Noticias Colombia: guía de montaje
 
-Resultado: un tablero público y gratuito de noticias y contratación pública (SECOP II) que se actualiza solo, con un margen de unos 30 minutos en las noticias. No pide cuenta para verlo.
+Resultado: un tablero público y gratuito de noticias y contratación pública (SECOP II) que se actualiza cada 30 minutos. No pide cuenta para verlo.
 
 Flujo: medios verificados, luego Python en GitHub Actions, luego Google Sheets, luego Apps Script, luego la página en GitHub Pages.
 

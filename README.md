@@ -1,6 +1,6 @@
 # Radar Noticias Colombia
 
-Tablero público y gratuito que muestra qué está pasando en Colombia según los medios verificados, junto a la contratación pública del día en SECOP II. Se actualiza solo, con un margen de unos 30 minutos en las noticias, y no pide cuenta.
+Tablero público y gratuito que muestra qué está pasando en Colombia según los medios verificados, junto a la contratación pública del día en SECOP II. Se actualiza cada 30 minutos, aunque algunas noticias tardan más porque el medio las entrega después, y no pide cuenta.
 
 **Ver el radar:** https://andrespalma1097-debug.github.io/radar/
 
