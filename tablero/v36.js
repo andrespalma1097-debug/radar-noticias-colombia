@@ -78,7 +78,7 @@ function resumen36(X) {
   var mx = Math.max.apply(null, t.concat([1]));
   var kk = '<div class="kk">' +
     '<div><b>' + fN(dist36(hs, 'src')) + '</b><span>medios las publicaron</span></div>' +
-    (n < todas.length ? '<div><b>' + Math.round(n / todas.length * 100) + ' %</b><span>de todo lo publicado</span></div>' : '<div><b>' + fN(dist36(hs.filter(function (h) { return DEPTO[h.r.iso]; }), 'iso')) + '</b><span>departamentos con noticias</span></div>') +
+    (n < todas.length ? '<div><b>' + Math.round(n / todas.length * 100) + ' %</b><span>de todo lo publicado</span></div>' : '<div><b>' + fN(dist36(hs.filter(function (h) { return DEPTO[h.r.iso] && h.r.iso !== 'CO-DC'; }), 'iso')) + '</b><span>departamentos con noticias</span></div>') +
     '<div><b>' + Math.round(graves / n * 100) + ' %</b><span>son noticias graves</span></div>' +
     '<div><b>' + fN(varios) + '</b><span>salieron en 3 medios o más</span></div>' +
     '<div class="rt"><span>Cuándo salieron</span><div>' + t.map(function (v) { return '<i class="' + (v === mx ? 'mx' : '') + '" style="height:' + Math.round(v / mx * 100) + '%"></i>'; }).join('') + '</div><small><span>hace ' + h + ' h</span><span>ahora</span></small></div></div>';

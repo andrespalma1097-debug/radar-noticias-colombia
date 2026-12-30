@@ -175,7 +175,7 @@ VISTAS.hoy = (function (prev) {
     var cab = frase37(hs, todas).replace('__FECHAS__', fechas);
     if (!hs.length) return cab + '<section class="pz21"><h3>No hay noticias con estos filtros</h3><p class="sb21">Prueba con un periodo más largo o quita un filtro.</p><button type="button" class="q37" data-limpiar37>Quitar los filtros</button></section>';
     if (S.linea === 'todo') secopCargar();
-    var ab = S.linea === 'todo' ? abiertas37() : null, medios = nMedios20(notas20(hs)), graves = hs.filter(function (h) { return h.crit >= 4; }).length, deps = Object.keys(porDep21()).length;
+    var ab = S.linea === 'todo' ? abiertas37() : null, medios = nMedios20(notas20(hs)), graves = hs.filter(function (h) { return h.crit >= 4; }).length, deps = Object.keys(porDep21()).filter(function (k) { return k !== 'CO-DC'; }).length;
     var k = function (n, t, at) { var e = at ? 'button type="button" ' + at : 'div'; return '<' + e + '><b>' + n + '</b><span>' + t + '</span></' + e.split(' ')[0] + '>'; };
     var caja = function (h) { return '<section class="pz21">' + h + '</section>'; };
     // Sin ofertas en pantalla, ese lugar es para cuántos medios cuentan cada noticia.

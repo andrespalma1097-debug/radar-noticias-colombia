@@ -236,7 +236,7 @@ VISTAS.hoy = function (X) {
   // Métricas del país.
   var hs = S.H && S.H.listo ? hechosPeriodo11() : [];
   var deps = {}; F.cur.forEach(function (r) { if (r.amb === 'Regional' && DEPTO[r.iso]) deps[r.iso] = 1; });
-  var nDep = Object.keys(DEPTO).filter(function (k) { return k.indexOf('CO-') === 0; }).length;
+  var nDep = Object.keys(DEPTO).filter(function (k) { return k.indexOf('CO-') === 0 && k !== 'CO-DC'; }).length;
   var k = function (e, v, d) { return '<div><div class="e">' + e + '</div><div class="v">' + v + '</div><div class="d">' + d + '</div></div>'; };
   var t = tot.n || 1;
   var kpis = '<div class="r14k">' +
@@ -245,7 +245,7 @@ VISTAS.hoy = function (X) {
     k('Desfavorables', fN(tot.neg), fN(Math.round(tot.neg / t * 100)) + ' % del total') +
     k('Favorables', fN(tot.pos), fN(Math.round(tot.pos / t * 100)) + ' % del total') +
     k('Hechos contables', S.H && S.H.listo ? fN(hs.length) : '…', 'seguridad y ambiente, en prueba') +
-    k('Territorio', S.f.dep ? esc(nomDep(S.f.dep)) : fN(Object.keys(deps).length) + '<small style="font-size:14px;color:var(--dim)">/' + fN(nDep) + '</small>', S.f.dep ? 'filtro activo' : 'departamentos con noticias · ' + fN(tot.medios || 0) + ' medios') +
+    k('Territorio', S.f.dep ? esc(nomDep(S.f.dep)) : fN(Object.keys(deps).filter(function (k) { return k !== 'CO-DC'; }).length) + '<small style="font-size:14px;color:var(--dim)">/' + fN(nDep) + '</small>', S.f.dep ? 'filtro activo' : 'departamentos con noticias · ' + fN(tot.medios || 0) + ' medios') +
     '</div>';
   // Tarjetas de grupo.
   var tarjetas = grupos.map(function (x) {

@@ -63,7 +63,7 @@ pintarMetodo13 = function () {
     if (r.amb === 'Regional' && DEPTO[r.iso]) deps[r.iso] = 1;
     var g = typeof GRUPO_DE !== 'undefined' ? GRUPO_DE[r.cat] : null; if (g) grupos[g] = 1;
   });
-  var nG = Object.keys(GRUPOS).length, nD = Object.keys(DEPTO).length;
+  var nG = Object.keys(GRUPOS).length;
   var e = S.etl || {};
   var abiertas = (typeof SC15 !== 'undefined' && SC15.estado === 'listo') ? SC15.filas.filter(function (f) { return f.cie > now(); }).length : null;
   var kp = function (v, t) { return '<div><b>' + v + '</b><span>' + t + '</span></div>'; };
@@ -90,7 +90,7 @@ pintarMetodo13 = function () {
     /* 1. Lo esencial en cuatro pasos */
     '<section class="cd29 nt31"><h3>Sin ideología ni partido</h3><p>El radar cuenta las noticias, las ubica y enlaza la fuente, sin opinar ni apoyar a ningún partido, candidato o gobierno, y sin elegir medios por su línea editorial. Las cifras salen de reglas fijas y públicas que se aplican igual a todas las noticias.</p></section>' +
     '<section class="cd29"><h3>En pocas palabras</h3><p class="sb29">El radar hace cuatro cosas, siempre en este orden.</p><div class="ps29">' +
-      '<div><i>1</i><b>Lee</b><span>Cada 5 minutos revisa las noticias de medios colombianos de una lista verificada.</span></div>' +
+      '<div><i>1</i><b>Lee</b><span>Revisa solo las noticias de medios colombianos de una lista verificada, con un margen de unos 30 minutos.</span></div>' +
       '<div><i>2</i><b>Agrupa</b><span>Si diez medios cuentan lo mismo, aunque con otras palabras, es una sola noticia con diez fuentes.</span></div>' +
       '<div><i>3</i><b>Ordena</b><span>Ubica cada noticia por tema, departamento y nivel de gravedad.</span></div>' +
       '<div><i>4</i><b>Muestra</b><span>Lo presenta en gráficos, resúmenes y listas, junto a la contratación pública del día.</span></div>' +
@@ -101,7 +101,7 @@ pintarMetodo13 = function () {
       kp(fN(d24.length), 'notas publicadas') +
       kp(fN(Object.keys(medios).length), 'medios verificados con notas') +
       kp(fN(Object.keys(grupos).length) + ' de ' + fN(nG), 'temas con noticias') +
-      kp(fN(Object.keys(deps).length) + ' de ' + fN(nD), 'departamentos con noticias') +
+      kp(fN(Object.keys(deps).filter(function (k) { return k !== 'CO-DC'; }).length) + ' de 32', 'departamentos con noticias' + (deps['CO-DC'] ? ', además de Bogotá D.C.' : '')) +
       kp(abiertas == null ? 'Al abrir' : fN(abiertas), abiertas == null ? 'SECOP se consulta al entrar a sus pestañas' : 'procesos SECOP que reciben ofertas') +
       kp(e.n ? esc(hhmm(e.n)) : 'Sin dato', e.n ? 'última captura de noticias' + (nuevas ? ', ' + esc(nuevas) + ' nuevas' : '') : 'última captura') +
     '</div></section>' +
