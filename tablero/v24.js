@@ -143,12 +143,12 @@ function apertura24(hs, hp) {
   return '<b>' + pl20(hs.length, 'noticia única', 'noticias únicas') + '</b> de ' + pl20(nMedios20(ns), 'medio', 'medios') + ' en las ' + periodo21() + ': ' + cambio20(hs.length, hp.length) + '. ' + (v ? (v === 1 ? '1 salió' : fN(v) + ' salieron') + ' en dos o más medios.' : 'Ninguna salió en más de un medio.');
 }
 function cabeza24(t, col) {
-  return '<div class="en24"><div><h2>' + (col ? '<i style="background:' + col + '"></i>' : '') + esc(t) + '</h2><p>' + cap(periodo21()) + ', hasta las ' + hhmm(now()) + '</p></div><div class="bo24"><button type="button" data-cp24="1">Copiar resumen</button><button type="button" data-no24="1">Ver las noticias</button></div></div>';
+  return '<div class="en24"><div><h2>' + (col ? '<i style="background:' + col + '"></i>' : '') + esc(t) + '</h2><p>' + lapso46() + '</p></div><div class="bo24"><button type="button" data-cp24="1">Copiar resumen</button><button type="button" data-no24="1">Ver las noticias</button></div></div>';
 }
 var PIE24 = '<p class="pi24">Este informe se arma solo con conteos y titulares publicados, sin opinión. El orden depende de cuántos medios cuentan cada noticia. Que salga en varios muestra su cobertura, no garantiza que sea cierta: abre las fuentes para comprobarla.</p>';
 function copia24(t, abre, l, ci) {
   var q = function (s) { var d = document.createElement('div'); d.innerHTML = s; return d.textContent; };
-  S.cp24 = t + '\n' + cap(periodo21()) + ', hasta las ' + hhmm(now()) + '\n\n' + q(abre) + '\n\n' + l.map(function (x, i) { var L = lee24(x.h), u = url20(L.r); return (i + 1) + '. ' + L.t + ' (' + (x.h.medios > 1 ? fN(x.h.medios) + ' medios' : L.r.src) + ')' + (u && !/news\.google\./.test(u) ? '\n' + u : ''); }).join('\n') +
+  S.cp24 = t + '\n' + lapso46() + '\n\n' + q(abre) + '\n\n' + l.map(function (x, i) { var L = lee24(x.h), u = url20(L.r); return (i + 1) + '. ' + L.t + ' (' + (x.h.medios > 1 ? fN(x.h.medios) + ' medios' : L.r.src) + ')' + (u && !/news\.google\./.test(u) ? '\n' + u : ''); }).join('\n') +
     (ci.length ? '\n\nCifras en los titulares\n' + ci.map(function (x) { return x.c + ': ' + limpio24(x.r) + ' (' + x.r.src + ')'; }).join('\n') : '') + '\n\nRadar Noticias, gratis: https://andrespalma1097-debug.github.io/radar/';
 }
 
