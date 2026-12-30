@@ -47,3 +47,13 @@ def test_un_problema_no_tumba_la_via_rapida(monkeypatch, tmp_path):
     monkeypatch.setattr(vitrina.calentar, "insistir", falla)
     monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "s"))
     assert vitrina.main() == 0 and (tmp_path / "s").read_text() == "lista=no\n"
+
+
+def test_las_cifras_no_se_quedan_una_vuelta_atras(monkeypatch):
+    copia = {"ok": True, "etl": 1000, "ahora": 1}
+    monkeypatch.setattr(vitrina, "publicada", lambda n, m=30: copia)
+    monkeypatch.setattr(vitrina.calentar, "insistir", lambda q: {"ok": True, "etl": 2000})
+    assert vitrina.extra("cifras", "t", 1000) is copia          # nada nuevo: se conserva
+    assert vitrina.extra("cifras", "t", 2000)["etl"] == 2000    # el recolector ya corrió: se renueva
+    monkeypatch.setattr(vitrina, "publicada", lambda n, m=30: {"ok": True})
+    assert vitrina.extra("hechos", "t", 2000) == {"ok": True}   # sin hora del recolector, manda la media hora
