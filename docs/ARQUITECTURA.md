@@ -77,6 +77,7 @@ Cuando llegan notas y su paquete aún no está armado, la API entrega el anterio
 | Una vuelta de la vía rápida se cae | La siguiente se hace igual; el flujo solo marca error si fallan todas |
 | Responden pocas búsquedas de Google | La vía completa no escribe, para no sesgar los totales |
 | Apps Script no responde | El radar abre con la vitrina y se pone al día con la siguiente |
+| Datos Abiertos Colombia no responde | El tablero insiste y, mientras, muestra `secop1.json` y `secop2.json`, las copias que arma `secop.py` cada diez minutos |
 | La vitrina no se publica | El tablero usa la API, como antes |
 | Un proceso se detiene | `vigilar_` lo arranca y avisa por correo si sigue detenido |
 | La conexión del visitante falla | El tablero lo intenta dos veces más antes de avisar |
@@ -104,3 +105,5 @@ Lo que alguien sigue en En vivo se guarda solo en su navegador (`rn_sigo`); no p
 - `v46.js`: escribe el periodo con fecha y hora de inicio y de fin.
 - `v41.js`, En vivo: tema y foto por fila.
 - `v47.js`: filtro «Temas» en la fila de filtros, con el mismo panel de «Medios», guardado en el navegador.
+- `v48.js`: vista «Ofertas SECOP I» (datos.gov.co, f789-7hwg). Esa base no trae fecha de cierre.
+- `v49.js`: la página no se mueve al actualizarse. Espera a que termine el desplazamiento y conserva lo que se está leyendo.
