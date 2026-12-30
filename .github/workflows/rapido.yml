@@ -66,9 +66,39 @@ jobs:
           path: vitrina
           retention-days: 1
 
+      # GitHub tarda unos segundos en reconocer el paquete recién subido y a veces responde que no existe. Sin reintento, la
+      # corrida salía en verde y la copia se quedaba vieja hasta la vuelta siguiente (visto el 30 dic 2026).
+      - name: Esperar el paquete
+        if: steps.paquete.outcome == 'success'
+        run: sleep 4
+
       - name: Publicar la vitrina
+        id: pub1
         if: steps.paquete.outcome == 'success'
         continue-on-error: true
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         with:
-          timeout: 120000
+          timeout: 90000
+
+      - name: Pausa antes del segundo intento
+        if: steps.pub1.outcome == 'failure'
+        run: sleep 12
+
+      - name: Publicar la vitrina, segundo intento
+        id: pub2
+        if: steps.pub1.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          timeout: 60000
+
+      - name: Pausa antes del tercer intento
+        if: steps.pub2.outcome == 'failure'
+        run: sleep 25
+
+      - name: Publicar la vitrina, tercer intento
+        if: steps.pub2.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          timeout: 45000
