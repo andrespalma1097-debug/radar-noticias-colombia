@@ -988,7 +988,7 @@ body.light .ticker .mov{color:#1D2B3A}body.light .v6nav button{color:#1D2B3A}
     <nav class="tabs" id="tabs"></nav>
     <section class="barra" id="barra"></section>
     <main id="vista"><div class="cargando"><div><i></i>Cargando el radar…</div></div></main>
-    <footer class="pie21"><span>Radar Noticias Colombia <span id="verTab" title="Compilación f5a55f1">v1.6</span> <span class="by30">by Andrés Palma</span></span><span>Sin ideología ni partido, con datos de medios verificados, la Policía Nacional y el SECOP; se actualiza cada 30 minutos</span></footer>
+    <footer class="pie21"><span>Radar Noticias Colombia <span id="verTab" title="Compilación 9608b18">v1.6</span> <span class="by30">by Andrés Palma</span></span><span>Sin ideología ni partido, con datos de medios verificados, la Policía Nacional y el SECOP; se actualiza cada 30 minutos</span></footer>
   </div>
 </div>
 <div id="tip"></div>
@@ -9048,8 +9048,8 @@ function frase37(hs, todas) {
   var deps = top(cnt(hs, function (h) { return DEPTO[h.r.iso] ? h.r.iso : ''; }), 3).filter(function (x) { return x[0]; });
   var sub = top(cnt(hs, function (h) { return foco.g ? h.r.sub === 'Otros temas' ? '' : h.r.sub : GRUPO_DE[h.r.cat] || ''; }), 2).filter(function (x) { return x[0]; })[0];
   // Una sola frase con hilo: la comparación, el tema y los lugares.
-  var dt = sub ? 'el tema del que más se habla es <b>' + esc(sub[0]) + '</b>' : '', dl = deps.length && !S.f.dep ? (deps[1] ? 'los lugares con más noticias son <b>' : 'el lugar con más noticias es <b>') + esc(nomDep(deps[0][0])) + '</b>' + (deps[1] ? ' y <b>' + esc(nomDep(deps[1][0])) + '</b>' : '') : '';
-  var f = ['<b>' + esc(que) + '</b>', ant ? antes36(n, ant).replace(/^./, function (x) { return x.toLowerCase(); }) : '', dt && dl ? dt + ', y ' + dl : dt || dl].filter(Boolean).join('; '); f = f ? f + (/\.<\/b>$/.test(f) ? '' : '.') : '';
+  var dt = sub ? 'se habla más de <b>' + esc(sub[0]) + '</b>' : '', dl = deps.length && !S.f.dep ? (deps[1] ? 'los lugares con más noticias son <b>' : 'el lugar con más noticias es <b>') + esc(nomDep(deps[0][0])) + '</b>' + (deps[1] ? ' y <b>' + esc(nomDep(deps[1][0])) + '</b>' : '') : '';
+  var f = ['<b>' + esc(que) + '</b>', ant ? antes36(n, ant).replace(/^./, function (x) { return x.toLowerCase(); }).replace(/^son un /, 'un ').replace(/, del? [^,]*$/, '') : '', dt && dl ? dt + ', y ' + dl : dt || dl].filter(Boolean).join('; ').replace('; un <b>', ', un <b>'); f = f ? f + (/\.<\/b>$/.test(f) ? '' : '.') : '';
   return '<div class="h37"><div><h1>Resumen</h1><p>' + f + '</p></div><div class="pe21" role="group" aria-label="Periodo">' + [6, 12, 24, 48].map(function (h) { return '<button type="button" data-h21="' + h + '" class="' + (S.f.h === h && !S.rango35 ? 'on' : '') + '" aria-pressed="' + (S.f.h === h && !S.rango35) + '">' + h + ' h</button>'; }).join('') + '__FECHAS__</div></div>';
 }
 function temas37(hs, todas) {
@@ -10004,7 +10004,7 @@ function lapso46() {
 }
 (function () {
   var st = document.createElement('style');
-  st.textContent = '.ra46{margin:4px 0 6px!important;font:500 14.5px/1.45 var(--sans)!important;color:var(--mute)!important}.tv41 .ra46{display:none}';
+  st.textContent = '.ra46{margin:4px 0 6px!important;font:500 14.5px/1.45 var(--sans)!important;color:var(--mute)!important}.tv41 .ra46{display:none}body[data-v="hoy"] .h37 p{text-wrap:pretty}@media (min-width:1000px){body[data-v="hoy"] .h37>div:first-child{flex:1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;column-gap:24px}body[data-v="hoy"] .h37>div:first-child>p:not(.ra46){grid-column:1/-1}body[data-v="hoy"] .h37 .ra46{margin:0!important;text-align:right}}';
   document.head.appendChild(st);
   DESPUES.push(function () {
     if (S.vista !== 'hoy' && S.vista !== 'noticias') return;
