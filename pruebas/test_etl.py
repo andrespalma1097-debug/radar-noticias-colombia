@@ -165,3 +165,17 @@ def test_reparar_quita_las_notas_con_hora_futura(monkeypatch):
             "publicado": [f(-timedelta(hours=1)), f(timedelta(hours=3))]}
     assert "publicado" in m.COL_LEIDAS
     assert m.reparar(None, cols)["id"] == ["a" * 16] and quitadas == [3]
+
+
+def test_palabra_dura_que_no_es_hecho_grave():
+    import catalogos as cat
+    n = lambda t: cat.calcular_criticidad(t, "Política y gobierno")
+    # Lo negado, lo que se quiere prevenir y los nombres comunes no son hechos graves.
+    assert n("Westcol afirma que desde que Abelardo llegó a la presidencia, ya no hay corrupción en las cárceles") == 1
+    assert n("Accidente sin heridos ni muertos en Cali") < 4
+    assert n("¿Cómo prevenir incendios durante la temporada de El Niño?") < 4
+    assert n("Feria Deportiva de Cali: deportes de combate y esports") < 4
+    # Un hecho grave sigue siéndolo aunque el titular también niegue algo.
+    assert n("Sin muertos: atentado con carro bomba en Cauca") == 5
+    assert n("Hallan sin vida a la niña desaparecida en Sesquilé") == 4
+    assert n("Yahir Acuña, capturado por presunta corrupción") == 4
