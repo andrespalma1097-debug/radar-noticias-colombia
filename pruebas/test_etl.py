@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 import feedparser
 import pytest
 
+import catalogos as cat
 import noticias_etl as e
 
 XML = """<?xml version="1.0" encoding="UTF-8"?>
@@ -134,3 +135,19 @@ def test_clave_nota_cruza_firma_y_el_pais_de_cali():
 def test_separar_fuente_quita_la_firma():
     t, f = e.separar_fuente({"title": "Cae alias X en Bello | El Colombiano - El Colombiano", "source": {"title": "El Colombiano"}})
     assert (t, f) == ("Cae alias X en Bello", "El Colombiano")
+
+
+def test_archivo_disfrazado_de_noticia():
+    """Google Noticias reindexa páginas viejas y les pone la fecha de hoy (visto con la Registraduría el 29 dic 2026)."""
+    hoy = datetime(2026, 12, 29, 8, 0)
+    assert cat.titular_viejo("Con identificación biométrica se realizó este domingo 6 de noviembre la elección atípica", hoy)
+    assert not cat.titular_viejo("Pico y placa en Bogotá para hoy martes 29 de diciembre", hoy)
+    assert not cat.titular_viejo("Así será la marcha del sábado 9 de enero en Medellín", hoy)
+    assert not cat.titular_viejo("Capturan a dos personas por hurto en Cali", hoy)
+
+
+def test_fuentes_excluidas():
+    for f in ("Registraduría Nacional del Estado Civil", "ministerio-interior", "Presidencia de la República Dominicana", "MMA – Ministerio del Medio Ambiente"):
+        assert cat.fuente_excluida(f) and not cat.fuente_confiable(f)
+    for f in ("Ministerio de Ambiente y Desarrollo Sostenible", "Presidencia de la República", "Bogota.gov.co", "Procuraduria General de la Nación", "El Tiempo"):
+        assert not cat.fuente_excluida(f) and cat.fuente_confiable(f)
