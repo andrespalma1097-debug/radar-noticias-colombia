@@ -138,3 +138,53 @@ def test_canal_caido_se_reintenta_y_se_reporta(monkeypatch):
     monkeypatch.setattr(e.feedparser, "parse", parse)
     monkeypatch.setattr(e.time, "sleep", lambda *_: None)
     assert list(e.canales_directos()) == [] and len(pedidos) == 2 and e.CANALES_CAIDOS == ["A"]
+
+
+class HojaFotos(Hoja):
+    """Filas [id, titular, medio, enlace, imagen]."""
+    escritas, movida = None, False
+
+    def get(self, rango, **_):
+        ini = int(rango.split(":")[0].lstrip("A")) - 2
+        filas = self.filas[1:] if self.movida and ini else self.filas
+        return [[f[0]] for f in filas[ini:]]
+
+    def batch_get(self, rangos, **_):
+        col = {e.letra("titulo"): 1, e.letra("fuente"): 2, e.letra("enlace"): 3, e.letra("imagen"): 4}
+        r0 = [x.split(":")[0] for x in rangos]
+        return [[[f[col[x.rstrip("0123456789")]]] for f in self.filas[int(x.lstrip("ABCDEFGHIJKLMNOPQRSTUVWXYZ")) - 2:]] for x in r0]
+
+    def batch_update(self, cambios, **_):
+        self.escritas = {c["range"]: c["values"][0][0] for c in cambios}
+
+
+def _con_foto(titulo, medio, enlace, foto):
+    n = nota(titulo, medio)
+    n.update(enlace=enlace, imagen=foto)
+    return n
+
+
+def test_la_nota_de_google_recibe_foto_y_enlace_en_la_misma_vuelta(monkeypatch):
+    G = "https://news.google.com/rss/articles/x"
+    hoja = HojaFotos([
+        ["a" * 16, "Defensoría alerta por riesgo en tres municipios", "Minuto30", G, "-"],
+        ["b" * 16, "Alcaldía abre un puente nuevo en Cali", "Pulzo", G, "-"],
+        ["c" * 16, "Gobernación entrega un hospital en Neiva", "El Tiempo", G, "-"]])
+    estado, caliente = preparar(monkeypatch, [
+        _con_foto("Defensoría alerta por riesgo en tres municipios", "Minuto30", "https://minuto30.com/n/1/", "https://minuto30.com/f.jpg"),
+        _con_foto("Alcaldía abre un puente nuevo en Cali", "Pulzo", "https://pulzo.com/n/2", "-")])
+    leidas = []
+    monkeypatch.setattr(e.fotos, "buscar", lambda us, *_: leidas.extend(us) or {u: "https://pulzo.com/g.jpg" for u in us})
+    assert r.vuelta(Libro(hoja)) == 0
+    le, li = e.letra("enlace"), e.letra("imagen")
+    assert hoja.escritas == {f"{le}2": "https://minuto30.com/n/1/", f"{li}2": "https://minuto30.com/f.jpg", f"{le}3": "https://pulzo.com/n/2", f"{li}3": "https://pulzo.com/g.jpg"}
+    assert leidas == ["https://pulzo.com/n/2"] and caliente == [1]
+
+
+def test_si_las_filas_se_movieron_no_se_escribe(monkeypatch):
+    hoja = HojaFotos([[str(i) * 16, f"Titular inventado número {i} de la prueba", "Minuto30", "https://news.google.com/x", "-"] for i in range(5)])
+    hoja.movida = True
+    monkeypatch.setattr(r, "FILAS_COMPLETAR", 3)
+    cols = r.leer_recientes(hoja)
+    n = _con_foto("Titular inventado número 4 de la prueba", "Minuto30", "https://minuto30.com/n/1/", "https://minuto30.com/f.jpg")
+    assert r.completar(hoja, cols, [n], filas=3) == 0 and hoja.escritas is None

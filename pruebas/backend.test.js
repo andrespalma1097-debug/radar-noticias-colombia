@@ -2,7 +2,7 @@ const fs=require('fs'),vm=require('vm'),crypto=require('crypto'),zlib=require('z
 // Prueba el backend de Apps Script en Node, con servicios de Google simulados. Correr: node pruebas/backend.test.js
 const path=require('path'),APPS=path.join(__dirname,'..','apps_script');
 const code=fs.readFileSync(path.join(APPS,'Codigo.gs'),'utf8')+'\n'+fs.readFileSync(path.join(APPS,'Correo.gs'),'utf8');
-const props={ADMIN_USER:'Boss',ADMIN_PASS:'una-clave-larga-123',SHEET_ID:'hoja-prueba'};
+const props={ADMIN_USER:'Boss',ADMIN_PASS:'x',ADMIN_HASH:'h',ADMIN_SID:'s',ADMIN_CORREO:'autor@x.co',C_abcdefghij:'{}',AUTO_DIA:'{}',SHEET_ID:'hoja-prueba'};
 const cache={};const log=[];
 const cab=['id','publicado','fecha','hora','dia_semana','franja','categoria','subcategoria','titulo','fuente','actor','criticidad','nivel_criticidad','sentimiento','puntaje_sentimiento','ambito','pais','pais_iso','departamento','depto_iso','ciudad','lugar','precision_geo','lat','lon','geo','palabras_clave','enlace'];
 const now=Date.now();
@@ -42,119 +42,47 @@ const ctx={console,Date,JSON,Math,Number,String,Object,Error,
 const orig=ctx.Utilities.base64EncodeWebSafe;ctx.Utilities.base64EncodeWebSafe=x=>Array.isArray(x)?Buffer.from(x.map(b=>b&255)).toString('base64url'):orig(x);
 vm.createContext(ctx);vm.runInContext(code,ctx);
 const post0=o=>JSON.parse(ctx.doPost({postData:{contents:JSON.stringify(o)}}).t);
-function resolver(r){for(let n=0;;n++){const h=crypto.createHash('sha256').update(r.s+':'+n).digest();if(h[0]===0&&h[1]===0&&(h[2]&0xC0)===0)return Object.assign({},r,{n:String(n)})}}
-const post=o=>{if(o.a==='autoacceso'&&!('acepta' in o))o=Object.assign({},o,{acepta:true,politica:'v2-2026-12-14'});if((o.a==='login'||o.a==='autoacceso')&&!('reto' in o)){o=Object.assign({},o,{reto:resolver(post0({a:'reto'}).reto)})}return post0(o)};
+const post=post0;
 let ok=0,bad=0;const T=(n,c)=>{c?ok++:(bad++,console.log('FALLA',n))};
-// admin
-let a=post({a:'login',u:'boss',p:'una-clave-larga-123'});T('admin login',a.ok&&a.r==='admin');
-let c=post({a:'admin_crear',t:a.t,nombre:'Reclutadora <b>',horas:99,exportar:false});T('crear',c.ok&&c.horas===99&&!/[<>]/.test(c.n));
-let c2=post({a:'admin_crear',t:a.t,horas:1});T('min 1h',c2.horas===1);
-let lx=post({a:'admin_listar',t:a.t});let idx=lx.lista[0].id,v0=lx.lista[0].vence;let ex=post({a:'admin_extender',t:a.t,id:idx,horas:48});T('extender',ex.ok&&ex.lista.find(x=>x.id===idx).vence>=v0+47*3600e3);
-let mt=post({a:'admin_metricas',t:a.t});T('metricas',mt.ok&&Array.isArray(mt.personas));
-let l=post({a:'admin_listar',t:a.t});T('listar',l.lista.length===2);
-// demo
-let d=post({a:'login',u:c.u,p:c.p});T('demo login',d.ok&&d.r==='demo');
-T('demo no admin',post({a:'admin_listar',t:d.t}).codigo==='permiso');
-T('ui',post({a:'ui',t:d.t}).html.includes('UI'));
-let dt=post({a:'datos',t:d.t,horas:9999});T('datos demo tope 96 con enlaces',dt.ok&&dt.horas===96&&dt.filas.length===50&&dt.filas.every(f=>f[15]===''||String(f[15]).startsWith('http'))&&dt.filas.filter(f=>f[15]==='').length===1);
-let dd=post({a:'datos',t:a.t,horas:48});T('admin ve enlaces',dd.filas[0][15].startsWith('http'));
+// ---------- acceso libre: un solo pase, sin cuentas ni administración ----------
+const pu=post({a:'publico'});T('publico entra',pu.ok&&pu.r==='publico'&&!!pu.t);
+for(const a of ['login','autoacceso','reto','ui','salir','preferencias','alertas_listar','alerta_crear','alerta_borrar','admin_listar','admin_crear','admin_revocar','admin_extender','admin_metricas']){const x=post({a,t:pu.t,u:'boss',p:'x'});T('ya no existe '+a,x.ok===false&&x.codigo==='error')}
+T('sin rastro de claves ni sesiones de administrador',!/login_|verificarClave_|ADMIN_HASH'|ADMIN_SID'|admin_listar/.test(code));
+let dt=post({a:'datos',t:pu.t,horas:9999});T('datos con tope de 96 horas y enlaces',dt.ok&&dt.horas===96&&dt.filas.length===50&&dt.filas.every(f=>f[15]===''||String(f[15]).startsWith('http'))&&dt.filas.filter(f=>f[15]==='').length===1);
 T('orden asc',dt.filas[0][0]<=dt.filas[49][0]);
 T('ts bogota',Math.abs(dt.filas[49][0]-(now-30*60e3))<2000);
-let inc=post({a:'datos',t:d.t,desde:40});T('incremental',inc.filas.length===11-1+0||inc.filas.length>=1);
-T('reset',post({a:'datos',t:d.t,desde:9999}).reset===true);
-// segunda sesión invalida la primera
-let d2=post({a:'login',u:c.u,p:c.p});T('sesion 2',d2.ok);T('sesion 1 caída',post({a:'datos',t:d.t}).ok===false);
-// token manipulado
-const forj=d2.t.split('.');const p=JSON.parse(Buffer.from(forj[0],'base64url'));p.r='admin';
-T('token forjado',post({a:'admin_listar',t:Buffer.from(JSON.stringify(p)).toString('base64url')+'.'+forj[1]}).ok===false);
-T('sin token',post({a:'datos'}).ok===false);
-// revocar
-post({a:'admin_revocar',t:a.t,id:l.lista.find(x=>x.u===c.u).id});T('revocada',post({a:'datos',t:d2.t}).ok===false);
-T('login revocada',post({a:'login',u:c.u,p:c.p}).ok===false);
-// bloqueo
-for(let i=0;i<5;i++)post({a:'login',u:'x',p:'y'+i});T('bloqueo',post({a:'login',u:'x',p:'z'}).codigo==='bloqueo');
-// vencida
-const id2=l.lista.find(x=>x.u===c2.u).id;{const cx=JSON.parse(props['C_'+id2]);cx.vence=Date.now()-1000;props['C_'+id2]=JSON.stringify(cx);}
-T('vencida',post({a:'login',u:c2.u,p:c2.p}).ok===false);
-T('sin props admin',(()=>{props.ADMIN_USER='';return post({a:'login',u:'',p:''}).ok===false})());
-T('hash no guarda clave',!JSON.stringify(props).includes(c.p));
-props.ADMIN_USER='Boss';
-let au=post({a:'autoacceso',nombre:'Ana Pérez',empresa:'Acme',correo:'ana@acme.co'});T('auto ok',au.ok&&au.r==='demo'&&au.u.startsWith('demo-')&&au.p&&au.n==='Ana Pérez · Acme'&&au.x===1);
-T('auto datos',post({a:'datos',t:au.t}).ok);
-T('auto 24h',Math.abs(au.exp-(Date.now()+24*3600e3))<5000);
-{const prev=props.AUTO_DIA;const se=post({a:'autoacceso',nombre:'Solo Nombre',correo:'solo@x.co'});T('auto sin empresa',se.ok&&se.n==='Solo Nombre'&&se.x===1);props.AUTO_DIA=prev;}
-{const pu=post({a:'publico'});T('publico entra',pu.ok&&pu.r==='publico'&&pu.x===1&&!!pu.t);
- T('publico ve ui',!!post({a:'ui',t:pu.t}).html);
- T('publico sin admin',post({a:'admin_listar',t:pu.t}).codigo==='permiso');
- T('publico sin alertas',post({a:'alerta_crear',t:pu.t,termino:'paro'}).codigo==='permiso');
- T('publico preferencias sin guardar',post({a:'preferencias',t:pu.t,pref:{focos:[],palabras:[]}}).ok===true);
- const sidAntes=props.ADMIN_SID;post({a:'salir',t:pu.t});T('publico salir no toca admin',props.ADMIN_SID===sidAntes);
- props.ACCESO_LIBRE='no';T('publico apagado',post({a:'publico'}).codigo==='cerrado');delete props.ACCESO_LIBRE;}
-T('auto mismo correo',post({a:'autoacceso',nombre:'Ana Pérez',empresa:'Acme',correo:'ana@acme.co'}).codigo==='limite');
-T('auto correo malo',post({a:'autoacceso',nombre:'Ana',empresa:'Acme',correo:'nada'}).codigo==='datos');
-T('auto sin nombre',post({a:'autoacceso',nombre:'',empresa:'Acme',correo:'b@b.co'}).codigo==='datos');
-for(let i=0;i<20;i++)post({a:'autoacceso',nombre:'Persona '+i,empresa:'XY',correo:'p'+i+'@x.co'});
-{const z=post({a:'autoacceso',nombre:'Tarde',empresa:'XY',correo:'tarde@x.co'});if(z.codigo!=='limite')console.log(JSON.stringify(z),props.AUTO_DIA);T('auto cupo',z.codigo==='limite');}
-// Se limpia el contador por minuto: si no, la llamada 27 choca con el tope de 20 por minuto y la prueba depende del reloj.
-for(const k in cache)if(k.startsWith('l_autoacceso_'))delete cache[k];
-props.AUTO_ACCESO='no';props.AUTO_DIA='{}';T('auto apagado',post({a:'autoacceso',nombre:'Ana',empresa:'Acme',correo:'z@z.co'}).codigo==='cerrado');
-delete props.ADMIN_PASS;props.ADMIN_USER='Jefe';delete props.ADMIN_HASH;delete props.ADMIN_SAL;
-T('setup corta',post({a:'login',u:'jefe',p:'corta'}).codigo==='datos');
-let s1=post({a:'login',u:'jefe',p:'una-clave-nueva-larga'});T('setup ok',s1.ok&&s1.r==='admin'&&s1.nueva===true);
-T('hash guardado',!!props.ADMIN_HASH&&!JSON.stringify(props).includes('una-clave-nueva-larga'));
-T('otra clave falla',post({a:'login',u:'jefe',p:'otra-clave-distinta-123'}).ok===false);
-for(const k in cache)delete cache[k];
-let s2=post({a:'login',u:'jefe',p:'una-clave-nueva-larga'});T('relogin',s2.ok&&s2.r==='admin'&&!s2.nueva);
-T('admin lista',post({a:'admin_listar',t:s2.t}).ok);
-let al=post({a:'alerta_crear',t:s2.t,termino:'Outlook caído',correo:'yo@ejemplo.com'});T('alerta crear',al.ok===true||!!al.error);
-let al2=post({a:'alertas_listar',t:s2.t});console.log('AL2',JSON.stringify(al2).slice(0,200),a.r);T('alerta listar',al2.ok===true);
-let al3=post({a:'alerta_crear',t:s2.t,termino:'Outlook caído',correo:'yo@ejemplo.com'});console.log('alerta',JSON.stringify(al3).slice(0,200));
-{const r=post0({a:'reto'}).reto;T('reto sin resolver',post0({a:'login',u:'x',p:'y',reto:Object.assign({},r,{n:'1'})}).codigo==='reto');
- const rr=resolver(post0({a:'reto'}).reto);const l1=post0({a:'login',u:'nadie',p:'malamala',reto:rr});T('reto ok y reuso',l1.codigo==='credenciales'&&post0({a:'login',u:'nadie',p:'malamala',reto:rr}).codigo==='reto');
- T('reto ausente',post0({a:'login',u:'x',p:'y'}).codigo==='reto');
- props.AUTO_ACCESO='si';props.AUTO_DIA='{}';
- const d=post({a:'autoacceso',nombre:'Laura Pref',empresa:'Acme',correo:'laura@acme.co',pref:{focos:['Salud','Inventado'],palabras:['dengue','<b>x','ok']},avisos:true});
- T('pref demo',d.ok&&d.pref&&d.pref.focos.join()==='Salud'&&d.pref.palabras.join()==='dengue');
- T('trampa',post({a:'autoacceso',nombre:'Robot Uno',empresa:'Bot',correo:'r@b.co',web:'http://spam'}).codigo==='datos');
- const al=post0({a:'alertas_listar',t:d.t});console.log('AL',JSON.stringify(al).slice(0,300));T('alerta por palabra',al.ok&&al.alertas.some(a=>a.termino==='dengue')&&al.correo==='laura@acme.co');
- const pr=post0({a:'preferencias',t:d.t,pref:{focos:['Economía','Salud'],palabras:['inflación']},avisos:true});T('editar pref',pr.ok&&pr.pref.focos.length===2&&pr.alertas.length===2);
- const fa=post0({a:'alerta_crear',t:d.t,termino:'otro tema',correo:'hacker@spam.com'});T('demo correo fijo',fa.ok&&fa.alertas.every(a=>a.correo==='laura@acme.co'));
- const relog=post({a:'login',u:d.u,p:d.p});T('login trae pref',relog.ok&&relog.pref&&relog.pref.focos.join()==='Economía y finanzas,Salud');}
+T('incremental',post({a:'datos',t:pu.t,desde:40}).filas.length>=1);
+T('reset',post({a:'datos',t:pu.t,desde:9999}).reset===true);
+T('sin token',post({a:'datos'}).codigo==='sesion');
+{const f=pu.t.split('.'),p=JSON.parse(Buffer.from(f[0],'base64url'));p.exp+=1e9;T('token forjado',post({a:'datos',t:Buffer.from(JSON.stringify(p)).toString('base64url')+'.'+f[1]}).codigo==='sesion');
+ const v=vm.runInContext("crearToken_({r:'publico',exp:Date.now()-1000})",ctx),ad=vm.runInContext("crearToken_({r:'admin',exp:Date.now()+1e7,sid:'s'})",ctx),de=vm.runInContext("crearToken_({r:'demo',id:'abcdefghij',exp:Date.now()+1e7})",ctx);
+ T('pase vencido',post({a:'datos',t:v}).codigo==='sesion');T('un pase viejo de administrador no sirve',post({a:'datos',t:ad}).codigo==='sesion');T('un pase viejo de prueba no sirve',post({a:'datos',t:de}).codigo==='sesion');}
+props.ACCESO_LIBRE='no';T('publico apagado',post({a:'publico'}).codigo==='cerrado');delete props.ACCESO_LIBRE;
+{let lim=null;const x=post({a:'publico'});for(let i=0;i<95;i++){const r=post({a:'evento',t:x.t,v:'hoy'});if(r.codigo==='limite'){lim=i;break}}T('límite por pase',lim!==null);for(const k in cache)delete cache[k];}
+{delete props.PURGA_DIA;vm.runInContext('purgarDatos_()',ctx);T('se borran claves y cuentas viejas',!Object.keys(props).some(k=>/^(C_|ADMIN_(USER|PASS|HASH|SID)|AUTO_DIA)/.test(k))&&props.ADMIN_CORREO==='autor@x.co');}
 console.log('OK',ok,'FALLAS',bad);if(bad)process.exitCode=1;
-{const c=vm.runInContext("celda_('=IMPORTXML(\"http://x\")')+'|'+celda_('-1')+'|'+celda_('Normal')+'|'+celda_(5)",ctx);console.log(c);if(!c.startsWith("'=")||c.indexOf("|Normal|5")<0){console.log('FALLA celda');process.exitCode=1}else console.log('celda OK')}
-{props.AUTO_DIA='{}';const z=post({a:'autoacceso',nombre:'Temporal Uno',empresa:'X',correo:'x@yopmail.com'});console.log(z.codigo==='datos'?'desechable OK':'FALLA desechable '+JSON.stringify(z));
- for(const k in cache)if(k.startsWith('f_'))delete cache[k];
- const a1=post({a:'login',u:'jefe',p:'una-clave-nueva-larga'});const a2=post({a:'login',u:'jefe',p:'una-clave-nueva-larga'});
- console.log(post0({a:'admin_listar',t:a1.t}).codigo==='sesion'&&post0({a:'admin_listar',t:a2.t}).ok?'una sesion admin OK':'FALLA sesion admin');
- post0({a:'salir',t:a2.t});console.log(post0({a:'admin_listar',t:a2.t}).codigo==='sesion'?'salir admin OK':'FALLA salir admin');
- const a3=post({a:'login',u:'jefe',p:'una-clave-nueva-larga'});let lim=null;for(let i=0;i<95;i++){const r=post0({a:'alertas_listar',t:a3.t});if(r.codigo==='limite'){lim=i;break}}console.log(lim!==null?'limite OK en '+lim:'FALLA limite');}
+{const c=vm.runInContext("celda_('=IMPORTXML(\"http://x\")')+'|'+celda_('-1')+'|'+celda_('Normal')+'|'+celda_(5)",ctx);if(!c.startsWith("'=")||c.indexOf("|Normal|5")<0){console.log('FALLA celda');process.exitCode=1}else console.log('OK  celda')}
 
-// ---------- habeas data ----------
+// ---------- habeas data: la baja y el permiso siguen vigentes para quien recibió correos ----------
 vm.runInContext("fechaLarga_=function(){return 'hoy'}",ctx);
-{props.AUTO_DIA='{}';props.AUTO_ACCESO='si';props.ALERTAS_CORREO='si';
- const sin=post({a:'autoacceso',nombre:'Sin Permiso',empresa:'X',correo:'sin@x.co',acepta:false});
- const vieja=post({a:'autoacceso',nombre:'Version Vieja',empresa:'X',correo:'vieja@x.co',acepta:true,politica:'v0'});
- const ok=post({a:'autoacceso',nombre:'Marta Datos',empresa:'Acme',correo:'marta@acme.co',pref:{focos:['Salud'],palabras:['dengue']},avisos:true});
- const h=hojas['AUTORIZACIONES'];const fila=h&&h.d.find(r=>r[2]==='marta@acme.co');
- const logTxt=JSON.stringify(hojas['ACCESOS_LOG']?hojas['ACCESOS_LOG'].d:[]);
+{props.ALERTAS_CORREO='si';
+ vm.runInContext("guardarAutorizacion_('marta@acme.co','demo-abcd','registro');hojaAlertas_().appendRow(['al1',new Date(),'demo-abcd','Marta','marta@acme.co','dengue','palabra',0,true])",ctx);
  const M=ctx.MailApp;M.enviados.length=0;
  const al=vm.runInContext("alertasDe_('').filter(function(a){return a.correo==='marta@acme.co'})[0]",ctx);
- const envio1=vm.runInContext('enviarCorreoAlerta_',ctx)(al,[],{asunto:'x',tipo:'t',ceja:'c',titulo:'t',texto:'t',lista:'l'});
- const cuerpo=M.enviados[0]&&M.enviados[0].htmlBody||'';const tok=decodeURIComponent((cuerpo.match(/baja\.html\?t=([^"]+)/)||[])[1]||'');
+ const enviar=(a)=>vm.runInContext('enviarCorreoAlerta_',ctx)(a,[],{asunto:'x',tipo:'t',ceja:'c',titulo:'t',texto:'t',lista:'l'});
+ const envio1=enviar(al),cuerpo=M.enviados[0]&&M.enviados[0].htmlBody||'';const tok=decodeURIComponent((cuerpo.match(/baja\.html\?t=([^"]+)/)||[])[1]||'');
  const malo=post0({a:'baja',t:tok.slice(0,-2)+'xx'});const baja=post0({a:'baja',t:tok});
- M.enviados.length=0;const envio2=vm.runInContext('enviarCorreoAlerta_',ctx)(al,[],{asunto:'x',tipo:'t',ceja:'c',titulo:'t',texto:'t',lista:'l'});
+ M.enviados.length=0;const envio2=enviar(al);
  const activas=vm.runInContext("alertasDe_('').filter(function(a){return a.correo==='marta@acme.co'}).length",ctx);
- const sinFila={nombre:'Otro',correo:'otro@x.co',dueno:'demo-zzzz',termino:'x'};
- const envio3=vm.runInContext('enviarCorreoAlerta_',ctx)(sinFila,[],{asunto:'x',tipo:'t',ceja:'c',titulo:'t',texto:'t',lista:'l'});
- const r=[['sin aceptar',sin.codigo==='datos'],['version vieja',vieja.codigo==='datos'],['acepta ok',ok.ok],['prueba guardada',!!fila&&fila[4]==='v2-2026-12-14'&&fila[5]==='registro'],
-  ['log tapado',logTxt.indexOf('marta@acme.co')<0&&logTxt.indexOf('ma***@acme.co')>=0],['envia con permiso',envio1===true&&!!tok],['enlace de baja y politica',cuerpo.indexOf('privacidad.html')>0],
+ const envio3=enviar({nombre:'Otro',correo:'otro@x.co',dueno:'demo-zzzz',termino:'x'});
+ const logTxt=JSON.stringify(hojas['ACCESOS_LOG']?hojas['ACCESOS_LOG'].d:[]);
+ const r=[['log tapado',logTxt.indexOf('marta@acme.co')<0&&logTxt.indexOf('ma***@acme.co')>=0],['envia con permiso',envio1===true&&!!tok],['enlace de baja y politica',cuerpo.indexOf('privacidad.html')>0],
   ['token falso',malo.codigo==='datos'],['baja ok',baja.ok&&baja.correo==='ma***@acme.co'],['no envia tras baja',envio2===false&&M.enviados.length===0],['alertas apagadas',activas===0],['sin autorizacion no envia',envio3===false]];
  r.forEach(x=>console.log((x[1]?'OK  ':'FALLA ')+x[0]));if(r.some(x=>!x[1]))process.exitCode=1;}
 
-// ---------- caché comprimida, enlaces seguros, cuentas por propiedad y vigilante ----------
+// ---------- caché comprimida, enlaces seguros y vigilante ----------
 {const r=[];
- for(const k in cache)if(k.startsWith('f_'))delete cache[k];
- const adm=post({a:'login',u:'jefe',p:'una-clave-nueva-larga'});
+ const adm=post({a:'publico'});
  const plano=post0({a:'datos',t:adm.t,horas:48});
  const comp=post0({a:'datos',t:adm.t,horas:48,gz:1});
  const des=JSON.parse(zlib.gunzipSync(Buffer.from(comp.gz,'base64')).toString('utf8'));
@@ -170,13 +98,6 @@ vm.runInContext("fechaLarga_=function(){return 'hoy'}",ctx);
  r.push(['idUlt',plano.idUlt==='id00000000000001'||/^id\d{14}$/.test(plano.idUlt)]);
  const inc=post0({a:'datos',t:adm.t,desde:40,idUlt:'id-que-no-coincide'});r.push(['reset si cambió la fila',inc.reset===true]);
  const fila40=String(filas[39][0]);const inc2=post0({a:'datos',t:adm.t,desde:40,idUlt:fila40});r.push(['incremental con idUlt',inc2.ok&&!inc2.reset&&inc2.filas.length===filas.length-40]);
- // cuentas: 30 cuentas no rompen el tope de 9 KB y el formato viejo se migra solo
- let malas=0;for(let i=0;i<30;i++){const x=post0({a:'admin_crear',t:adm.t,nombre:'Cuenta '+i,horas:5});if(!x.ok&&x.codigo!=='limite')malas++}
- r.push(['40 cuentas sin tope de 9 KB',malas===0&&Object.keys(props).filter(k=>k.startsWith('C_')).length>=40]);
- const viejas={};Object.keys(props).filter(k=>k.startsWith('C_')).slice(0,3).forEach(k=>{viejas[k.slice(2)]=JSON.parse(props[k]);delete props[k]});
- props.CUENTAS=JSON.stringify(viejas);
- const lista=post0({a:'admin_listar',t:adm.t});
- r.push(['migración de cuentas',!('CUENTAS' in props)&&Object.keys(viejas).every(id=>'C_'+id in props)&&lista.ok]);
  // vigilante: recolector detenido, se arranca solo y avisa si sigue detenido
  const est=hojaMem();hojas['ESTADO']=est;est.appendRow(['proceso','ultima_corrida','detalle']);
  const viejo=fmt(Date.now()-5*3600e3);est.appendRow(['noticias',viejo,'x']);est.appendRow(['historico',fmt(Date.now()-3*3600e3),'y']);
