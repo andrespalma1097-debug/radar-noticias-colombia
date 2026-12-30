@@ -10,7 +10,8 @@ Archivos, en la carpeta vitrina/:
     fotos.json              dirección y foto de las notas de las últimas 3 horas: la foto puede llegar minutos después que la
                             nota, y con esto las pestañas abiertas la recogen sin volver a cargar todo
     secop2.json, secop1.json    ofertas abiertas del SECOP (secop.py): el tablero abre con ellas aunque Datos Abiertos esté caído
-    hechos.json, prediccion.json, cifras.json    respuestas de la API que cambian poco; se renuevan cada media hora
+    hechos.json, prediccion.json, cifras.json    respuestas de la API que cambian poco; se renuevan cada media hora, y las cifras
+                            apenas el recolector trae datos nuevos
 Si algo no cuadra no se publica nada: queda la copia anterior y el tablero, al verla vieja, usa la API.
 """
 import base64
@@ -80,9 +81,11 @@ def publicada(nombre, minutos=EXTRA_MIN):
         return None
 
 
-def extra(nombre, token):
+def extra(nombre, token, etl=0):
+    """La copia vigente o una nueva. Si el recolector ya corrió después de esa copia (`etl`), no se espera la media hora:
+    la hoja de vida muestra la hora de estas cifras y no debe quedarse una vuelta atrás."""
     j = publicada(nombre)
-    if j:
+    if j and not (j.get("etl") and j["etl"] < etl):
         return j
     j = calentar.insistir({"a": nombre, "t": token})
     if not j.get("ok") or j.get("listo") is False:
@@ -102,10 +105,11 @@ def armar():
         notas, enlaces = separar(j)
         print(f"{horas} h: {len(notas['cols'][0])} notas · {guardar(f'n{horas}', notas)} KB y {guardar(f'e{horas}', enlaces)} KB de enlaces")
         if horas == 48:
+            etl = int((notas.get("etl") or {}).get("n") or 0)
             print(f"fotos recientes: {guardar('fotos', fotos_recientes(notas, enlaces, int(time.time() * 1000)))} KB")
     for nombre in EXTRAS:  # estos ayudan, pero no son indispensables
         try:
-            j = extra(nombre, s["t"])
+            j = extra(nombre, s["t"], etl)
             print(f"{nombre}: {guardar(nombre, j)} KB" if j else f"{nombre}: aún no está listo, se deja a la API")
         except Exception as ex:
             print(f"{nombre}: no se pudo ({type(ex).__name__})")
