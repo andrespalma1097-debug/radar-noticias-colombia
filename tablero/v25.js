@@ -69,7 +69,7 @@ function principal25(x, i) {
     '</div>' + foto24(h) + '</li>';
 }
 function principales25(pr) {
-  return caja25('Las noticias que más medios cuentan', 'Van primero las que publicaron más medios. Debajo de cada una: otro medio que la cuenta distinto y noticias relacionadas.', '<ol class="no24">' + pr.map(principal25).join('') + '</ol>');
+  return caja25('Las noticias que más medios cuentan', 'Van primero las que publicaron más medios y, debajo de cada una, otro medio que la cuenta distinto y las noticias relacionadas.', '<ol class="no24">' + pr.map(principal25).join('') + '</ol>');
 }
 function cifrasCaja25(hs, n) {
   var c = cifras24(hs, n); if (c.length < 2) return '';
@@ -77,7 +77,7 @@ function cifrasCaja25(hs, n) {
 }
 function lugarCaja25(hs) {
   var l = top(cnt(hs, function (h) { var l = lugar31(h); return l && l.ciu && l.ciu !== 'Sin ciudad' && l.ciu !== 'Sin dato' ? l.ciu + '|' + l.iso : ''; }), 7).filter(function (x) { return x[0]; }).slice(0, 6); if (l.length < 2) return '';
-  return caja25('Dónde pasa', 'Municipios con más noticias. Toca uno para ver solo ese lugar.', '<div class="b21">' + l.map(function (x) { var p = x[0].split('|'); return barra21(p[0], x[1], l[0][1], 'var(--dat)', 'data-m19="' + esc(p[0]) + '" data-md19="' + esc(p[1]) + '"', S.f.mun === p[0] ? 'on' : ''); }).join('') + '</div>');
+  return caja25('Dónde pasa', 'Municipios con más noticias; al tocar uno se ve solo ese lugar.', '<div class="b21">' + l.map(function (x) { var p = x[0].split('|'); return barra21(p[0], x[1], l[0][1], 'var(--dat)', 'data-m19="' + esc(p[0]) + '" data-md19="' + esc(p[1]) + '"', S.f.mun === p[0] ? 'on' : ''); }).join('') + '</div>');
 }
 /* Se arma con muchas notas; al pintar se dejan solo las que caben junto a la columna izquierda. */
 function ultimoCaja25(hs, usadas) {
@@ -102,7 +102,7 @@ function edicion25(hs, hp) {
   var izq = '<section class="ca24">' + cabeza24(t) + cifrasClave25(hs, hp) + (asu.length ? '<p class="tx24">Los asuntos con más noticias son ' + pares24(asu, 3) + '.</p>' : '') + '</section>' + principales25(pr);
   var der = cifrasCaja25(hs, 5) + ultimoCaja25(hs, us);
   return '<div class="ed24 ed25"><div>' + izq + '</div><div>' + der + '</div></div>' +
-    (n > 1 ? seccion25('Cada foco en breve', 'Cuántas noticias tuvo cada foco, de qué se habló más y sus tres noticias con más medios. Toca "Leer el informe" para ver el foco completo.') : '') +
+    (n > 1 ? seccion25('Cada foco en breve', 'Cuántas noticias tuvo cada foco, de qué se habló más y cuáles contaron más medios; «Leer el informe» abre el foco completo.') : '') +
     '<div class="fo24">' + gs.map(function (x, i) {
       var l = toma24(x.l.slice().sort(porMedios20), 3, us), a = asuntos24(x.l);
       return '<section class="ca24 ' + (cl[i] || '') + '"><h3 class="h24"><i style="background:' + COLG[x.g] + '"></i>' + esc(x.g) + '<small>' + pl20(x.l.length, 'noticia', 'noticias') + '</small></h3>' +

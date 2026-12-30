@@ -115,7 +115,9 @@ function frase37(hs, todas) {
   var tit = esc(que);
   var deps = top(cnt(hs, function (h) { return DEPTO[h.r.iso] ? h.r.iso : ''; }), 3).filter(function (x) { return x[0]; });
   var sub = top(cnt(hs, function (h) { return foco.g ? h.r.sub === 'Otros temas' ? '' : h.r.sub : GRUPO_DE[h.r.cat] || ''; }), 2).filter(function (x) { return x[0]; })[0];
-  var f = (ant ? antes36(n, ant) + ' ' : '') + (sub ? 'De lo que más se habla es de <b>' + esc(sub[0]) + '</b>. ' : '') + (deps.length && !S.f.dep ? 'Donde hay más noticias: <b>' + esc(nomDep(deps[0][0])) + '</b>' + (deps[1] ? ' y <b>' + esc(nomDep(deps[1][0])) + '</b>' : '') + '. ' : '').replace('.</b>. ', '.</b> ');
+  // Una sola frase con hilo: la comparación, el tema y los lugares.
+  var dt = sub ? 'el tema del que más se habla es <b>' + esc(sub[0]) + '</b>' : '', dl = deps.length && !S.f.dep ? (deps[1] ? 'los lugares con más noticias son <b>' : 'el lugar con más noticias es <b>') + esc(nomDep(deps[0][0])) + '</b>' + (deps[1] ? ' y <b>' + esc(nomDep(deps[1][0])) + '</b>' : '') : '';
+  var f = [ant ? antes36(n, ant) : '', dt && dl ? dt + ', y ' + dl : dt || dl].filter(Boolean).join('; '); f = f ? f.charAt(0).toUpperCase() + f.slice(1) + (/\.<\/b>$/.test(f) ? '' : '.') : '';
   return '<div class="h37"><div><h1>' + tit + '</h1><p>' + f + '</p></div><div class="pe21" role="group" aria-label="Periodo">' + [6, 12, 24, 48].map(function (h) { return '<button type="button" data-h21="' + h + '" class="' + (S.f.h === h && !S.rango35 ? 'on' : '') + '" aria-pressed="' + (S.f.h === h && !S.rango35) + '">' + h + ' h</button>'; }).join('') + '__FECHAS__</div></div>';
 }
 function temas37(hs, todas) {
@@ -186,7 +188,7 @@ VISTAS.hoy = (function (prev) {
     ['.fl21', '.cab19', '.kp21', '.hr36', '.lp30', '.gr21'].forEach(function (s) { [].forEach.call(d.querySelectorAll(s), function (e) { e.remove(); }); });
     [].forEach.call(d.querySelectorAll('section.pz21'), function (e) { var t = e.querySelector('h3'); t = t ? t.textContent.trim() : ''; if (t === 'Qué tan graves son') e.remove(); if (t === 'Cuántos medios cuentan cada noticia') { if (ab) e.className = 'pz21 w5'; else e.remove(); } if (t === 'Asuntos más frecuentes') e.className = 'pz21 ' + (ab ? 'w7' : 'w12'); });
     var r = document.createElement('div'); r.appendChild(d);
-    return html + '<div class="mas37"><h2>Más análisis</h2><p>Asuntos, horarios, medios y municipios. Responden a los mismos filtros.</p></div>' + r.innerHTML;
+    return html + '<div class="mas37"><h2>Más análisis</h2><p>Asuntos, horarios, medios y municipios, con los mismos filtros de arriba.</p></div>' + r.innerHTML;
   };
 })(VISTAS.hoy);
 VISTAS.panorama = VISTAS.hoy; VISTAS.indicadores = VISTAS.hoy; VISTAS.kpis = VISTAS.hoy;

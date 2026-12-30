@@ -41,7 +41,7 @@
 abrirMetodo13 = function () {
   cargarHechos();
   try { if (typeof SC15 !== 'undefined' && SC15.estado === 'nada' && typeof secopCargar === 'function') secopCargar(); } catch (e) { /* sin SECOP */ }
-  var v = ventana13('x13met', '<div class="cab"><div><h2>Cómo funciona el radar</h2><p>Qué mide, de dónde salen los datos y qué no puede decirte. Gratis, sin cuenta y con el código abierto.</p></div><button type="button" class="cerrar">Cerrar</button></div><div class="mt29" id="m13"></div>');
+  var v = ventana13('x13met', '<div class="cab"><div><h2>Cómo funciona el radar</h2><p>Qué mide, de dónde salen los datos y qué no puede decirte.</p></div><button type="button" class="cerrar">Cerrar</button></div><div class="mt29" id="m13"></div>');
   pintarMetodo13();
   /* Los hechos y SECOP llegan unos segundos después: se vuelve a pintar mientras el panel siga abierto. */
   var veces = 0, t = setInterval(function () {
@@ -88,7 +88,7 @@ pintarMetodo13 = function () {
 
   m.innerHTML =
     /* 1. Lo esencial en cuatro pasos */
-    '<section class="cd29 nt31"><h3>Sin ideología ni partido</h3><p>El radar cuenta, ubica y enlaza la fuente. No opina, no apoya a ningún partido, candidato ni gobierno, y no elige medios por su línea editorial. Las cifras salen de reglas fijas y públicas que se aplican igual a todas las noticias.</p></section>' +
+    '<section class="cd29 nt31"><h3>Sin ideología ni partido</h3><p>El radar cuenta las noticias, las ubica y enlaza la fuente, sin opinar ni apoyar a ningún partido, candidato o gobierno, y sin elegir medios por su línea editorial. Las cifras salen de reglas fijas y públicas que se aplican igual a todas las noticias.</p></section>' +
     '<section class="cd29"><h3>En pocas palabras</h3><p class="sb29">El radar hace cuatro cosas, siempre en este orden.</p><div class="ps29">' +
       '<div><i>1</i><b>Lee</b><span>Cada 5 minutos revisa las noticias de medios colombianos de una lista verificada.</span></div>' +
       '<div><i>2</i><b>Agrupa</b><span>Si diez medios cuentan lo mismo, aunque con otras palabras, es una sola noticia con diez fuentes.</span></div>' +
@@ -113,12 +113,12 @@ pintarMetodo13 = function () {
         '<li><b>Resúmenes</b><span>Un informe corto por tema, con sus cifras, lo principal del periodo y los hechos contados.</span></li>' +
         '<li><b>Noticias</b><span>La lista de noticias únicas, por cantidad de medios o las más recientes, con el enlace a cada medio.</span></li>' +
         '<li><b>Gráficos SECOP</b><span>Qué está contratando el Estado: sectores, lugares, valores y fechas de cierre.</span></li>' +
-        '<li><b>Ofertas SECOP</b><span>Los procesos que hoy reciben ofertas, con filtros, descarga en CSV y enlace directo a SECOP.</span></li>' +
+        '<li><b>Ofertas SECOP I y II</b><span>Los procesos que hoy reciben ofertas, con filtros, descarga en CSV y enlace directo a SECOP.</span></li>' +
       '</ul></section>' +
-      '<section class="cd29"><h3>De dónde salen los datos</h3><p class="sb29">Solo fuentes públicas. Cada noticia y cada proceso enlazan a su origen.</p><ul class="ls29">' +
-        '<li><b>Noticias</b><span>Google Noticias y, de forma directa, los canales RSS o mapas del sitio que los medios publican. Solo entran medios de una lista verificada que es pública en el código, de varios grupos de prensa, regiones y líneas editoriales.</span></li>' +
-        '<li><b>Cifras oficiales</b><span>Policía Nacional (SIEDCO), publicadas por MinDefensa en datos.gov.co. Llegan con semanas de rezago y se muestran aparte de la prensa, nunca mezcladas.</span></li>' +
-        '<li><b>Contratación</b><span>SECOP II en Datos Abiertos Colombia (datos.gov.co): ofertas abiertas y contratos firmados, consultados en vivo desde tu navegador.</span></li>' +
+      '<section class="cd29"><h3>De dónde salen los datos</h3><p class="sb29">Todas las fuentes son públicas, y cada noticia y cada proceso enlazan a su origen.</p><ul class="ls29">' +
+        '<li><b>Noticias</b><span>Google Noticias y, de forma directa, los canales RSS o mapas del sitio que los medios publican, siempre de una lista verificada y pública que reúne varios grupos de prensa, regiones y líneas editoriales.</span></li>' +
+        '<li><b>Cifras oficiales</b><span>Policía Nacional (SIEDCO), publicadas por MinDefensa en datos.gov.co; llegan con semanas de rezago y se muestran aparte de la prensa.</span></li>' +
+        '<li><b>Contratación</b><span>SECOP I y SECOP II en Datos Abiertos Colombia (datos.gov.co), con las ofertas abiertas y los contratos firmados.</span></li>' +
         '<li><b>Pronóstico</b><span>Compara tres modelos simples y usa el que menos se equivocó en los últimos 28 días.</span></li>' +
       '</ul></section>' +
     '</div>' +
@@ -126,19 +126,19 @@ pintarMetodo13 = function () {
     /* 4. Glosario */
     '<section class="cd29"><h3>Palabras que vas a ver</h3><p class="sb29">Para leer las cifras sin confusiones.</p><dl class="gl29">' +
       '<div><dt>Nota</dt><dd>Cada artículo que publica un medio.</dd></div>' +
-      '<div><dt>Noticia única</dt><dd>Un mismo suceso, aunque lo publiquen varios medios. Se cuenta una sola vez.</dd></div>' +
-      '<div><dt>Medios por noticia</dt><dd>Cuántos medios distintos cuentan la misma noticia. Cerca de 8 de cada 10 salen en un solo medio porque son locales; no es falta de datos.</dd></div>' +
-      '<div><dt>Tema, subtema y asunto</dt><dd>Hay ' + fN(nG) + ' temas (' + esc(listaTxt13(temas)) + '). Cada tema se divide en subtemas, y estos en asuntos como Fútbol o Congreso y leyes.</dd></div>' +
-      '<div><dt>Nivel de gravedad</dt><dd>De 1, informativa, a 5, impacto máximo. Sale de las palabras del titular.</dd></div>' +
-      '<div><dt>Periodo</dt><dd>Las horas que estás mirando: 6, 12, 24 o 48. Con «Fechas» eliges cualquier rango de días guardados, hasta 31 a la vez. Todo se cuenta dentro de ese periodo.</dd></div>' +
+      '<div><dt>Noticia única</dt><dd>Un mismo suceso, que se cuenta una sola vez aunque lo publiquen varios medios.</dd></div>' +
+      '<div><dt>Medios por noticia</dt><dd>Cuántos medios distintos cuentan la misma noticia; cerca de 8 de cada 10 salen en uno solo porque son locales.</dd></div>' +
+      '<div><dt>Tema, subtema y asunto</dt><dd>Hay ' + fN(nG) + ' temas (' + esc(listaTxt13(temas)) + '), que se dividen en subtemas y estos, a su vez, en asuntos como Fútbol o Congreso y leyes.</dd></div>' +
+      '<div><dt>Nivel de gravedad</dt><dd>Va de 1, informativa, a 5, de máximo impacto, y sale de las palabras del titular.</dd></div>' +
+      '<div><dt>Periodo</dt><dd>Las horas que estás mirando, que pueden ser 6, 12, 24 o 48; con «Fechas» eliges los días que quieras, hasta 31 a la vez.</dd></div>' +
       '<div><dt>Hecho</dt><dd>Un suceso medible de seguridad o ambiente, con su tipo, cifra, lugar, fecha y las notas que lo respaldan.</dd></div>' +
-      '<div><dt>Valor base</dt><dd>El precio que la entidad fija para el contrato en SECOP. No es lo que finalmente se paga.</dd></div>' +
+      '<div><dt>Valor base</dt><dd>El precio que la entidad fija para el contrato en SECOP, que no siempre es lo que finalmente se paga.</dd></div>' +
       '<div><dt>Modalidad</dt><dd>La forma legal de elegir al contratista: licitación, mínima cuantía, concurso de méritos y otras.</dd></div>' +
       '<div><dt>Valor típico</dt><dd>El valor del medio: la mitad de los procesos vale menos y la otra mitad vale más.</dd></div>' +
     '</dl></section>' +
 
     /* 5. Calidad */
-    '<section class="cd29"><h3>Cuánto acierta</h3><p class="sb29">El tema, el lugar y la gravedad salen de reglas automáticas. Los hechos salen de reglas y de un clasificador entrenado con titulares etiquetados uno por uno. Así se mide.</p>' +
+    '<section class="cd29"><h3>Cuánto acierta</h3><p class="sb29">El tema, el lugar y la gravedad salen de reglas automáticas; los hechos combinan reglas con un clasificador entrenado con titulares etiquetados uno por uno.</p>' +
       (prec ? '<div class="kp29">' + kp(prec + ' %', 'precisión (meta 95 %): de lo que el motor llama hecho, cuánto lo es') + kp((cob || '?') + ' %', 'cobertura (meta 85 %): de los hechos reales, cuántos encuentra') + kp(fN(sem.length), 'hechos en los últimos 7 días') + kp(fN(semVarios), 'de ellos contados por varios medios') + kp(fN(ret), 'retirados al mejorar las reglas') + '</div>'
         : '<div class="kp29">' + kp(S.H ? fN(sem.length) : '…', 'hechos en los últimos 7 días') + kp(S.H ? fN(semVarios) : '…', 'contados por varios medios') + kp(S.H ? fN(ret) : '…', 'retirados al mejorar las reglas') + '</div><p>La medida de precisión aparece después de la próxima evaluación.</p>') +
       '<p style="margin:12px 0 0">' + (ciega35 ? 'Se mide a ciegas con ' + fN(nP29) + ' titulares reales que el motor no había visto, etiquetados uno por uno antes de mirar su respuesta. Es la cifra honesta' + (banco35 ? ': con el banco completo de ' + fN(+banco35[3]) + ' titulares, que ya se usó para ajustar las reglas y entrenar el clasificador, da ' + banco35[1].replace('.', ',') + ' % y ' + banco35[2].replace('.', ',') + ' %' : '') + '.' + (medida35 ? ' Esa medida es de las reglas ' + esc(medida35[1]) + '; los cambios posteriores se medirán con la próxima muestra nueva.' : '')
@@ -147,7 +147,7 @@ pintarMetodo13 = function () {
 
     /* 6. Límites */
     '<section class="cd29"><h3>Lo que el radar no puede decirte</h3><p class="sb29">Conocer sus límites es parte de leerlo bien.</p><ul class="lm29">' +
-      '<li>Lee solo el titular, no el cuerpo de la nota. Si la cifra no está en el titular, queda sin cifra.</li>' +
+      '<li>Lee solo el titular y no el cuerpo de la nota, de modo que una cifra que no esté allí no aparece.</li>' +
       '<li>Agrupa por parecido del titular: si dos medios titulan muy distinto, un mismo suceso puede quedar como dos noticias.</li>' +
       '<li>Un lugar sin medios puede parecer tranquilo sin estarlo.</li>' +
       '<li>Las cifras de prensa no reemplazan las cifras oficiales.</li>' +
@@ -158,9 +158,9 @@ pintarMetodo13 = function () {
     '</ul></section>' +
 
     /* 7. Abierto y gratuito */
-    '<section class="cd29"><div class="ft29"><div><h3>Abierto y gratuito</h3><p>Sin cuenta, sin pagos y sin publicidad. El código, las reglas y las pruebas son públicos para que cualquiera los revise.</p></div>' +
-      '<div class="bt29"><a href="' + repo + '" target="_blank" rel="noopener noreferrer">Ver el código en GitHub</a><a href="privacidad.html" target="_blank" rel="noopener">Política de datos</a><a href="mailto:andrespalma1097@gmail.com?subject=Radar%20Noticias">Escribir al autor</a></div></div>' +
-      '<p class="es29">Estado del sistema: última captura ' + esc(hora10(e.n)) + (e.h ? ' · histórico diario ' + esc(hora10(e.h)) : '') + (e.r ? ' · copia de respaldo ' + esc(hora10(e.r)) : '') + '. Un proyecto personal de Andrés Palma.</p>' +
+    '<section class="cd29"><div class="ft29"><div><h3>Abierto y gratuito</h3><p>El radar no pide cuenta, no cobra ni muestra publicidad, y su código, sus reglas y sus pruebas son públicos para que cualquiera los revise.</p></div>' +
+      '<div class="bt29"><a href="' + repo + '" target="_blank" rel="noopener noreferrer">Ver el código en GitHub</a><a href="privacidad.html" target="_blank" rel="noopener">Tratamiento de datos personales</a><a href="mailto:andrespalma1097@gmail.com?subject=Radar%20Noticias">Escribir al autor</a></div></div>' +
+      '<p class="es29">Estado del sistema: última captura ' + esc(hora10(e.n)) + (e.h ? ' · histórico diario ' + esc(hora10(e.h)) : '') + (e.r ? ' · copia de respaldo ' + esc(hora10(e.r)) : '') + '</p>' +
     '</section>';
 };
 

@@ -145,7 +145,7 @@ function apertura24(hs, hp) {
 function cabeza24(t, col) {
   return '<div class="en24"><div><h2>' + (col ? '<i style="background:' + col + '"></i>' : '') + esc(t) + '</h2><p>' + lapso46() + '</p></div><div class="bo24"><button type="button" data-cp24="1">Copiar resumen</button><button type="button" data-no24="1">Ver las noticias</button></div></div>';
 }
-var PIE24 = '<p class="pi24">Este informe se arma solo con conteos y titulares publicados, sin opinión. El orden depende de cuántos medios cuentan cada noticia. Que salga en varios muestra su cobertura, no garantiza que sea cierta: abre las fuentes para comprobarla.</p>';
+var PIE24 = '<p class="pi24">Este informe se arma solo con conteos y titulares publicados, sin opinión, y ordena las noticias por la cantidad de medios que las cuentan. Que una salga en varios muestra su cobertura, pero no garantiza que sea cierta: abre las fuentes para comprobarla.</p>';
 function copia24(t, abre, l, ci) {
   var q = function (s) { var d = document.createElement('div'); d.innerHTML = s; return d.textContent; };
   S.cp24 = t + '\n' + lapso46() + '\n\n' + q(abre) + '\n\n' + l.map(function (x, i) { var L = lee24(x.h), u = url20(L.r); return (i + 1) + '. ' + L.t + ' (' + (x.h.medios > 1 ? fN(x.h.medios) + ' medios' : L.r.src) + ')' + (u && !/news\.google\./.test(u) ? '\n' + u : ''); }).join('\n') +

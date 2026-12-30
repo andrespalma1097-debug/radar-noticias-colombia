@@ -31,12 +31,12 @@
 /* El periodo con el que se compara, dicho con sus fechas: «el día anterior» no era un día del calendario y confundía. */
 function previo36() {
   var h = S.f.h, b = now() - h * H, a = b - h * H, d1 = largo35(bog35(a)), d2 = largo35(bog35(b)), m = d1.replace(/^\d+/, '') === d2.replace(/^\d+/, '');
-  return 'las ' + h + ' horas de antes, ' + (h < 24 ? 'de las ' + hhmm(a) + ' a las ' + hhmm(b) : 'del ' + (m ? d1.split(' ')[0] : d1) + ' al ' + d2);
+  return 'las ' + h + ' horas anteriores, ' + (h < 24 ? 'entre las ' + hhmm(a) + ' y las ' + hhmm(b) : 'del ' + (m ? d1.split(' ')[0] : d1) + ' al ' + d2);
 }
 function antes36(n, ant) {
   if (!ant) return '';
   var dif = Math.round((n - ant) / ant * 100);
-  return 'En ' + previo36() + ', hubo <b>' + fN(ant) + '</b>; ahora ' + (dif ? 'hay un <b>' + fN(Math.abs(dif)) + '\u00a0% ' + (dif > 0 ? 'más' : 'menos') + '</b>.' : 'hay casi las mismas.');
+  return (dif ? 'Son un <b>' + fN(Math.abs(dif)) + '\u00a0% ' + (dif > 0 ? 'más' : 'menos') + '</b> que las <b>' : 'Son casi las mismas que las <b>') + fN(ant) + '</b> de ' + previo36();
 }
 /* Qué está elegido: todos los temas, un tema grande, un subtema o varios. */
 function foco36() {
@@ -66,7 +66,7 @@ function resumen36(X) {
   var lugar = S.f.dep ? nomDep(S.f.dep) : 'Todo el país';
   var verbo = '';
   var titular = esc(foco.nombre) + ': <em>' + fN(n) + '</em> ' + (n === 1 ? 'noticia' : 'noticias') + '.' + (verbo ? ' <span class="vb36">' + verbo.trim() + '</span>' : '');
-  var frase = (ant ? antes36(n, ant) + ' ' : '') + (subs.length && !(subs.length === 1 && subs[0][0] === foco.nombre) ? 'De lo que más se habla es de <b>' + esc(subs[0][0]) + '</b>: ' + fN(subs[0][1]) + ' noticias. ' : '') +
+  var frase = (ant ? antes36(n, ant) + '. ' : '') + (subs.length && !(subs.length === 1 && subs[0][0] === foco.nombre) ? 'De lo que más se habla es de <b>' + esc(subs[0][0]) + '</b>: ' + fN(subs[0][1]) + ' noticias. ' : '') +
     (deps.length && !S.f.dep ? 'Donde hay más noticias: <b>' + esc(nomDep(deps[0][0])) + '</b>' + (deps[1] ? ' y <b>' + esc(nomDep(deps[1][0])) + '</b>' : '') + '. ' : '') +
     (graves ? '<b>' + fN(graves) + '</b> ' + (graves === 1 ? 'es grave' : 'son graves') + '.' : 'Ninguna es grave.');
   var u = url20(pr.r);

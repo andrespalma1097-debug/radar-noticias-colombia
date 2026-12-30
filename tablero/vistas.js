@@ -456,7 +456,7 @@ function eventos(){
   document.addEventListener('mousemove',function(e){var el=e.target.closest&&e.target.closest('canvas[data-cv]');if(el&&el._hit&&el._hit.move){el._hit.move(e,el);el._act=1}else{var prev=document._cv;if(prev&&prev!==el&&prev._hit&&prev._hit.out)prev._hit.out();}document._cv=el||null});
   document.addEventListener('mouseleave',function(){tip()});
   document.addEventListener('click',function(e){var el=e.target.closest&&e.target.closest('canvas[data-cv]');if(el&&el._hit&&el._hit.click)el._hit.click(e,el)});
-  var rz;window.addEventListener('resize',function(){clearTimeout(rz);rz=setTimeout(pintar,200)});
+  var rz,an=window.innerWidth;window.addEventListener('resize',function(){if(window.innerWidth===an)return;an=window.innerWidth;clearTimeout(rz);rz=setTimeout(pintar,200)}); // en el celular la barra del navegador cambia el alto al bajar: eso no redibuja
   if(DEMO){
     document.addEventListener('contextmenu',function(e){e.preventDefault()});
     document.addEventListener('copy',function(e){if(!/INPUT|TEXTAREA/.test((e.target||{}).tagName||''))e.preventDefault()});

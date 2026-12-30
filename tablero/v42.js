@@ -44,7 +44,7 @@ function panel42(h) {
       return '<li' + (r.img ? '' : ' class="sf42"') + '><div><small><b>' + esc(m.src) + '</b> ' + hora42(r.ts) + (i ? (r.ts - t0 < 6e4 ? ', al mismo tiempo' : ', ' + lapso42(r.ts - t0) + ' después') : ', el primero') + '</small>' + e(r) +
         (m.l.length > 1 ? '<ul>' + m.l.slice(1, 6).map(function (x) { return '<li>' + e(x) + ' <small>' + hora42(x.ts) + '</small></li>'; }).join('') + '</ul>' : '') + '</div>' +
         (r.img ? '<img src="' + esc(r.img) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-quitar="1">' : '') + '</li>';
-    }).join('') + '</ol><p class="nt42">El tono sale de las palabras del titular con reglas fijas. No dice si la noticia es cierta ni califica al medio.</p></div>';
+    }).join('') + '</ol><p class="nt42">El tono sale de las palabras del titular con reglas fijas, así que no dice si la noticia es cierta ni califica al medio.</p></div>';
 }
 function abre42(h, desde) {
   cierra42(true); P42.h = h; P42.antes = desde || document.activeElement;

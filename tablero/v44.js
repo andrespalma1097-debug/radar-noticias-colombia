@@ -15,7 +15,7 @@ function aviso44() {
   if (SC15.estado !== 'listo' || !SC15.corte) return '';
   var dias = Math.round((Date.parse(dia18(now())) - Date.parse(dia18(SC15.corte))) / 864e5);
   return '<div class="av44' + (dias > 2 ? ' ta44' : '') + '" role="note"><i></i><div><b>' + (dias < 1 ? 'Ofertas al día' : 'Ofertas hasta el ' + esc(dia15(SC15.corte)) + (dias === 1 ? ', ayer' : ', hace ' + fN(dias) + ' días')) + '</b>' +
-    '<p>' + (dias > 1 ? 'Es lo último que el Estado ha entregado al público. Lo de estos días todavía está solo en SECOP II.' : 'El radar revisa la base oficial cada 5 minutos.') + '</p></div>' +
+    '<p>' + (SC15.falla && SC15.copia ? 'La base del Estado no está respondiendo en este momento, así que ves la copia que el radar guardó ' + (bog35(SC15.copia) === bog35(now()) ? 'hoy' : 'el ' + esc(dia15(SC15.copia))) + ' a las ' + hhmm(SC15.copia) + '.' : dias > 1 ? 'Es lo último que el Estado ha entregado al público; lo de estos días todavía está solo en el buscador del SECOP II.' : 'El radar revisa la base oficial cada 5 minutos.') + '</p></div>' +
     '<a href="' + OFI44 + '" target="_blank" rel="noopener noreferrer">Buscar en SECOP II</a></div>';
 }
 DESPUES.push(function () {

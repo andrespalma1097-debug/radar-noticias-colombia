@@ -152,7 +152,7 @@ function fila27(f) {
 }
 VISTAS.secop = function () {
   secopCargar(); sync27();
-  var cab = '<div class="cab19"><h2>Ofertas abiertas</h2><p>Procesos de contratación pública que hoy reciben ofertas. Usa el panel de filtros o toca un sector, un lugar o una modalidad.</p></div>';
+  var cab = '<div class="cab19"><h2>Ofertas SECOP II</h2><p>Procesos del SECOP II que hoy reciben ofertas, para filtrar por sector, lugar, modalidad o valor.</p></div>';
   if (SC15.estado !== 'listo') return cab + '<div class="s15">' + resultados15() + '</div>';
   var F = SC15.f, rs = filtrar15(), t = now(), tot = SC15.filas.filter(function (f) { return f.cie > t; }).length;
   var d2 = rs.filter(function (f) { return f.cie - t <= 2 * 864e5; }).length, d7 = rs.filter(function (f) { return f.cie - t <= 7 * 864e5; }).length;
@@ -163,19 +163,19 @@ VISTAS.secop = function () {
   var dp = F.dep, lug = dp ? contar15(rs.filter(function (f) { return f.ciu; }), 'ciu') : contar15(filtrar15('dep'), 'dep').filter(function (x) { return x[0] !== 'Sin departamento'; });
   var mx = function (a) { return Math.max(1, a.length ? a[0][1] : 1); };
   if (dp && lug.length < 2) { dp = ''; lug = contar15(rs, 'tipo'); }
-  var c1 = F.dep && !dp ? caja26('Qué se contrata en ' + esc(F.dep), 'Tipo de contrato de los procesos de este departamento.', barras26(lug.slice(0, 8), mx(lug), null, null, 'var(--s2)')) : caja26(dp ? 'Ciudades de ' + esc(dp) : 'Dónde están', dp ? 'Municipio de la entidad que contrata. Quita el departamento en el panel para ver todo el país.' : 'Departamento de la entidad que contrata. Toca uno para filtrar todo.',
+  var c1 = F.dep && !dp ? caja26('Qué se contrata en ' + esc(F.dep), 'Tipo de contrato de los procesos de este departamento.', barras26(lug.slice(0, 8), mx(lug), null, null, 'var(--s2)')) : caja26(dp ? 'Ciudades de ' + esc(dp) : 'Dónde están', dp ? 'Municipio de la entidad que contrata; para ver todo el país, quita el departamento en los filtros.' : 'Departamento de la entidad que contrata; al tocar uno se filtra todo.',
     barras26(lug.slice(0, 8).map(function (x) { return [x[0], x[1], dp ? x[0] : 'dep|' + x[0]]; }), mx(lug), dp ? null : 'data-b27', null, 'var(--s2)'));
   var mo = contar15(filtrar15('mod'), 'mod'), ti = contar15(filtrar15('tipo'), 'tipo');
-  var c2 = caja26('Por modalidad', 'Cómo se elige al contratista. Toca una para filtrar todo.', barras26(mo.slice(0, 8).map(function (x) { return [modL26(x[0]), x[1], 'mod|' + x[0]]; }), mx(mo), 'data-b27', F.mod ? modL26(F.mod) : null, 'var(--s1)'));
-  var c3 = caja26('Por tipo de contrato', 'Qué se contrata. Toca uno para filtrar todo.', barras26(ti.slice(0, 8).map(function (x) { return [x[0], x[1], 'tipo|' + x[0]]; }), mx(ti), 'data-b27', F.tipo || null, 'var(--s6)'));
+  var c2 = caja26('Por modalidad', 'Cómo se elige al contratista; al tocar una se filtra todo.', barras26(mo.slice(0, 8).map(function (x) { return [modL26(x[0]), x[1], 'mod|' + x[0]]; }), mx(mo), 'data-b27', F.mod ? modL26(F.mod) : null, 'var(--s1)'));
+  var c3 = caja26('Por tipo de contrato', 'Qué se contrata; al tocar uno se filtra todo.', barras26(ti.slice(0, 8).map(function (x) { return [x[0], x[1], 'tipo|' + x[0]]; }), mx(ti), 'data-b27', F.tipo || null, 'var(--s6)'));
   var ord = F.ord === 'valor' ? function (a, b) { return b.val - a.val || a.cie - b.cie; } : F.ord === 'nuevo' ? function (a, b) { return b.pub - a.pub || a.cie - b.cie; } : function (a, b) { return a.cie - b.cie || b.val - a.val; };
   rs.sort(ord);
-  var lista = '<section class="ca24 w12"><div class="lh27"><div><h3>Ofertas para presentar</h3><p>' + pl20(rs.length, 'proceso', 'procesos') + '. La lista se recorre dentro de este cuadro.</p></div><div class="bo24">' +
+  var lista = '<section class="ca24 w12"><div class="lh27"><div><h3>Ofertas para presentar</h3><p>' + pl20(rs.length, 'proceso', 'procesos') + ' que puedes recorrer dentro de este cuadro</p></div><div class="bo24">' +
     '<select data-s15f="ord" aria-label="Ordenar">' + sel15('ord', ORD15, F.ord) + '</select><button type="button" id="s15guardar">' + (SC15.guardada ? 'Actualizar mi empresa' : 'Guardar como mi empresa') + '</button><button type="button" id="s15csv">Descargar CSV</button></div></div>' +
     (rs.length ? '<div class="tb27" id="tb27"><div class="fi27 ca27"><span>Cierre</span><span>Proceso</span><span style="text-align:right">Valor base</span><span></span></div>' + rs.map(fila27).join('') + '</div>'
       : '<p class="tx24">Ninguna oferta abierta cumple estos filtros. Quita un filtro en el panel.</p>') + '</section>';
   return cab + sectores27(filtrar15('sec')) + '<div class="r26"><div class="g26">' + tiles + c1 + c2 + c3 + lista + '</div>' +
-    '<p class="pi24">Fuente: SECOP II, publicado por Colombia Compra Eficiente en Datos Abiertos Colombia y consultado en vivo.' + (SC15.corte ? ' La publicación más reciente incluida es del ' + esc(dia15(SC15.corte)) + '.' : '') + ' Cada proceso cuenta en un solo sector. Antes de ofertar, confirma fechas, pliegos y requisitos en SECOP.</p></div>';
+    '<p class="pi24">Los datos son del SECOP II, que Colombia Compra Eficiente publica en Datos Abiertos Colombia' + (SC15.corte ? '; la oferta abierta más reciente es del ' + esc(dia15(SC15.corte)) : '') + '. Cada proceso cuenta en un solo sector y, antes de ofertar, conviene confirmar fechas, pliegos y requisitos en SECOP.</p></div>';
 };
 /* La tabla conserva su posición cuando el tablero se repinta. */
 document.addEventListener('scroll', function (e) { if (e.target && e.target.id === 'tb27') S.t27 = e.target.scrollTop; }, true);
@@ -194,31 +194,31 @@ function informe27() {
   var ents = contar15(rs, 'ent'), nEnt = Object.keys(cnt(rs, function (f) { return f.nit || f.ent; })).length;
   var mods = contar15(rs, 'mod').map(function (x) { return [modL26(x[0]), x[1]]; }), deps = contar15(filtrar15('dep'), 'dep').filter(function (x) { return x[0] !== 'Sin departamento'; });
   var q = function (n, x) { return '<div><b>' + n + '</b><span>' + x + '</span></div>'; };
-  var txt = 'Hay <b>' + pl20(rs.length, 'proceso abierto', 'procesos abiertos') + '</b> de ' + pl20(nEnt, 'entidad', 'entidades') + '. ' +
-    (d2 ? (d2 === 1 ? '1 cierra' : fN(d2) + ' cierran') + ' en las próximas 48 horas y ' + fN(d7) + ' en los próximos 7 días. ' : (d7 ? fN(d7) + ' cierran en los próximos 7 días. ' : 'Ninguno cierra en los próximos 7 días. ')) +
-    (mods.length ? 'La modalidad más usada es ' + esc(mods[0][0].charAt(0).toLowerCase() + mods[0][0].slice(1)) + ' (' + fN(mods[0][1]) + ').' : '') +
-    (!dp && deps.length ? ' ' + esc(deps[0][0]) + ' es el departamento con más procesos (' + fN(deps[0][1]) + ').' : '');
+  var txt = 'Hay <b>' + pl20(rs.length, 'proceso abierto', 'procesos abiertos') + '</b> de ' + pl20(nEnt, 'entidad', 'entidades') + ', de los que ' +
+    (d2 ? fN(d2) + (d2 === 1 ? ' cierra' : ' cierran') + ' en las próximas 48 horas y ' + fN(d7) + ' en los próximos 7 días' : d7 ? fN(d7) + (d7 === 1 ? ' cierra' : ' cierran') + ' en los próximos 7 días' : 'ninguno cierra en los próximos 7 días');
+  var ex = [mods.length ? 'la modalidad más usada es ' + esc(mods[0][0].charAt(0).toLowerCase() + mods[0][0].slice(1)) + ', con ' + fN(mods[0][1]) : '', !dp && deps.length ? esc(deps[0][0]) + ' es el departamento que más tiene, con ' + fN(deps[0][1]) : ''].filter(Boolean).join(', y ');
+  txt += ex ? '; ' + ex + '.' : '.';
   cab += '<p class="tx24">' + txt + '</p><div class="k26">' + q(fN(rs.length), 'procesos abiertos') + q(fN(nEnt), nEnt === 1 ? 'entidad' : 'entidades') + q(fN(d2), 'cierran en 48 horas o menos') +
     q(vs.length ? plata15(suma).replace(' millones', ' M') : 'Sin dato', 'valor publicado en total') + q(vs.length ? plata15(med).replace(' millones', ' M') : 'Sin dato', 'valor típico: la mitad vale menos') + q(fN(rs.length - vs.length), 'sin valor publicado') + '</div></section>';
   S.cp26 = nom + lug + ' · SECOP II\n' + txt.replace(/<[^>]+>/g, '') + '\nValor publicado: ' + (vs.length ? plata15(suma) : 'sin dato') + '. Valor típico: ' + (vs.length ? plata15(med) : 'sin dato') + '.\n\nCierran primero:\n' +
     rs.slice().sort(function (a, b) { return a.cie - b.cie; }).slice(0, 5).map(function (f, i) { return (i + 1) + '. ' + titulo26(f) + ' (' + f.ent + ', ' + faltan15(f.cie).toLowerCase() + ')' + (f.url ? '\n' + f.url : ''); }).join('\n') + '\n\nRadar Noticias, gratis: https://andrespalma1097-debug.github.io/radar/';
-  var g1 = caja26('Cuándo cierran', 'Cada columna es un día del mes. La última, «Más», junta los que cierran en más de dos semanas. Todas suman ' + fN(rs.length) + '.', cierres26(rs));
-  var g2 = caja26('Cómo se contrata', 'Modalidad de cada proceso. Menor cuantía y mínima cuantía son modalidades distintas: la mínima es para los contratos más pequeños.', dona26(mods, rs.length));
-  var g3 = caja26('De qué tamaño son', 'Procesos según el valor que la entidad publicó como presupuesto. Los que no publican valor van en gris.', tamanos26(rs));
+  var g1 = caja26('Cuándo cierran', 'Cada columna es un día del mes y la última, «Más», reúne los que cierran después de dos semanas; en total son ' + fN(rs.length) + '.', cierres26(rs));
+  var g2 = caja26('Cómo se contrata', 'La modalidad de cada proceso; la mínima cuantía es para los contratos más pequeños y no es lo mismo que la menor cuantía.', dona26(mods, rs.length));
+  var g3 = caja26('De qué tamaño son', 'Según el presupuesto que publicó la entidad; en gris van los que no publican valor.', tamanos26(rs));
   var pri = caja26('Las que cierran primero', 'Las cinco con menos tiempo para presentar oferta.', '<ul class="pr26">' + rs.slice().sort(function (a, b) { return a.cie - b.cie; }).slice(0, 5).map(function (f) { return proceso26(f, 'cie'); }).join('') + '</ul>', 'w6');
   var may = caja26('Las de mayor valor', vs.length ? 'Las cinco con el presupuesto más alto entre las que publican valor.' : 'Ningún proceso de esta selección publica valor.', '<ul class="pr26">' + vs.slice().sort(function (a, b) { return b.val - a.val; }).slice(0, 5).map(function (f) { return proceso26(f, 'val'); }).join('') + '</ul>', 'w6');
   /* Las tres listas de abajo llevan el mismo número de filas para que las cajas queden parejas. */
   var sc = cnt(base, sector21), sp = Object.keys(sc).map(function (k) { return [SECN26[k] || k, sc[k], k]; }).sort(function (a, b) { return (a[2] === 'otros') - (b[2] === 'otros') || b[1] - a[1]; });
   var filas = Math.max(8, sp.length), mx = function (a) { return Math.max(1, a.length ? a[0][1] : 1); };
-  var c1 = caja26('Por sector', 'Cada proceso cuenta en un solo sector, por eso suman ' + fN(base.length) + '. Toca uno para ver solo ese.', barras26(sp, mx(sp.slice().sort(function (a, b) { return b[1] - a[1]; })), 'data-s20', sk ? SECN26[sk] : null));
+  var c1 = caja26('Por sector', 'Cada proceso cuenta en un solo sector, así que juntos suman ' + fN(base.length) + '; al tocar uno se ve solo ese.', barras26(sp, mx(sp.slice().sort(function (a, b) { return b[1] - a[1]; })), 'data-s20', sk ? SECN26[sk] : null));
   var ci = contar15(rs.filter(function (f) { return f.ciu; }), 'ciu');
   var tp27 = dp && ci.length < 2; if (tp27) ci = contar15(rs, 'tipo');
-  var c2 = dp ? caja26((tp27 ? 'Qué se contrata en ' : 'Ciudades de ') + esc(dp), tp27 ? 'Tipo de contrato de los procesos de este departamento.' : 'Municipio de la entidad que contrata. Quita el departamento en el panel para ver todo el país.', barras26(ci.slice(0, filas), mx(ci), null, null, 'var(--s2)'))
-    : caja26('Por departamento', 'Departamento de la entidad que contrata. Toca uno para filtrar todo el tablero.', barras26(deps.slice(0, filas), mx(deps), 'data-d26', null, 'var(--s2)') +
+  var c2 = dp ? caja26((tp27 ? 'Qué se contrata en ' : 'Ciudades de ') + esc(dp), tp27 ? 'Tipo de contrato de los procesos de este departamento.' : 'Municipio de la entidad que contrata; para ver todo el país, quita el departamento en los filtros.', barras26(ci.slice(0, filas), mx(ci), null, null, 'var(--s2)'))
+    : caja26('Por departamento', 'Departamento de la entidad que contrata; al tocar uno se filtra todo el tablero.', barras26(deps.slice(0, filas), mx(deps), 'data-d26', null, 'var(--s2)') +
       (deps.length > filas ? '<p class="x26" style="margin:10px 0 0">Y ' + pl20(deps.length - filas, 'departamento más', 'departamentos más') + ' con ' + pl20(deps.slice(filas).reduce(function (a, x) { return a + x[1]; }, 0), 'proceso', 'procesos') + '.</p>' : ''));
   var c3 = caja26('Entidades con más procesos', 'Quién tiene más procesos abiertos con estos filtros.', barras26(ents.slice(0, filas), mx(ents), null, null, 'var(--s6)'));
   return '<div class="g26">' + cab + g1 + g2 + g3 + pri + may + c1 + c2 + c3 + '</div>' +
-    '<p class="pi24">Fuente: SECOP II en Datos Abiertos Colombia. Datos Abiertos se actualiza con algunos días de retraso. El sector se asigna por el código y las palabras del proceso: cada proceso cuenta en un solo sector, el principal, igual que en Ofertas SECOP. Los títulos vienen recortados desde la fuente. Confirma fechas, valor y requisitos en SECOP antes de ofertar.</p>';
+    '<p class="pi24">Los datos son del SECOP II, publicados en Datos Abiertos Colombia con algunos días de retraso. El sector se asigna por el código y las palabras del proceso: cada proceso cuenta en un solo sector, el principal, igual que en Ofertas SECOP. Como la fuente recorta los títulos, confirma fechas, valor y requisitos en SECOP antes de ofertar.</p>';
 }
 VISTAS.secopres = (function (prev) {
   return function () {

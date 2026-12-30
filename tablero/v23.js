@@ -105,7 +105,7 @@ function casos23() {
   var l = (S.H.hechos || []).filter(function (h) { return h.medios >= 3 && h.fecha >= d0 && h.fecha <= hoy && h.estado !== 'anunciado' && h.estado !== 'retirado' && (!S.f.dep || h.iso === S.f.dep); }), F = [];
   def.forEach(function (d) { var c = l.filter(function (h) { return d[1].indexOf(h.tipo) >= 0; }); if (c.length) F.push([d[0], c]); }); if (!F.length) return '';
   var mx = Math.max.apply(null, l.map(function (h) { return h.medios; }));
-  return '<section class="pz21 an21"><h3>Casos que contaron 3 medios o más</h3><p class="sb21">Cada círculo es un caso; más grande, más medios. Últimos 14 días. Tócalo para abrir la noticia.</p>' + caja22('casos', F.length * 56 + 28, function (W, h) {
+  return '<section class="pz21 an21"><h3>Casos que contaron 3 medios o más</h3><p class="sb21">Casos de los últimos 14 días: el círculo crece con el número de medios y al tocarlo se abre la noticia.</p>' + caja22('casos', F.length * 56 + 28, function (W, h) {
     var L = W < 520 ? 88 : 150, dx = (W - L) / 14, dy = (h - 28) / F.length, g = '', i;
     for (i = 0; i < F.length; i++) g += '<line x1="' + L + '" x2="' + W + '" y1="' + ((i + .5) * dy) + '" y2="' + ((i + .5) * dy) + '" stroke="var(--line2)"/>' + tx22(0, (i + .5) * dy, W < 520 ? F[i][0].split(' ')[0] : F[i][0], 'start', 'style="fill:var(--ink);font-weight:600"');
     for (i = 0; i < 14; i += dx < 50 ? 4 : 2) g += tx22(L + (i + .5) * dx, h - 9, fechaCorta18(sumaDias18(d0, i)), 'middle');
@@ -129,7 +129,7 @@ VISTAS.hoy = (function (prev) {
     var html = prev.call(this, X), hs = unicas20(), i = html.indexOf('<div class="f321">'), cola = ''; if (html.indexOf('class="fi22"') < 0) return html;
     if (i >= 0) { cola = html.slice(i); html = html.slice(0, i); }
     var c = function (cl, t, s, h) { return '<section class="pz21 ' + cl + '"><h3>' + t + '</h3><p class="sb21">' + s + '</p>' + h + '</section>'; }, ve = velocidad23(hs);
-    html += '<div class="fi22">' + c(ve ? 'w7' : 'w12', 'Qué medios cuentan lo mismo', 'Cuántas noticias tienen en común. Toca un cuadro para verlas.', coinciden23(sin22(false, 'par'))) + (ve ? c('w5', 'Cuánto tarda en llegar a otros medios', 'Horas desde la primera publicación.', ve) : '') + '</div>';
+    html += '<div class="fi22">' + c(ve ? 'w7' : 'w12', 'Qué medios cuentan lo mismo', 'Cuántas noticias tienen en común; al tocar un cuadro se abren.', coinciden23(sin22(false, 'par'))) + (ve ? c('w5', 'Cuánto tarda en llegar a otros medios', 'Horas desde la primera publicación.', ve) : '') + '</div>';
     if (cola && cola.indexOf('Hechos de seguridad') >= 0 && S.H && S.H.listo) { var ca = casos23(); if (ca) cola = cola.replace('<div class="f321">', '<div class="f321">' + ca); }
     return html + cola.replace('Casos que reportó la prensa por día, últimos 14 días. Cada caso se cuenta una vez.', 'Casos que reportó la prensa por día, últimos 14 días. Cada caso cuenta una vez y solo si se sabe dónde pasó.');
   };

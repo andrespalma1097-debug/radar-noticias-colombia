@@ -101,22 +101,30 @@ function secopCargar(forzar) {
   var donde = "estado_del_procedimiento='Publicado' AND fecha_de_recepcion_de >= '" + ahoraBog15() + "'";
   var u = SECOP15 + '?$select=' + encodeURIComponent(campos) + '&$where=' + encodeURIComponent(donde) + '&$order=fecha_de_recepcion_de&$limit=5000';
   // Con ofertas ya en pantalla, la renovación va por detrás: la vista no parpadea ni se vacía.
-  if (SC15.estado === 'listo') SC15.recarga = true; else SC15.estado = 'cargando';
+  var tenia = SC15.estado === 'listo'; if (tenia) SC15.recarga = true; else SC15.estado = 'cargando';
   SC15.err = '';
-  SC15.prom = fetch(u, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' }).then(function (r) {
-    if (!r.ok) throw new Error('Datos Abiertos respondió ' + r.status);
-    return r.json();
-  }).then(function (j) {
+  var ver = function () { if (S.vista === 'secop' || S.vista === 'secopres' || S.vista === 'hoy') pintar(); };
+  var poner = function (j) {
     if (!Array.isArray(j)) throw new Error('Respuesta inesperada');
     var vistos = {}, filas = [];
     j.forEach(function (x) { try { var f = fila15(x); if (f.id && !vistos[f.id] && f.cie) { vistos[f.id] = 1; filas.push(f); } } catch (e) { /* fila descartada */ } });
-    SC15.filas = filas; SC15.t = Date.now(); SC15.estado = 'listo';
-    SC15.corte = filas.reduce(function (m, f) { return Math.max(m, f.pub); }, 0);
-  }).catch(function (e) {
-    if (SC15.recarga) { SC15.t = Date.now() - 25 * 60e3; reportarError('secop', e); return; }
-    SC15.estado = 'error'; SC15.tErr = Date.now(); SC15.err = String(e && e.message || e).slice(0, 120); reportarError('secop', e);
-  }).then(function () { SC15.recarga = false; if (S.vista === 'secop' || S.vista === 'secopres' || S.vista === 'hoy') pintar(); });
+    SC15.filas = filas; SC15.estado = 'listo'; SC15.corte = filas.reduce(function (m, f) { return Math.max(m, f.pub); }, 0);
+  };
+  // La fuente del Estado se cae a ratos: primero se abre la copia que el radar guarda cada diez minutos (secop.py) y detrás llega lo último.
+  var vivo = false, copia = tenia ? Promise.resolve() : deVitrina('secop2', 5760).then(function (j) { if (vivo) return; poner(j.filas); SC15.recarga = true; SC15.copia = j.ahora; ver(); }).catch(function () { /* sin copia, se espera a la fuente */ });
+  SC15.prom = pedirDatos15(u).then(function (j) { vivo = true; poner(j); SC15.t = Date.now(); SC15.copia = 0; SC15.falla = 0; }).catch(function (e) {
+    return copia.then(function () {
+      if (SC15.estado === 'listo') { SC15.t = Date.now() - 27 * 60e3; SC15.falla = Date.now(); if (!SC15.copia) SC15.copia = SC15.ok || 0; return; }
+      SC15.estado = 'error'; SC15.tErr = Date.now(); SC15.err = String(e && e.message || e).slice(0, 120); reportarError('secop', e);
+    });
+  }).then(function () { SC15.recarga = false; if (vivo) SC15.ok = Date.now(); ver(); });
   return SC15.prom;
+}
+/* Datos Abiertos responde 503 por momentos y se recupera en segundos: se insiste antes de darlo por caído. */
+function pedirDatos15(u, n) {
+  n = n || 0; var c = typeof AbortController === 'function' ? new AbortController() : null, t = setTimeout(function () { if (c) c.abort(); }, 25e3);
+  return fetch(u, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', signal: c ? c.signal : undefined }).then(function (r) { if (!r.ok) { var e = new Error('Datos Abiertos respondió ' + r.status); e.no = r.status < 500 && r.status !== 429; throw e; } return r.json(); })
+    .then(function (j) { clearTimeout(t); return j; }, function (e) { clearTimeout(t); if (n > 2 || e.no) throw e; return new Promise(function (r) { setTimeout(r, 1500 * (n + 1)); }).then(function () { return pedirDatos15(u, n + 1); }); });
 }
 
 /* ---------------- filtros ---------------- */

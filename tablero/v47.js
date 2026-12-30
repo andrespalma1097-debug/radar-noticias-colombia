@@ -26,7 +26,7 @@ function filas47() {
 function nota47() { var n = S.f.cats.length; return M47.vacio ? 'Marca los temas que quieres leer.' : todos19() ? 'Ves todos los temas.' : 'Ves ' + fN(n) + ' de ' + fN(CATS.length) + '.'; }
 var P47 = document.createElement('div');
 P47.className = 'pa39 pa47'; P47.hidden = true; P47.setAttribute('role', 'dialog'); P47.setAttribute('aria-label', 'Elegir temas');
-P47.innerHTML = '<div class="ca39"><b>Temas que quieres ver</b><button type="button" data-c47="1" aria-label="Cerrar">Listo</button></div><div class="ac39"><button type="button" data-t47="1">Todos</button><button type="button" data-t47="0">Ninguno</button><span id="n47" aria-live="polite"></span></div><div class="li39" id="l47"></div><p class="pi39">Desmarca lo que no quieras ver. Se guarda en este navegador.</p>';
+P47.innerHTML = '<div class="ca39"><b>Temas que quieres ver</b><button type="button" data-c47="1" aria-label="Cerrar">Listo</button></div><div class="ac39"><button type="button" data-t47="1">Todos</button><button type="button" data-t47="0">Ninguno</button><span id="n47" aria-live="polite"></span></div><div class="li39" id="l47"></div><p class="pi39">Desmarca lo que no quieras ver; el radar lo recordará en este navegador.</p>';
 document.body.appendChild(P47);
 function pone47() {
   var l = document.getElementById('l47'), y = l.scrollTop, a = document.activeElement, k = a && l.contains(a) && (a.dataset.m47 && '[data-m47="' + CSS.escape(a.dataset.m47) + '"]' || a.dataset.s47 && '[data-s47="' + CSS.escape(a.dataset.s47) + '"]' || a.dataset.d47 && '[data-d47="' + CSS.escape(a.dataset.d47) + '"]');

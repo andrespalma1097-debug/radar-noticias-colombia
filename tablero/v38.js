@@ -26,10 +26,7 @@ function donde38(f, sin) {
 }
 var EMP38 = "(tipodocproveedor='NIT' or es_grupo='Si')", SUM38 = 'count(*) as n,sum(valor_del_contrato) as v';
 function pedir38(q) {
-  return fetch(FIR38 + '?' + Object.keys(q).map(function (k) { return '$' + k + '=' + encodeURIComponent(q[k]); }).join('&'), { credentials: 'omit', referrerPolicy: 'no-referrer' }).then(function (r) {
-    if (!r.ok) throw new Error('Datos Abiertos respondió ' + r.status);
-    return r.json();
-  }).then(function (j) { if (!Array.isArray(j)) throw new Error('Respuesta inesperada'); return j; });
+  return pedirDatos15(FIR38 + '?' + Object.keys(q).map(function (k) { return '$' + k + '=' + encodeURIComponent(q[k]); }).join('&')).then(function (j) { if (!Array.isArray(j)) throw new Error('Respuesta inesperada'); return j; });
 }
 function clave38() { return [ymd38(0), F38.dias, F38.dep, F38.mod, F38.q].join('|'); }
 function cargar38(forzar) {
@@ -88,14 +85,14 @@ VISTAS.secopfir = function () {
   var mods = (ult.mod || []).filter(function (x) { return x.k; }).map(function (x) { return [x.k, mod38(x.k) + (/sin manifestacion/i.test(x.k) ? ', sin manifestación' : '')]; });
   if (F38.dep && !deps.some(function (x) { return x[0] === F38.dep; })) deps.push([F38.dep, depNom15(F38.dep)]);
   if (F38.mod && !mods.some(function (x) { return x[0] === F38.mod; })) mods.push([F38.mod, mod38(F38.mod)]);
-  var html = '<div class="cab19"><h2>Contratos firmados</h2><p>Quién contrata, quién gana y cuánto vale. Datos de SECOP II' + (ult.corte ? ', publicados hasta el ' + esc(dia15(ult.corte)) : '') + '.</p></div>' +
+  var html = '<div class="cab19"><h2>Contratos firmados</h2><p>Quién contrata, quién gana y cuánto vale, con datos del SECOP II' + (ult.corte ? ' publicados hasta el ' + esc(dia15(ult.corte)) : '') + '.</p></div>' +
     '<div class="fi38"><div class="pe38" role="group" aria-label="Periodo">' + [7, 30, 90].map(function (n) { return '<button type="button" data-d38="' + n + '" class="' + (F38.dias === n ? 'on' : '') + '" aria-pressed="' + (F38.dias === n) + '">' + n + ' días</button>'; }).join('') + '</div>' +
     '<select class="sel" id="dep38" aria-label="Departamento">' + op('', 'Todo el país', F38.dep) + deps.map(function (x) { return op(x[0], x[1], F38.dep); }).join('') + '</select>' +
     '<select class="sel" id="mod38" aria-label="Modalidad">' + op('', 'Modalidad', F38.mod) + mods.map(function (x) { return op(x[0], x[1], F38.mod); }).join('') + '</select>' +
     '<form id="fo38" role="search"><input id="q38" type="search" maxlength="60" autocomplete="off" placeholder="Empresa, entidad u objeto" aria-label="Empresa, entidad u objeto" value="' + esc(F38.q) + '"><button type="submit">Buscar</button></form>' +
     (F38.dep || F38.mod || F38.q ? '<button type="button" class="q37" data-l38="1">Limpiar</button>' : '') + '</div>';
-  if (c.estado === 'error') return html + '<section class="pz21"><h3>Datos Abiertos no respondió</h3><p class="sb21">La fuente del Estado a veces se cae por unos minutos.</p><button type="button" class="q37" data-r38="1">Intentar otra vez</button></section>';
-  if (!d) return html + '<section class="pz21 es38" aria-busy="true"><h3>Consultando SECOP</h3><p class="sb21">Suele tardar menos de dos segundos.</p></section>';
+  if (c.estado === 'error') return html + '<section class="pz21"><h3>La base del Estado no está respondiendo</h3><p class="sb21">Suele recuperarse en unos minutos.</p><button type="button" class="q37" data-r38="1">Intentar otra vez</button></section>';
+  if (!d) return html + '<section class="pz21 es38" aria-busy="true"><h3>Consultando SECOP</h3><p class="sb21">La fuente del Estado suele tardar unos segundos.</p></section>';
   var t = suma38(d.dia);
   if (!t.n) return html + '<section class="pz21"><h3>No hay contratos con estos filtros</h3><p class="sb21">Prueba con más días o con otra palabra. La búsqueda solo incluye empresas y entidades.</p></section>';
   var dir = suma38((F38.mod ? d.mod.filter(function (x) { return x.k === F38.mod; }) : d.mod).filter(function (x) { return /^contrataci.n directa/i.test(x.k || ''); }));
@@ -105,10 +102,10 @@ VISTAS.secopfir = function () {
   ms = Object.keys(ms).map(function (k) { return ms[k]; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 8);
   return html + '<div class="k37">' + kp(plata38(t.v), 'en contratos') + kp(fN(t.n), 'contratos firmados') + kp(plata38(t.v / t.n).replace(' millones', ' M'), 'valor promedio') + kp(Math.round(dir.v / Math.max(1, t.v) * 100) + '\u00a0%', 'del valor, por vía directa') + '</div>' +
     caja(F38.dias > 31 ? 'Valor firmado por semana' : 'Valor firmado por día', 'Los últimos días suben después: las entidades tardan en publicar.', dias38(d.dia), 'an38') +
-    '<div class="r26 dos38">' + caja('Quién gana', 'Empresas, uniones y entidades con más valor. Toca una para ver sus contratos.', barras38(P(d.pro), 'data-p38', 'var(--s1)')) + caja('Quién contrata', 'Entidades que más firmaron. Toca una para ver sus contratos.', barras38(P(d.ent), 'data-p38', 'var(--s2)')) + '</div>' +
-    '<div class="r26 dos38">' + caja('Cómo se contrató', 'Directa es sin concurso entre oferentes. Incluye convenios entre entidades.', barras38(ms, null, 'var(--s3)')) + caja('Dónde', 'Departamento de la entidad. Toca uno para filtrar.', barras38(d.dep.filter(function (x) { return x.k && !/no definido/i.test(x.k); }).slice(0, F38.dep ? 40 : 10).filter(function (x) { return !F38.dep || x.k === F38.dep; }).map(function (x) { return { k: x.k, nom: depNom15(x.k), v: x.v, n: x.n }; }), 'data-dp38', 'var(--s4)', F38.dep)) + '</div>' +
+    '<div class="r26 dos38">' + caja('Quién gana', 'Empresas, uniones y entidades con más valor; al tocar una se ven sus contratos.', barras38(P(d.pro), 'data-p38', 'var(--s1)')) + caja('Quién contrata', 'Entidades que más firmaron; al tocar una se ven sus contratos.', barras38(P(d.ent), 'data-p38', 'var(--s2)')) + '</div>' +
+    '<div class="r26 dos38">' + caja('Cómo se contrató', 'La directa no lleva concurso entre oferentes e incluye los convenios entre entidades.', barras38(ms, null, 'var(--s3)')) + caja('Dónde', 'Departamento de la entidad; al tocar uno se filtra.', barras38(d.dep.filter(function (x) { return x.k && !/no definido/i.test(x.k); }).slice(0, F38.dep ? 40 : 10).filter(function (x) { return !F38.dep || x.k === F38.dep; }).map(function (x) { return { k: x.k, nom: depNom15(x.k), v: x.v, n: x.n }; }), 'data-dp38', 'var(--s4)', F38.dep)) + '</div>' +
     '<section class="pz21 li38"><div class="cz37"><h3>Contratos</h3><div class="pe38" role="group" aria-label="Orden">' + [['valor', 'Más grandes'], ['fecha', 'Más recientes']].map(function (x) { return '<button type="button" data-o38="' + x[0] + '" class="' + (F38.ord === x[0] ? 'on' : '') + '" aria-pressed="' + (F38.ord === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></div><ul class="pr26">' + d[F38.ord].map(contrato38).join('') + '</ul></section>' +
-    '<p class="pi24">Fuente: SECOP II, contratos electrónicos, en Datos Abiertos Colombia. Las personas naturales suman en los totales, sin mostrar sus nombres.' + (d.raros ? ' ' + (d.raros === 1 ? 'Un contrato quedó' : fN(d.raros) + ' contratos quedaron') + ' por fuera de las sumas porque la fuente les puso un valor imposible, de más de 10 billones.' : '') + ' Un valor alto o una contratación directa no indican por sí solos una irregularidad.</p>';
+    '<p class="pi24">Los datos son de los contratos electrónicos del SECOP II, publicados en Datos Abiertos Colombia; las personas naturales suman en los totales, pero no se muestran sus nombres.' + (d.raros ? ' ' + (d.raros === 1 ? 'Un contrato quedó' : fN(d.raros) + ' contratos quedaron') + ' por fuera de las sumas porque la fuente ' + (d.raros === 1 ? 'le' : 'les') + ' puso un valor imposible, de más de 10 billones.' : '') + ' Un valor alto o una contratación directa no indican por sí solos una irregularidad.</p>';
 };
 (function () {
   var st = document.createElement('style');
