@@ -7,6 +7,8 @@ Usa solo la API pública, la misma de cualquier visitante: aquí no hay secretos
 Archivos, en la carpeta vitrina/:
     n48.json, n96.json      notas de 48 y 96 horas, por columnas y sin enlaces ni fotos (es lo que se necesita para pintar)
     e48.json, e96.json      enlaces y fotos de esas mismas notas, en el mismo orden
+    fotos.json              dirección y foto de las notas de las últimas 3 horas: la foto puede llegar minutos después que la
+                            nota, y con esto las pestañas abiertas la recogen sin volver a cargar todo
     hechos.json, prediccion.json, cifras.json    respuestas de la API que cambian poco; se renuevan cada media hora
 Si algo no cuadra no se publica nada: queda la copia anterior y el tablero, al verla vieja, usa la API.
 """
@@ -25,6 +27,7 @@ SITIO = os.environ.get("VITRINA_URL", "https://andrespalma1097-debug.github.io/r
 CARPETA = pathlib.Path(os.environ.get("VITRINA_DIR", "vitrina"))
 ENLACE, FOTO, ANCHO = 15, 19, 20
 MINIMO, FRESCURA_MIN, EXTRA_MIN = 500, 180, 30
+HORAS_FOTOS = 3
 EXTRAS = ("hechos", "prediccion", "cifras")
 
 
@@ -48,6 +51,13 @@ def separar(j, ahora=None):
     notas = {"ok": True, "v": version, "ultima": j["ultima"], "idUlt": j["idUlt"], "ahora": j.get("ahora") or ahora,
              "horas": j["horas"], "etl": j.get("etl"), "cols": cols}
     return notas, enlaces
+
+
+def fotos_recientes(notas, enlaces, ahora):
+    """{clave: [dirección, foto]} de las notas recientes que ya tienen foto. La clave es la misma de claveFoto en el tablero."""
+    c, desde = notas["cols"], ahora - HORAS_FOTOS * 3600000
+    return {"ok": True, "ahora": ahora, "f": {f"{c[0][i]}|{c[4][i]}|{len(c[3][i].encode('utf-16-le')) // 2}": [enlaces["url"][i], enlaces["img"][i]]
+                                              for i in range(len(c[0])) if c[0][i] >= desde and enlaces["img"][i]}}
 
 
 def guardar(nombre, datos):
@@ -89,6 +99,8 @@ def armar():
             raise RuntimeError(f"datos {horas} h: {j.get('codigo') or j.get('error')}")
         notas, enlaces = separar(j)
         print(f"{horas} h: {len(notas['cols'][0])} notas · {guardar(f'n{horas}', notas)} KB y {guardar(f'e{horas}', enlaces)} KB de enlaces")
+        if horas == 48:
+            print(f"fotos recientes: {guardar('fotos', fotos_recientes(notas, enlaces, int(time.time() * 1000)))} KB")
     for nombre in EXTRAS:  # estos ayudan, pero no son indispensables
         try:
             j = extra(nombre, s["t"])

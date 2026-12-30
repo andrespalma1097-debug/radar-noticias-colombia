@@ -945,8 +945,10 @@ def fotos_de_notas(notas, segundos):
     print(f"Fotos leídas en la nota: {sum(1 for f in halladas.values() if f)} de {len(faltan)} que llegaron sin foto")
 
 
-def enlaces_propios(hoja, cols, segundos=75, dias=2):
-    """Notas que solo llegaron por Google Noticias: se busca el mismo titular en la portada del medio y se guarda su dirección."""
+def enlaces_propios(cols, segundos=75, dias=2):
+    """Notas que solo llegaron por Google Noticias: se busca el mismo titular en la portada del medio.
+    Devuelve {posición: dirección}. No escribe: fotos_pendientes guarda la dirección junto con la foto, para que nadie
+    vea la nota a medias."""
     hoy, filas, pendientes = datetime.now(ZONA).date(), {}, {}
     for i, (f, e, t, d) in enumerate(zip(cols["fuente"], cols["enlace"], cols["titulo"], cols["fecha"])):
         dia, origen = a_fecha(d), SITIOS.get(str(f))
@@ -955,18 +957,16 @@ def enlaces_propios(hoja, cols, segundos=75, dias=2):
         filas.setdefault((origen, str(t)), []).append(i)
         pendientes.setdefault(origen, []).append(str(t))
     halladas = enlaces.buscar(pendientes, segundos, permitido, pedir)
-    le, cambios = letra("enlace"), []
-    for k, u in halladas.items():
-        for i in filas[k]:
-            cols["enlace"][i] = u
-            cambios.append({"range": f"{le}{i + 2}", "values": [[u]]})
-    for k in range(0, len(cambios), 1000):
-        hoja.batch_update(cambios[k:k + 1000], value_input_option=ValueInputOption.raw)
+    nuevos = {i: u for k, u in halladas.items() for i in filas[k]}
+    for i, u in nuevos.items():
+        cols["enlace"][i] = u
     print(f"Enlaces propios: {len(halladas)} de {len(filas)} notas de Google Noticias, en {len(pendientes)} sitios")
+    return nuevos
 
 
-def fotos_pendientes(hoja, cols, segundos=90, dias=2):
-    """Lo mismo para las filas que ya están en la hoja, de la más nueva a la más vieja. Solo escribe la celda de la foto."""
+def fotos_pendientes(hoja, cols, nuevos=None, segundos=90, dias=2):
+    """Lo mismo para las filas que ya están en la hoja, de la más nueva a la más vieja. Escribe la celda de la foto
+    y, en las de `nuevos`, también la del enlace."""
     hoy, filas = datetime.now(ZONA).date(), {}
     for i in range(len(cols["enlace"]) - 1, -1, -1):
         img, u = str(cols["imagen"][i] or ""), str(cols["enlace"][i])
@@ -975,8 +975,13 @@ def fotos_pendientes(hoja, cols, segundos=90, dias=2):
         dia = a_fecha(cols["fecha"][i])
         if dia is not None and (hoy - dia).days <= dias:
             filas.setdefault(u, []).append(i)
-    halladas = fotos.buscar(list(filas), segundos, permitido, UA_RADAR)
-    li, cambios = letra("imagen"), []
+    try:
+        halladas = fotos.buscar(list(filas), segundos, permitido, UA_RADAR)
+    except Exception as e:  # sin fotos, las direcciones encontradas se guardan igual
+        print(f"Fotos no disponibles: {type(e).__name__}: {str(e)[:200]}")
+        halladas = {}
+    li, le = letra("imagen"), letra("enlace")
+    cambios = [{"range": f"{le}{i + 2}", "values": [[u]]} for i, u in (nuevos or {}).items()]
     for u, f in halladas.items():
         for i in filas[u]:
             cols["imagen"][i] = f or fotos.REVISADA
@@ -1120,12 +1125,13 @@ def main():
     # La vía rápida pudo agregar filas mientras tanto: se relee para que cada foto caiga en su fila.
     cols = leer_columnas(hoja_n)
     poner_fotos_existentes(hoja_n, cols)
+    nuevos = {}
     try:
-        enlaces_propios(hoja_n, cols)
+        nuevos = enlaces_propios(cols)
     except Exception as e:
         print(f"Enlaces propios no disponibles: {type(e).__name__}: {str(e)[:200]}")
     try:
-        fotos_pendientes(hoja_n, cols)
+        fotos_pendientes(hoja_n, cols, nuevos)
     except Exception as e:  # las fotos nunca tumban la carga
         print(f"Fotos pendientes no disponibles: {type(e).__name__}: {str(e)[:200]}")
     auditar(hoja_n, len(cols["id"]))
