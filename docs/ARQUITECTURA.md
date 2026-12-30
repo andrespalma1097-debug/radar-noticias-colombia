@@ -8,7 +8,7 @@ Un dato recorre siempre el mismo camino: fuente, recolector, almacén, API y tab
 |---|---|---|
 | Archivo | `rapido.py` | `noticias_etl.py` |
 | Flujo | `rapido.yml` | `noticias.yml` |
-| Se lanza | cada 5 minutos, y da dos vueltas separadas por 2 minutos y medio | cada 30 minutos |
+| Se lanza | cada 5 minutos, y da dos vueltas separadas por 2 minutos y medio | cada 15 minutos |
 | Lee | canales directos de los medios, en paralelo | canales directos, Google Noticias y videos |
 | Escribe | agrega filas al final y completa la foto y el enlace de las recientes | agrega, corrige, quita repetidas y depura |
 | Latido en ESTADO | fila 10, `rapido` | fila 2, `noticias` |
@@ -17,7 +17,7 @@ Las dos clasifican con `catalogos.py` y deciden qué es nuevo con la misma funci
 
 La foto llega de tres formas: en el RSS o el mapa del medio, o leyendo la etiqueta `og:image` de la nota (`fotos.py`). La rápida la busca para cada nota nueva, con un tope de 12 segundos; la completa termina lo que falte, con un tope de 90. Se respeta el robots.txt. En la hoja, `ninguna` es «aún sin leer» y `revisada` es «la página no declara una foto propia». Las notas que solo llegan por Google Noticias no traen la dirección del medio: `enlaces.py` busca el mismo titular en la portada y en los mapas del medio, guarda esa dirección y así se les puede leer la foto. Las que no aparecen ahí quedan sin foto.
 
-Google Noticias se lee cada 30 minutos: pedirle más seguido arriesga un bloqueo. Por eso el tablero anuncia que se actualiza cada 30 minutos, aunque los canales directos se leen cada 5, y aclara que algunas noticias tardan más porque el medio las entrega después.
+Google Noticias se lee cada 15 minutos para cumplir lo que el tablero anuncia: que se actualiza cada 30. Una lectura tarda unos 4 minutos y la publicación otros pocos, así que con una cada media hora una nota podía tardar 40. Los canales directos se leen cada 5. Algunas noticias tardan más porque el medio o Google las entregan después, y el tablero lo dice. Si Google empezara a dejar búsquedas sin respuesta, se vuelve a 30.
 
 Una nota que entra primero por Google Noticias llega sin foto. En la vuelta siguiente, dos o tres minutos después, la vía rápida la cruza con el canal del medio y le pone la foto y la dirección.
 
@@ -46,7 +46,7 @@ Todo se consulta en vivo desde el navegador, sin pasar por la hoja: ofertas abie
 | Proceso | Lo arranca | Respaldo |
 |---|---|---|
 | Vía rápida | Apps Script, `dispararRapido`, cada 5 min | horario de GitHub |
-| Vía completa | Apps Script, `dispararETL`, cada 30 min | horario de GitHub |
+| Vía completa | Apps Script, `dispararETL`, cada 15 min | horario de GitHub |
 | Hechos | el fin de la vía completa | cada 2 horas |
 | Histórico y pronóstico | GitHub, 6:17 a. m. | el vigilante de Apps Script |
 | Cifras oficiales | GitHub, lunes 8:23 a. m. | a mano |
