@@ -1034,7 +1034,7 @@ body.light .ticker .mov{color:#1D2B3A}body.light .v6nav button{color:#1D2B3A}
     <nav class="tabs" id="tabs"></nav>
     <section class="barra" id="barra"></section>
     <main id="vista"><div class="cargando"><div><i></i>Cargando el radar…</div></div></main>
-    <footer class="pie21"><span>Radar Noticias Colombia <span id="verTab" title="Compilación 12609a0">v1.1</span> <span class="by30">by Andrés Palma</span></span><span>Sin ideología ni partido. Fuentes: medios verificados, Policía Nacional y SECOP II.</span></footer>
+    <footer class="pie21"><span>Radar Noticias Colombia <span id="verTab" title="Compilación 2c324e9">v1.1</span> <span class="by30">by Andrés Palma</span></span><span>Sin ideología ni partido. Fuentes: medios verificados, Policía Nacional y SECOP II.</span></footer>
   </div>
 </div>
 <div id="tip"></div><div id="velo" role="dialog" aria-modal="true" aria-labelledby="veloT"><div class="cajam"><div class="ico">⤓</div><h3 id="veloT">Descarga disponible con cuenta completa</h3><p>Puedes ver el boletín completo con tus filtros. Para descargarlo en PDF o PNG, pide una cuenta completa y te la activamos.</p><div class="acc"><a class="btn pri" id="veloPedir" href="#">Pedir cuenta completa</a><button class="btn" id="veloVer" type="button">Ver el boletín</button></div></div></div>
@@ -3537,7 +3537,9 @@ S.fotoN=24;
 
 /* La foto de una historia: la primera nota del grupo que tenga foto o video. */
 function fotoDe(h){
-  var con=h.rs.filter(function(r){return r.img}).sort(function(a,b){return b.crit-a.crit||b.ts-a.ts})[0];
+  // La foto de la nota que da el titular; si no tiene, la de la nota con el titular más parecido.
+  var tk=fichas(h.r.t),igual=function(r){return r===h.r?99:fichas(r.t).filter(function(w){return tk.indexOf(w)>=0}).length};
+  var con=h.rs.filter(function(r){return r.img}).map(function(r){return{r:r,p:igual(r)}}).sort(function(a,b){return b.p-a.p||b.r.ts-a.r.ts})[0];con=con&&con.r;
   if(con)return{img:con.img,r:con,video:/youtube|ytimg/.test(con.img+con.url)};
   var mi=miniatura(h);return mi?{img:mi.img,r:mi.r,video:true}:null;
 }
@@ -8500,6 +8502,20 @@ function misma31(a, b, df, tope) {
   var nums = cuenta31(a.nu, b.nu);
   return (sh >= 4 && sh / (un || 1) >= 0.25) || (nums >= 2 && raras >= 1) || (nums === 1 && raras >= 2);
 }
+/* Dos historias solo se unen si sus titulares se parecen uno a uno. Antes se comparaban las palabras de todo el grupo:
+   al crecer, un grupo juntaba palabras de sobra y atraía sucesos vecinos (un rescate, unos explosivos y un ataque en
+   el mismo departamento quedaban como una sola noticia de 21 medios). Es historias.titulares_coinciden. */
+function par31(p, q, a, b, df, tope) {
+  var sh = 0, raras = 0, i, w, n = false;
+  for (i = 0; i < q._tk.length; i++) { w = q._tk[i]; if (p._tk.indexOf(w) >= 0 && !a.lug[w] && !b.lug[w] && !NOPRUEBAN31[w]) { sh++; if (!NUM31.hasOwnProperty(w) && (df[w] || 0) <= tope) raras++; } }
+  var nums = cuenta31(p._nu, q._nu), par = sh / ((p._tk.length + q._tk.length - sh) || 1);
+  for (w in p._nu) if (+w > 10 && q._nu[w]) n = true;
+  return sh >= 4 || (sh >= 3 && par >= 0.2) || (raras >= 2 && (nums >= 1 || par >= 0.2)) || (raras >= 1 && (nums >= 2 || (n && sh >= 2)));
+}
+function coinciden31(a, b, df, tope) {
+  var con = function (x, y) { return x.filter(function (p) { return y.some(function (q) { return par31(p, q, a, b, df, tope); }); }).length; };
+  return con(b.or, a.or) >= b.or.length * 0.5 && con(a.or, b.or) >= a.or.length * 0.2;
+}
 function resumen31(rs) {
   var m = {}, pos = 0, neg = 0, t0 = Infinity, cr = 0;
   rs.forEach(function (r) { m[r.src] = 1; if (r.sent > 0) pos++; else if (r.sent < 0) neg++; if (r.ts < t0) t0 = r.ts; if (r.crit > cr) cr = r.crit; });
@@ -8520,7 +8536,7 @@ function unir31(hs, todas) {
       if (r.ts > t) t = r.ts;
     });
     var iso = Object.keys(isos).sort(function (a, b) { return isos[b] - isos[a] || (a < b ? 1 : -1); })[0] || '';
-    return { rs: h.rs.slice(), tk: tk, nu: nu, lug: lug, t: t, iso: iso };
+    return { rs: h.rs.slice(), or: h.rs, tk: tk, nu: nu, lug: lug, t: t, iso: iso };
   });
   var por = {};
   gs.forEach(function (g, i) { if (g.iso) (por[g.iso] || (por[g.iso] = [])).push(i); });
@@ -8531,7 +8547,7 @@ function unir31(hs, todas) {
       for (var y = x + 1; y < ks.length; y++) {
         var b = gs[ks[y]];
         if (!b || Math.abs(a.t - b.t) > HORAS31 * H) continue;
-        if (misma31(a, b, df, tope)) {
+        if (misma31(a, b, df, tope) && coinciden31(a, b, df, tope)) {
           a.rs = a.rs.concat(b.rs);
           for (var k in b.tk) a.tk[k] = 1; for (k in b.nu) a.nu[k] = 1; for (k in b.lug) a.lug[k] = 1;
           a.t = Math.max(a.t, b.t); gs[ks[y]] = null;
@@ -8724,7 +8740,7 @@ function unir33(hs, todas) {
       if (isoOk31(r.iso)) iso = true;
       if (r.ts > t) t = r.ts;
     });
-    return { rs: h.rs.slice(), tk: tk, nu: nu, pr: pr, lug: lug, t: t, iso: iso };
+    return { rs: h.rs.slice(), or: h.rs, tk: tk, nu: nu, pr: pr, lug: lug, t: t, iso: iso };
   });
   var ind = {};
   gs.forEach(function (g, i) { for (var w in g.tk) if ((df[w] || 0) <= tope) (ind[w] || (ind[w] = [])).push(i); });
@@ -8735,7 +8751,7 @@ function unir33(hs, todas) {
     Object.keys(cand).map(Number).sort(function (p, q) { return p - q; }).forEach(function (y) {
       var b = gs[y];
       if (!b || (a.iso && b.iso) || Math.abs(a.t - b.t) > HORAS31 * H) return;
-      if (misma33(a, b, df, tope)) {
+      if (misma33(a, b, df, tope) && coinciden31(a, b, df, tope)) {
         a.rs = a.rs.concat(b.rs);
         var k; for (k in b.tk) a.tk[k] = 1; for (k in b.nu) a.nu[k] = 1; for (k in b.pr) a.pr[k] = 1; for (k in b.lug) a.lug[k] = 1;
         a.t = Math.max(a.t, b.t); a.iso = a.iso || b.iso; gs[y] = null;
