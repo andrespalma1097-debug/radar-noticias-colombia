@@ -694,7 +694,7 @@ def borrar_filas(hoja, numeros):
 
 # ---------------------------------------------------------------- lectura por columnas
 
-COL_LEIDAS = ["id", "fecha", "titulo", "fuente", "enlace", "imagen", "categoria", "palabras_clave"]
+COL_LEIDAS = ["id", "publicado", "fecha", "titulo", "fuente", "enlace", "imagen", "categoria", "palabras_clave"]
 
 
 def letra(nombre):
@@ -760,12 +760,19 @@ def preparar_hoja(hoja, modo):
 
 def reparar(hoja, cols):
     """Arregla ids que la hoja volvió números y quita notas repetidas (mismo id, o mismo titular del mismo medio)."""
-    arreglos, borrar, ids, claves, ajenas = [], [], set(), set(), 0
+    arreglos, borrar, ids, claves, ajenas, futuras = [], [], set(), set(), 0, 0
+    tope = datetime.now(ZONA) + timedelta(minutes=5)
     for i in range(len(cols["id"])):
         # Fuentes que se excluyeron después de haber entrado: salen también de la hoja.
         if cat.fuente_excluida(cols["fuente"][i]):
             borrar.append(i)
             ajenas += 1
+            continue
+        # Hora futura: entró antes de corregir los relojes adelantados. Si el medio la sigue publicando, vuelve con hora real.
+        momento = a_datetime(cols["publicado"][i]) if "publicado" in cols else None
+        if momento and momento > tope:
+            borrar.append(i)
+            futuras += 1
             continue
         id_ = str(cols["id"][i])
         enlace = str(cols["enlace"][i])
@@ -787,7 +794,7 @@ def reparar(hoja, cols):
     if borrar:
         borrar_filas(hoja, [i + 2 for i in borrar])
         cols = quitar_indices(cols, borrar)
-    print(f"Reparación: {len(vivos)} ids arreglados · {len(borrar) - ajenas} filas repetidas quitadas · {ajenas} de fuentes excluidas")
+    print(f"Reparación: {len(vivos)} ids arreglados · {len(borrar) - ajenas - futuras} filas repetidas quitadas · {ajenas} de fuentes excluidas · {futuras} con hora futura")
     return cols
 
 
