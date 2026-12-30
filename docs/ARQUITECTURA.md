@@ -8,16 +8,18 @@ Un dato recorre siempre el mismo camino: fuente, recolector, almacén, API y tab
 |---|---|---|
 | Archivo | `rapido.py` | `noticias_etl.py` |
 | Flujo | `rapido.yml` | `noticias.yml` |
-| Se lanza | cada 5 minutos, y da dos vueltas separadas por 2 minutos y medio | cada 30 minutos |
+| Se lanza | cada 5 minutos, y da dos vueltas separadas por 2 minutos y medio | cada 15 minutos |
 | Lee | canales directos de los medios, en paralelo | canales directos, Google Noticias y videos |
-| Escribe | solo agrega filas al final | agrega, corrige, quita repetidas y depura |
+| Escribe | agrega filas al final y completa la foto y el enlace de las recientes | agrega, corrige, quita repetidas y depura |
 | Latido en ESTADO | fila 10, `rapido` | fila 2, `noticias` |
 
-Las dos clasifican con `catalogos.py` y deciden qué es nuevo con la misma función, `elegir_nuevas`. Pueden escribir a la vez porque la rápida nunca mueve ni pisa filas. La completa relee la hoja antes de poner fotos, para que cada una caiga en su fila.
+Las dos clasifican con `catalogos.py` y deciden qué es nuevo con la misma función, `elegir_nuevas`. Pueden escribir a la vez porque la rápida nunca mueve ni borra filas, y antes de completar una foto comprueba que las filas sigan en su sitio. La completa relee la hoja antes de poner fotos, para que cada una caiga en su fila.
 
 La foto llega de tres formas: en el RSS o el mapa del medio, o leyendo la etiqueta `og:image` de la nota (`fotos.py`). La rápida la busca para cada nota nueva, con un tope de 12 segundos; la completa termina lo que falte, con un tope de 90. Se respeta el robots.txt. En la hoja, `ninguna` es «aún sin leer» y `revisada` es «la página no declara una foto propia». Las notas que solo llegan por Google Noticias no traen la dirección del medio: `enlaces.py` busca el mismo titular en la portada y en los mapas del medio, guarda esa dirección y así se les puede leer la foto. Las que no aparecen ahí quedan sin foto.
 
-Google Noticias se queda cada 30 minutos a propósito: pedirle más seguido arriesga un bloqueo.
+Google Noticias se lee cada 15 minutos. Pedirle más seguido arriesga un bloqueo; si las búsquedas empiezan a llegar vacías, se vuelve a 30.
+
+Una nota que entra primero por Google Noticias llega sin foto. En la vuelta siguiente, dos o tres minutos después, la vía rápida la cruza con el canal del medio y le pone la foto y la dirección.
 
 ## Cómo se suma o se quita un medio
 
@@ -44,7 +46,7 @@ Todo se consulta en vivo desde el navegador, sin pasar por la hoja: ofertas abie
 | Proceso | Lo arranca | Respaldo |
 |---|---|---|
 | Vía rápida | Apps Script, `dispararRapido`, cada 5 min | horario de GitHub |
-| Vía completa | Apps Script, `dispararETL`, cada 30 min | horario de GitHub |
+| Vía completa | Apps Script, `dispararETL`, cada 15 min | horario de GitHub |
 | Hechos | el fin de la vía completa | cada 2 horas |
 | Histórico y pronóstico | GitHub, 6:17 a. m. | el vigilante de Apps Script |
 | Cifras oficiales | GitHub, lunes 8:23 a. m. | a mano |
@@ -100,10 +102,12 @@ Lo que alguien sigue en En vivo se guarda solo en su navegador (`rn_sigo`); no p
 
 - `v42.js`: «N medios» abre cómo contó la noticia cada medio, en orden de publicación.
 - `v43.js`: disposición de aplicación para pantallas de menos de 1.000 píxeles.
-- `v44.js`: aviso de hasta qué día llegan las ofertas del SECOP; revisa la base oficial cada 5 minutos.
+- `v44.js`: dice hasta qué día llegan los datos en las cuatro vistas del SECOP y en el letrero de arriba; revisa la base oficial cada 5 minutos.
 - `v45.js`: corrige en lo ya guardado las palabras duras que no son un hecho grave. El patrón es `PATRON_NO_GRAVE`, de `catalogos.py`, y lo usan el recolector y el tablero.
 - `v46.js`: escribe el periodo con fecha y hora de inicio y de fin.
 - `v41.js`, En vivo: tema y foto por fila.
 - `v47.js`: filtro «Temas» en la fila de filtros, con el mismo panel de «Medios», guardado en el navegador.
 - `v48.js`: vista «Ofertas SECOP I» (datos.gov.co, f789-7hwg). Esa base no trae fecha de cierre.
+- El radar no tiene cuentas, claves ni administración. El servidor solo entrega un pase de visitante de 12 horas, que el tablero renueva solo.
+- La campana lleva a «En vivo», donde cada quien sigue temas en su propio navegador.
 - `v49.js`: la página no se mueve al actualizarse. Espera a que termine el desplazamiento y conserva lo que se está leyendo.
