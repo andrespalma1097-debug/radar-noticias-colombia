@@ -1034,7 +1034,7 @@ body.light .ticker .mov{color:#1D2B3A}body.light .v6nav button{color:#1D2B3A}
     <nav class="tabs" id="tabs"></nav>
     <section class="barra" id="barra"></section>
     <main id="vista"><div class="cargando"><div><i></i>Cargando el radar…</div></div></main>
-    <footer class="pie21"><span>Radar Noticias Colombia <span id="verTab" title="Compilación __BUILD__">v1.0</span> <span class="by30">by Andrés Palma</span></span><span>Sin ideología ni partido. Fuentes: medios verificados, Policía Nacional y SECOP II.</span></footer>
+    <footer class="pie21"><span>Radar Noticias Colombia <span id="verTab" title="Compilación __BUILD__">v1.1</span> <span class="by30">by Andrés Palma</span></span><span>Sin ideología ni partido. Fuentes: medios verificados, Policía Nacional y SECOP II.</span></footer>
   </div>
 </div>
 <div id="tip"></div><div id="velo" role="dialog" aria-modal="true" aria-labelledby="veloT"><div class="cajam"><div class="ico">⤓</div><h3 id="veloT">Descarga disponible con cuenta completa</h3><p>Puedes ver el boletín completo con tus filtros. Para descargarlo en PDF o PNG, pide una cuenta completa y te la activamos.</p><div class="acc"><a class="btn pri" id="veloPedir" href="#">Pedir cuenta completa</a><button class="btn" id="veloVer" type="button">Ver el boletín</button></div></div></div>
@@ -1115,9 +1115,32 @@ function lt(x){return String(x==null?'':x).replace(/[<>]/g,'').slice(0,400)}
 function toObj(a){var cat=lt(a[1]),url=String(a[15]||'');if(CATS.indexOf(cat)<0)cat=CATALOGO.mapeo[cat]||'Otros temas';var tam=lt(a[18]),img=(CATALOGO.sinFoto||[]).indexOf(lt(a[4]))>=0?'':String(a[19]||'');return{img:/^https:\/\/[^\s"'<>]+$/.test(img)?img:'',g:GRUPO_DE[cat]||'Otros temas',tipo:lt(a[17])||'noticia',tam:CATS.indexOf(tam)>=0?tam:'',ts:Number(a[0])||0,cat:cat,sub:SUBALIAS[a[2]]||lt(a[2])||'Otros temas',t:lt(a[3]),src:lt(a[4]),act:lt(a[5]),crit:Math.max(1,Math.min(5,Math.round(Number(a[6])||1))),sent:Number(a[7])||0,amb:lt(a[8]),iso:lt(a[9]),dep:lt(a[10]),ciu:lt(a[11]),lat:Number(a[12])||0,lon:Number(a[13])||0,kw:lt(a[14]),url:/^https?:\/\//i.test(url)?url:''}}
 // Leer datos se puede repetir sin riesgo: si la conexión falla, se intenta dos veces más antes de avisar.
 function api(a,ex,n){
+  if(ENVIT[a]&&!ex&&!n)return deVitrina(a,ENVIT[a]).catch(function(){return api1(a)});
   n=n||0;return api1(a,ex).catch(function(e){if(a!=='datos'||n>1)throw e;return new Promise(function(r){setTimeout(r,1500*(n+1))}).then(function(){return api(a,ex,n+1)})});
 }
+/* La vitrina: copia de los datos que GitHub sirve como archivo (vitrina.py). Abre al instante y no gasta el cupo de Apps Script.
+   Si falta, está vieja o no cuadra, todo sigue por la API como siempre. */
+var VIT='/radar-noticias-colombia/',ENVIT={hechos:90,prediccion:120,cifras:90},GRACIA=45;
+function deVitrina(nombre,maxMin){
+  if(ADMIN||DEMO)return Promise.reject(new Error('sin vitrina'));
+  var c=typeof AbortController==='function'?new AbortController():null,t=setTimeout(function(){if(c)c.abort()},7000);
+  return fetch(VIT+nombre+'.json',{cache:'no-cache',credentials:'omit',signal:c?c.signal:undefined}).then(function(r){
+    if(!r.ok)throw new Error('vitrina '+r.status);
+    var d=Date.parse(r.headers.get('date')||'')||Date.now();
+    return r.json().then(function(j){clearTimeout(t);j.reloj=Math.abs(d-Date.now())>120e3?d-Date.now():0;if(maxMin&&!(j.ahora>0&&d-j.ahora<maxMin*60e3))throw new Error('vitrina vieja');return j});
+  }).catch(function(e){clearTimeout(t);throw e});
+}
+// Notas y enlaces viajan en dos archivos de la misma versión; si uno se renovó en el intermedio, no se mezclan.
+function armarVitrina(n,e){
+  if(!n||!e||n.v!==e.v||!n.cols||e.url.length!==n.cols[0].length)throw new Error('vitrina incompleta');
+  var c=n.cols.slice();c[15]=e.url;c[19]=e.img;
+  return{ok:true,ultima:n.ultima,idUlt:n.idUlt,ahora:Date.now()+(n.reloj||0),corte:n.ahora,horas:n.horas,etl:n.etl,vitrina:1,filas:c[0].map(function(_,i){return c.map(function(x){return x[i]})})};
+}
+function notasVitrina(h){return Promise.all([deVitrina('n'+h,GRACIA),deVitrina('e'+h)]).then(function(x){return armarVitrina(x[0],x[1])})}
+// Sin sesión todavía (Apps Script lento o caído al abrir): se pide una cuando haga falta.
+function sesionPublica(){return sesionPublica.p||(sesionPublica.p=fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({a:'publico'})}).then(function(r){return r.json()}).then(function(j){if(!j.ok)throw new Error(j.error||'Sin sesión');R.t=j.t;R.exp=j.exp;sesionPublica.p=null}).catch(function(e){sesionPublica.p=null;throw e}))}
 function api1(a,ex){
+  if(!R.t)return sesionPublica().then(function(){return api1(a,ex)});
   var cuerpo=Object.assign({a:a,t:R.t},ex||{});
   return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(cuerpo)}).then(function(r){return r.json()}).then(function(j){
     if(!j.ok&&(j.codigo==='sesion'))fin(true);
@@ -1127,11 +1150,14 @@ function api1(a,ex){
 // Los datos llegan comprimidos (gzip en base64): pesan cerca de una cuarta parte. Navegadores viejos reciben JSON plano. La primera carga de 48 horas ya viene con la página (R.pre).
 var GZ=typeof DecompressionStream==='function'&&typeof Blob==='function'&&!!Blob.prototype.stream;
 function desempacar(b64){var bin=atob(b64),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text().then(JSON.parse)}
-function cargar(horas){
-  var j0=R.pre&&R.pre.ok&&R.pre.gz&&GZ&&horas===48?R.pre:null;R.pre=null;return(j0?Promise.resolve(j0):api('datos',GZ?{horas:horas,gz:1}:{horas:horas})).then(function(j){
+function cargar(horas,soloApi){
+  var j0=R.pre||window.__PRE__;R.pre=null;try{window.__PRE__=null}catch(e){}
+  if(!(j0&&j0.ok&&horas===48&&!soloApi&&(j0.filas||j0.gz&&GZ)))j0=null;
+  var porApi=function(){return api('datos',GZ?{horas:horas,gz:1}:{horas:horas})};
+  return(j0?Promise.resolve(j0):!soloApi&&(horas===48||horas===96)?notasVitrina(horas).catch(porApi):porApi()).then(function(j){
     if(!j.ok)throw new Error(j.error||'Sin datos');
     return(j.gz?desempacar(j.gz):Promise.resolve(j.filas||[])).then(function(filas){
-      S.rows=filas.map(toObj);S.ultima=j.ultima;S.idUlt=j.idUlt||'';S.hCarga=horas;S.off=j.ahora-Date.now();S.cargado=true;S.etl=j.etl||S.etl||null;S.ultRef=Date.now();S.cargaT=Date.now();
+      S.rows=filas.map(toObj);S.ultima=j.ultima;S.idUlt=j.idUlt||'';S.hCarga=horas;S.off=j.ahora-Date.now();S.corteD=j.corte||j.ahora;S.cargado=true;if(j.vitrina)setTimeout(refrescar,400);S.etl=j.etl||S.etl||null;S.ultRef=Date.now();S.cargaT=Date.now();
     });
   });
 }
@@ -1143,18 +1169,22 @@ function refrescar(){
 function refrescar1(){
   // Cada 30 minutos se recarga todo (sale comprimido y de la caché): así llegan también las fotos y los enlaces
   // directos que el recolector agrega a noticias que ya estaban en pantalla.
-  if(Date.now()-(S.cargaT||0)>30*60e3){S.ultRef=Date.now();return cargar(S.hCarga).then(function(){pintar();marcaVivo(true)}).catch(function(){marcaVivo(false)})}
+  if(Date.now()-(S.cargaT||0)>30*60e3){S.ultRef=Date.now();return cargar(S.hCarga).then(function(){return refrescar1()}).then(function(){pintar();marcaVivo(true)}).catch(function(){marcaVivo(false)})}
   S.ultRef=Date.now();
   return api('datos',{desde:S.ultima,idUlt:S.idUlt||'',horas:S.hCarga}).then(function(j){
     if(!j.ok)return;
     if(j.etl)S.etl=j.etl;
-    if(j.reset){return cargar(S.hCarga).then(pintar)}
-    S.off=j.ahora-Date.now();
+    if(j.reset){return cargar(S.hCarga,true).then(pintar)}
+    S.off=j.ahora-Date.now();S.corteD=j.ahora;
     if(j.ultima){S.ultima=j.ultima;S.idUlt=j.idUlt||S.idUlt}
     if(j.filas&&j.filas.length){j.filas.forEach(function(a){S.rows.push(toObj(a))});
       var corte=now()-S.hCarga*H;S.rows=S.rows.filter(function(r){return r.ts>=corte});pintar()}
     marcaVivo(true);
-  }).catch(function(){marcaVivo(false)});
+  }).catch(function(){
+    // La API no respondió: si hay una copia más nueva en la vitrina, se usa y el radar sigue al día.
+    var h=S.hCarga;if(h!==48&&h!==96){marcaVivo(false);return}
+    return notasVitrina(h).then(function(j){if(j.corte>(S.corteD||0)&&S.hCarga===h){S.rows=j.filas.map(toObj);S.ultima=j.ultima;S.idUlt=j.idUlt;S.corteD=j.corte;S.etl=j.etl||S.etl;pintar()}marcaVivo(true)}).catch(function(){marcaVivo(false)});
+  });
 }
 function asegurar(h){var nec=Math.min(ADMIN?336:96,Math.max(48,h*2));if(S.hCarga>=nec)return Promise.resolve();return cargar(nec)}
 

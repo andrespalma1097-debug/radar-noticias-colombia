@@ -27,13 +27,11 @@
   var f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap'; document.head.appendChild(f);
 })();
 
-/* Comparación en palabras de todos los días: cuántas hubo en el lapso anterior, con la cifra a la vista en vez de un porcentaje. */
+/* Comparación en palabras de todos los días: cuántas hubo en el lapso anterior, con la cifra a la vista y al lado el porcentaje. */
 function antes36(n, ant) {
   if (!ant) return '';
-  var h = S.f.h, dif = (n - ant) / ant * 100, cuando = h === 24 ? 'el día anterior' : h === 48 ? 'los dos días anteriores' : 'las ' + h + ' horas anteriores', c = '<b>' + fN(ant) + '</b>';
-  if (n === ant) return 'Es la misma cantidad que ' + cuando + '.';
-  if (Math.abs(dif) < 5) return 'Es casi lo mismo que ' + cuando + ', cuando hubo ' + c + '.';
-  return 'Son ' + (dif > 0 ? 'más' : 'menos') + ' que ' + cuando + ', cuando hubo ' + c + '.';
+  var h = S.f.h, dif = Math.round((n - ant) / ant * 100), cuando = h === 24 ? 'El día anterior' : h === 48 ? 'En los dos días anteriores' : 'En las ' + h + ' horas anteriores';
+  return cuando + ' hubo <b>' + fN(ant) + '</b>; ahora ' + (dif ? 'hay un <b>' + fN(Math.abs(dif)) + '\u00a0% ' + (dif > 0 ? 'más' : 'menos') + '</b>.' : 'hay casi las mismas.');
 }
 /* Qué está elegido: todos los temas, un tema grande, un subtema o varios. */
 function foco36() {

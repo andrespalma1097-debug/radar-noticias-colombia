@@ -48,9 +48,10 @@ function seccion25(t, s) { return '<div class="se25"><h2>' + t + '</h2><p>' + s 
 /* Cuatro cifras arriba: se leen de un vistazo y el texto de abajo solo las completa. */
 function cifrasClave25(hs, hp, extra) {
   var ns = notas20(hs), v = hs.filter(function (h) { return h.medios >= 2; }).length, p = hp.length || null;
+  var dp = p ? Math.round((hs.length - p) / p * 100) : 0, pc = dp ? '; ahora hay un ' + fN(Math.abs(dp)) + ' % ' + (dp > 0 ? 'más' : 'menos') : '';
   var k = function (v, t, c) { return '<div><b' + (c ? ' class="' + c + '"' : '') + '>' + v + '</b><span>' + t + '</span></div>'; };
   return '<div class="k25">' + k(fN(hs.length), 'noticias distintas') + k(fN(nMedios20(ns)), 'medios que publicaron') +
-    (p == null ? k('—', 'aún sin datos anteriores para comparar') : k(fN(hp.length), periodo21() === 'últimas 24 horas' ? 'hubo el día anterior' : 'hubo en las ' + periodo21().replace(/^últimas /, '') + ' anteriores')) +
+    (p == null ? k('—', 'aún sin datos anteriores para comparar') : k(fN(hp.length), periodo21() === 'últimas 24 horas' ? 'hubo el día anterior' + pc : 'hubo en las ' + periodo21().replace(/^últimas /, '') + ' anteriores' + pc)) +
     (extra || k(fN(v), 'salieron en dos o más medios')) + '</div>';
 }
 
