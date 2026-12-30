@@ -37,7 +37,7 @@ function aviso44(v) {
     '<p>' + (x.c ? 'La base del Estado no está respondiendo en este momento, así que ves la copia que el radar guardó ' + (bog35(x.c) === bog35(now()) ? 'hoy' : 'el ' + esc(dia15(x.c))) + ' a las ' + hhmm(x.c) + '.' :
       tarde ? 'El radar funciona bien y consulta esa base oficial cada vez que lo usas, pero el Estado no ha entregado publicaciones posteriores a esa fecha; apenas lo haga, aparecerán aquí.' :
       'No es tiempo real: es lo último que el Estado ha entregado en Datos Abiertos' + (x.u ? ', y lo más reciente está en el buscador oficial.' : ' y el radar lo consulta al abrir esta vista.')) + '</p></div>' +
-    (dos ? '<form data-f44="' + x.t + '"><input id="q44" type="search" maxlength="80" autocomplete="off" placeholder="Qué buscas, por ejemplo vigilancia" aria-label="Qué buscas en SECOP II" value="' + esc(q) + '"><button type="submit">Ver lo más reciente en SECOP II</button><small>Se abre el buscador oficial con tu búsqueda y la fecha ya puestas. Allá tocas «Buscar» y, si aparece, marcas el captcha.</small></form>' :
+    (dos ? '<form data-f44="' + x.t + '"><input id="q44" type="search" maxlength="80" autocomplete="off" placeholder="Qué buscas, por ejemplo vigilancia" aria-label="Qué buscas en SECOP II" value="' + esc(q) + '"><button type="submit">Ver lo más reciente en SECOP II</button><small>El buscador oficial se abre con tu búsqueda y la fecha ya puestas, y muestra los resultados cuando tocas «Buscar» y, si aparece, marcas el captcha.</small></form>' :
       x.u ? '<a href="' + x.u + '" target="_blank" rel="noopener noreferrer">Buscar en ' + x.p + '</a>' : '') + '</div>';
 }
 document.addEventListener('input', function (e) { if (e.target.id === 'q44') F44.q = e.target.value; });
