@@ -1,7 +1,8 @@
 """Foto de portada de las notas que llegan sin ella.
 
 Muchos medios no mandan la foto en su RSS ni en su mapa de noticias, pero sí la declaran en la página de la nota con la
-etiqueta og:image, la misma que leen WhatsApp y las redes sociales para armar la vista previa. Aquí se lee esa etiqueta.
+etiqueta og:image, la misma que leen WhatsApp y las redes sociales para armar la vista previa. Aquí se lee esa etiqueta y,
+si no está, se toma la primera imagen de la nota misma, después del titular.
 
 Reglas:
     · Se respeta el robots.txt de cada sitio y se identifica como RadarNoticias.
@@ -19,10 +20,8 @@ import zlib
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 
-REVISADA = "revisada2"  # la página se leyó y no declara una foto propia: no se vuelve a pedir. Al mejorar la lectura se cambia
+REVISADA = "revisada3"  # la página se leyó y no declara una foto propia: no se vuelve a pedir. Al mejorar la lectura se cambia
                         # el número y lo reciente se revisa otra vez.
-# Sitios que no declaran la foto en el encabezado: se toma la primera imagen después del titular.
-_RX_SIN_META = re.compile(r"\.gov\.co$|\.mil\.co$|(?:^|\.)corrillos\.com\.co$")
 HILOS = 24
 PAUSA = 0.35           # segundos entre páginas del mismo sitio
 TOPE = 400000          # bytes: el encabezado casi siempre cabe en los primeros 100 KB
@@ -62,16 +61,26 @@ def limpia_foto(u, base):
     return u if u.startswith("https://") and not re.search(r"[\s\"'<>]", u) and len(u) <= 900 and not generica(u) else ""
 
 
+# Lo que no es la foto de la nota: autores, íconos, botones, publicidad y suscripciones.
+_RX_AJENA = re.compile(r"\.svg|\.gif|avatar|autor|author|perfil|profile|gravatar|icon|share|whatsapp|facebook|twitter|instagram|telegram|banner|publicidad|pixel"
+                       r"|sponsor|patrocin|suscri|newsletter|boletin|doubleclick|googlesyndication|/ads?[/_-]|app-?store|google-?play|spinner|loading|blank\.", re.I)
+# Desde aquí la página ya habla de otras notas.
+_RX_OTRAS = re.compile(r"<(?:aside|footer)\b|(?:class|id)=[\"'][^\"']*(?:relacionad|related|recomendad|recommend|te-puede|mas-leid|most-read|sidebar)|"
+                       r">\s*(?:lea|lee|vea|le[ií]do|te puede|le puede|noticias relacionad|más noticias|art[ií]culos? relacionad)[^<]{0,60}<", re.I)
+
+
 def del_cuerpo(pagina, base):
-    """Para sitios que no declaran la foto (varias entidades del Estado): la primera imagen después del titular de la nota."""
+    """Cuando la página no declara su foto: la primera imagen de la nota, entre el titular y las notas relacionadas."""
     h1 = next((m for m in re.finditer(r"<h1\b[^>]*>(.*?)</h1>", pagina, re.I | re.S) if len(re.sub(r"<[^>]+>|\s+", " ", m.group(1)).strip()) >= 25), None)
     if not h1:
         return ""
-    for tag in re.findall(r"<img\b[^>]*>", pagina[h1.end():h1.end() + 9000], re.I):
+    cuerpo = re.sub(r"<(script|style|noscript)\b.*?</\1>", " ", pagina[h1.end():h1.end() + 60000], flags=re.I | re.S)[:14000]
+    fin = _RX_OTRAS.search(cuerpo)
+    for tag in re.findall(r"<img\b[^>]*>", cuerpo[:fin.start()] if fin else cuerpo, re.I):
         a = {k.lower(): b or c or d for k, b, c, d in _RX_ATR.findall(tag)}
-        ancho = re.match(r"\d+", a.get("width", ""))
-        src = a.get("data-src") or a.get("src") or ""
-        if (ancho and int(ancho.group()) < 250) or re.search(r"\.svg|avatar|autor|author|perfil|icon|share|whatsapp|facebook|twitter|banner|publicidad|pixel", src, re.I):
+        medidas = [int(m.group()) for m in (re.match(r"\d+", a.get(k, "")) for k in ("width", "height")) if m]
+        src = a.get("data-src") or a.get("data-lazy-src") or a.get("data-original") or a.get("src") or ""
+        if src.startswith("data:") or (medidas and max(medidas) < 250) or _RX_AJENA.search(src) or _RX_AJENA.search(a.get("class", "")):
             continue
         u = limpia_foto(src, base)
         if u:
@@ -119,7 +128,7 @@ def buscar(enlaces, segundos, permitido, agente, leer=encabezado):
                 if n:
                     time.sleep(PAUSA)
                 foto = de_pagina(leer(u, agente), u)
-                if not foto and _RX_SIN_META.search(urllib.parse.urlsplit(u).netloc):
+                if not foto:
                     time.sleep(PAUSA)
                     foto = del_cuerpo(leer(u, agente, completa=True), u)
                 hallado[u] = foto
