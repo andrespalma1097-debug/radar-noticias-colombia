@@ -132,3 +132,14 @@ def test_hora_adelantada_y_nota_sin_fecha(monkeypatch):
     filas = e.leer_medios()
     assert [f["titulo"].split()[2] for f in filas] == ["Ocaña", "Pasto"]
     assert all(e.a_datetime(f["publicado"]) <= datetime.now(e.ZONA) for f in filas)
+
+
+def test_un_titular_sin_tema_deja_su_foto_para_la_nota_de_google(monkeypatch):
+    """La nota de Guapi entró por Google Noticias y su medio la traía con foto, pero sin un tema reconocible se descartaba."""
+    ahora = datetime.now(timezone.utc).timetuple()
+    t = "Defensoría alerta por riesgo extremo en Guapi, Timbiquí y López de Micay"
+    sin = {"title": t, "link": "https://m30.test/guapi/", "published_parsed": ahora, "_img": ""}
+    con = dict(sin, _img="https://m30.test/guapi.jpg")
+    monkeypatch.setattr(e, "canales_directos", lambda: [("Minuto30", "mapa", [sin]), ("Minuto30", "mapa", [con])])
+    assert e.leer_medios() == []
+    assert e.CRUCE[e.clave_nota(t, "Minuto30")] == ("https://m30.test/guapi.jpg", "https://m30.test/guapi/")
