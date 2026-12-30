@@ -94,3 +94,12 @@ Una cuenta gratuita tiene 90 minutos al día para todos sus activadores. Por eso
 | Cuando llega algo | cambia el orden | entra arriba, o espera en un botón si la persona está leyendo |
 
 Lo que alguien sigue en En vivo se guarda solo en su navegador (`rn_sigo`); no pasa por el servidor.
+
+## Tablero, versiones 1.2 a 1.4
+
+- `v42.js`: «N medios» abre cómo contó la noticia cada medio, en orden de publicación.
+- `v43.js`: disposición de aplicación para pantallas de menos de 1.000 píxeles.
+- `v44.js`: aviso de hasta qué día llegan las ofertas del SECOP; revisa la base oficial cada 5 minutos.
+- `v45.js`: corrige en lo ya guardado las palabras duras que no son un hecho grave. El patrón es `PATRON_NO_GRAVE`, de `catalogos.py`, y lo usan el recolector y el tablero.
+- `v46.js`: escribe el periodo con fecha y hora de inicio y de fin.
+- `v41.js`, En vivo: tema y foto por fila, y filtro propio de temas («Quiero ver», «No quiero ver»), guardado en el navegador.
