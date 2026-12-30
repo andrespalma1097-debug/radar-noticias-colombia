@@ -428,82 +428,93 @@ const RESPALDO_COPIAS = 30;
 /**
  * Copia diaria de la hoja de datos en el Drive del dueño, entre las 2 y las 5 de la mañana.
  * Hay 30 copias fijas que se van reescribiendo, una por día: así quedan 30 días de historia sin
- * acumular archivos y sin pedir permisos de Drive. Después de copiar, prueba la restauración:
- * vuelve a abrir la copia y comprueba que trae las mismas filas y los mismos totales por foco.
+ * acumular archivos y sin pedir permisos de Drive. El libro ya no cabe en una sola corrida de Apps Script
+ * (máximo 6 minutos), así que cada corrida copia algunas pestañas y la siguiente continúa donde quedó.
+ * Al terminar prueba la restauración: vuelve a abrir la copia y comprueba filas y totales por foco.
  */
 function respaldo_(forzar) {
-  const p = props_(), hoy = Utilities.formatDate(new Date(), 'America/Bogota', 'yyyy-MM-dd');
+  const p = props_(), hoy = Utilities.formatDate(new Date(), 'America/Bogota', 'yyyy-MM-dd'), t0 = Date.now();
   const hora = Number(Utilities.formatDate(new Date(), 'America/Bogota', 'H'));
   if (!forzar && (p.getProperty('RESPALDO_DIA') === hoy || hora < 2 || hora > 5)) return null;
+  // El candado se suelta enseguida: la página también lo usa y no debe esperar a que termine la copia.
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(5000)) return null;
   try {
+    if (Date.now() - Number(p.getProperty('RESPALDO_CURSO') || 0) < 7 * 60e3) return null;
+    p.setProperty('RESPALDO_CURSO', String(Date.now()));
+  } finally { lock.releaseLock(); }
+  try {
     const origen = SpreadsheetApp.openById(CFG.SHEET_ID);
-    const antes = huellaHoja_(origen);
-    let ids = [];
+    let ids = [], av = null;
     try { ids = JSON.parse(p.getProperty('RESPALDO_IDS') || '[]'); } catch (e) { ids = []; }
+    try { av = JSON.parse(p.getProperty('RESPALDO_AVANCE') || 'null'); } catch (e) { av = null; }
     const dia = Math.floor(Date.now() / 864e5);
-    let k = dia % RESPALDO_COPIAS;
     let copia = null;
-    if (ids[k]) { try { copia = SpreadsheetApp.openById(ids[k]); } catch (e) { copia = null; } }
-    // Si la copia de hoy no existe se reutiliza una de las que ya están en la carpeta de respaldos:
-    // así el Drive no recibe archivos sueltos nuevos. Solo se crea una copia si no hay ninguna.
+    if (av && av.dia === hoy) { try { copia = SpreadsheetApp.openById(ids[av.k]); } catch (e) { copia = null; } }
     if (!copia) {
+      av = { dia: hoy, k: dia % RESPALDO_COPIAS, listas: [], filas: {}, focos: {} };
+      if (ids[av.k]) { try { copia = SpreadsheetApp.openById(ids[av.k]); } catch (e) { copia = null; } }
+      // Si la copia de hoy no existe se reutiliza una de las que ya están en la carpeta de respaldos:
+      // así el Drive no recibe archivos sueltos nuevos. Solo se crea una copia si no hay ninguna.
       const vivas = ids.map(function (id, i) { return { id: id, i: i }; }).filter(function (x) { return !!x.id; });
       for (let j = 0; j < vivas.length && !copia; j++) {
         const x = vivas[(dia + j) % vivas.length];
-        try { copia = SpreadsheetApp.openById(x.id); k = x.i; } catch (e) { copia = null; }
+        try { copia = SpreadsheetApp.openById(x.id); av.k = x.i; } catch (e) { copia = null; }
       }
     }
-    if (copia) {
-      reescribirCopia_(origen, copia);
-    } else {
-      copia = origen.copy('Radar Noticias · respaldo ' + ('0' + (k + 1)).slice(-2));
-      ids[k] = copia.getId();
+    if (!copia) {
+      copia = origen.copy('Radar Noticias · respaldo ' + ('0' + (av.k + 1)).slice(-2));
+      ids[av.k] = copia.getId();
       p.setProperty('RESPALDO_IDS', JSON.stringify(ids));
+      const h = huellaHoja_(origen); av.filas = h.filas; av.focos = h.focos;
+    } else {
+      // Restos de una corrida interrumpida y pestañas que ya no existen en la hoja.
+      copia.getSheets().forEach(function (h) { if (!origen.getSheetByName(h.getName())) copia.deleteSheet(h); });
+      const faltan = origen.getSheets().filter(function (h) { return av.listas.indexOf(h.getName()) < 0; });
+      for (let i = 0; i < faltan.length; i++) {
+        if (i && Date.now() - t0 > 100e3) return { ok: true, parcial: true, detalle: 'copia ' + (av.k + 1) + ' en curso: ' + av.listas.length + ' de ' + (av.listas.length + faltan.length - i) + ' pestañas', diferencias: [] };
+        const nombre = faltan[i].getName(), r = copiarValores_(faltan[i], copia, nombre);
+        SpreadsheetApp.flush();
+        av.filas[nombre] = r.filas; if (nombre === CFG.HOJA) av.focos = r.focos;
+        av.listas.push(nombre);
+        p.setProperty('RESPALDO_AVANCE', JSON.stringify(av));
+      }
     }
-    SpreadsheetApp.flush();
-    // La hoja puede recibir filas mientras se copia: la copia vale si coincide con la hoja de antes o con la de después.
-    const despues = huellaHoja_(SpreadsheetApp.openById(ids[k])), luego = huellaHoja_(origen);
-    const d1 = compararHuellas_(antes, despues), diferencias = d1.length ? compararHuellas_(luego, despues) : d1;
+    const diferencias = compararHuellas_(av, huellaHoja_(SpreadsheetApp.openById(ids[av.k])));
     const prueba = diferencias.length ? 'falla ' + hoy + ': ' + diferencias.join('; ') : 'ok ' + hoy;
     p.setProperties({ RESPALDO_DIA: hoy, RESPALDO_T: String(Date.now()), RESPALDO_PRUEBA: prueba });
-    const detalle = 'copia ' + (k + 1) + ' de ' + RESPALDO_COPIAS + ' · ' + (antes.filas.NOTICIAS || 0) + ' noticias · restauración ' + (diferencias.length ? 'con diferencias' : 'probada');
+    p.deleteProperty('RESPALDO_AVANCE');
+    const detalle = 'copia ' + (av.k + 1) + ' de ' + RESPALDO_COPIAS + ' · ' + (av.filas.NOTICIAS || 0) + ' noticias · restauración ' + (diferencias.length ? 'con diferencias' : 'probada');
     marcarEstado_(origen, 4, 'respaldo', detalle);
     registrar_('respaldo', 'sistema', 'sistema', detalle);
     return { ok: !diferencias.length, detalle: detalle, diferencias: diferencias };
   } finally {
-    lock.releaseLock();
+    p.deleteProperty('RESPALDO_CURSO');
   }
 }
 
-/** Reemplaza cada pestaña de la copia por una copia fresca de la original. Primero copia y después borra. */
-function reescribirCopia_(origen, copia) {
-  origen.getSheets().forEach(function (h) {
-    const nombre = h.getName(), vieja = copia.getSheetByName(nombre);
-    if (h.getLastRow() * h.getLastColumn() > 200000) return copiarValores_(h, copia, nombre);
-    if (vieja) vieja.setName(nombre + ' (anterior)');
-    h.copyTo(copia).setName(nombre);
-    if (vieja) copia.deleteSheet(vieja);
-  });
-  copia.getSheets().forEach(function (h) { if (!origen.getSheetByName(h.getName())) copia.deleteSheet(h); });
-}
-
-/** Pestañas grandes: copyTo entre libros falla con más de unas 30 mil filas. Se copian los valores por bloques en una pestaña nueva y luego se cambia por la vieja. */
+/**
+ * Pasa una pestaña a la copia escribiendo encima, por bloques y solo valores: copyTo carga los dos libros enteros
+ * y Google lo rechaza cuando pesan mucho. Devuelve las filas y los totales por foco de lo que leyó, para la prueba.
+ */
 function copiarValores_(h, copia, nombre) {
-  const filas = h.getLastRow(), cols = h.getLastColumn(), tmp = nombre + ' (nueva)';
-  if (copia.getSheetByName(tmp)) copia.deleteSheet(copia.getSheetByName(tmp));
-  const nueva = copia.insertSheet(tmp);
-  if (nueva.getMaxRows() < filas) nueva.insertRowsAfter(nueva.getMaxRows(), filas - nueva.getMaxRows());
-  if (nueva.getMaxColumns() < cols) nueva.insertColumnsAfter(nueva.getMaxColumns(), cols - nueva.getMaxColumns());
-  for (let i = 1; i <= filas; i += 5000) {
-    const n = Math.min(5000, filas - i + 1);
-    const v = h.getRange(i, 1, n, cols).getValues().map(function (f) { return f.map(function (x) { return typeof x === 'string' && x.charAt(0) === '=' ? "'" + x : x; }); });
-    nueva.getRange(i, 1, n, cols).setValues(v);
+  const filas = h.getLastRow(), cols = h.getLastColumn(), focos = {};
+  const d = copia.getSheetByName(nombre) || copia.insertSheet(nombre);
+  if (d.getMaxRows() > filas + 1) d.deleteRows(filas + 2, d.getMaxRows() - filas - 1);
+  d.getRange(1, 1, d.getMaxRows(), d.getMaxColumns()).clearContent();
+  if (d.getMaxRows() < filas) d.insertRowsAfter(d.getMaxRows(), filas - d.getMaxRows());
+  if (d.getMaxColumns() < cols) d.insertColumnsAfter(d.getMaxColumns(), cols - d.getMaxColumns());
+  let foco = -1;
+  for (let i = 1; filas && cols && i <= filas; i += 5000) {
+    const n = Math.min(5000, filas - i + 1), v = h.getRange(i, 1, n, cols).getValues();
+    if (i === 1) foco = v[0].indexOf('categoria');
+    v.forEach(function (f, j) {
+      if (foco >= 0 && i + j > 1) { const c = String(f[foco]); focos[c] = (focos[c] || 0) + 1; }
+      for (let x = 0; x < f.length; x++) if (typeof f[x] === 'string' && /^[=+\-\d]/.test(f[x])) f[x] = "'" + f[x];
+    });
+    d.getRange(i, 1, n, cols).setValues(v);
   }
-  const vieja = copia.getSheetByName(nombre);
-  if (vieja) copia.deleteSheet(vieja);
-  nueva.setName(nombre);
+  return { filas: Math.max(0, filas - 1), focos: focos };
 }
 
 /** Filas de cada pestaña y noticias por foco: lo mínimo para saber si una copia sirve para restaurar. */
