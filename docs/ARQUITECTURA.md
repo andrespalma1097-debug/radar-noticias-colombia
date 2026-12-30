@@ -52,6 +52,16 @@ Todo se consulta en vivo desde el navegador, sin pasar por la hoja: ofertas abie
 
 ## Del dato a la pantalla
 
+La primera pantalla sale de la **vitrina** (`vitrina.py`): una copia de los datos que la vía rápida arma y publica como archivos en GitHub Pages, cada cinco minutos. Llega en menos de un segundo y no gasta el cupo de Apps Script, que solo atiende unas 30 consultas a la vez. Notas y enlaces viajan en archivos separados: los enlaces son la mitad del peso y no hacen falta para pintar.
+
+| Paso | De dónde sale | Si falla |
+|---|---|---|
+| 1. Pantalla de inicio | vitrina, `n48.json` | API, `datos` |
+| 2. Tablero completo | vitrina, `n48.json` y `e48.json` de la misma versión | API, `datos` |
+| 3. Lo que llegó en los últimos minutos | API, `datos` con `desde` | la vitrina siguiente, si es más nueva |
+
+La vitrina no se publica si trae muy pocas notas o si la última es vieja. El tablero no la usa si tiene más de 45 minutos.
+
 El tablero abierto pregunta cada minuto si hay filas nuevas y solo baja esas. Las ofertas del SECOP II se leen en vivo de datos.gov.co desde el navegador, sin pasar por el almacén; su atraso es el de la fuente.
 
 Cuando llegan notas y su paquete aún no está armado, la API entrega el anterior y el tablero completa lo que falta a los pocos segundos. Nadie espera a que se arme.
@@ -64,9 +74,21 @@ Cuando llegan notas y su paquete aún no está armado, la API entrega el anterio
 | Google Sheets da un error pasajero | Reintenta con esperas de 2 a 30 segundos |
 | Una vuelta de la vía rápida se cae | La siguiente se hace igual; el flujo solo marca error si fallan todas |
 | Responden pocas búsquedas de Google | La vía completa no escribe, para no sesgar los totales |
+| Apps Script no responde | El radar abre con la vitrina y se pone al día con la siguiente |
+| La vitrina no se publica | El tablero usa la API, como antes |
 | Un proceso se detiene | `vigilar_` lo arranca y avisa por correo si sigue detenido |
 | La conexión del visitante falla | El tablero lo intenta dos veces más antes de avisar |
 
 ## Cupo diario de Apps Script
 
 Una cuenta gratuita tiene 90 minutos al día para todos sus activadores. Por eso `calentarCache` ya no arma la caché en cada turno ni recuenta la hoja completa cada 5 minutos: lo hace la vía rápida desde GitHub, que no gasta ese cupo.
+
+## Noticias y En vivo no son lo mismo
+
+| | Noticias | En vivo |
+|---|---|---|
+| Para | buscar y revisar | estar al tanto |
+| Orden | por tema y por cuántos medios la cuentan | por hora de llegada |
+| Cuando llega algo | cambia el orden | entra arriba, o espera en un botón si la persona está leyendo |
+
+Lo que alguien sigue en En vivo se guarda solo en su navegador (`rn_sigo`); no pasa por el servidor.
