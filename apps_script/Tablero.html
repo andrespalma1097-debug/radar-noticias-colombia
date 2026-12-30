@@ -1034,7 +1034,7 @@ body.light .ticker .mov{color:#1D2B3A}body.light .v6nav button{color:#1D2B3A}
     <nav class="tabs" id="tabs"></nav>
     <section class="barra" id="barra"></section>
     <main id="vista"><div class="cargando"><div><i></i>Cargando el radar…</div></div></main>
-    <footer class="pie21"><span>Radar Noticias <span id="verTab" title="Compilación 12d3129">v0.90</span> <span class="by30">by Andrés Palma</span></span><span>Sin ideología ni partido. Fuentes: medios verificados, Policía Nacional y SECOP II.</span></footer>
+    <footer class="pie21"><span>Radar Noticias <span id="verTab" title="Compilación 6672727">v0.91</span> <span class="by30">by Andrés Palma</span></span><span>Sin ideología ni partido. Fuentes: medios verificados, Policía Nacional y SECOP II.</span></footer>
   </div>
 </div>
 <div id="tip"></div><div id="velo" role="dialog" aria-modal="true" aria-labelledby="veloT"><div class="cajam"><div class="ico">⤓</div><h3 id="veloT">Descarga disponible con cuenta completa</h3><p>Puedes ver el boletín completo con tus filtros. Para descargarlo en PDF o PNG, pide una cuenta completa y te la activamos.</p><div class="acc"><a class="btn pri" id="veloPedir" href="#">Pedir cuenta completa</a><button class="btn" id="veloVer" type="button">Ver el boletín</button></div></div></div>
@@ -9134,7 +9134,8 @@ function periodo37() {
     b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
     if (!b.dataset.h21) { b.setAttribute('aria-expanded', String(!!A35.abierto)); b.title = S.rango35 ? cap(rangoTxt35()) : 'Elegir días pasados'; }
   });
-  var m = document.getElementById('bmet13'); if (m && m.parentNode !== PI37) PI37.insertBefore(m, PI37.firstChild);
+  var m = document.getElementById('bmet13'), pie = document.querySelector('.pie21'), casa = PI37.isConnected ? PI37 : pie;
+  if (m && casa && m.parentNode !== casa) casa.insertBefore(m, casa === PI37 ? casa.firstChild : null);
 }
 /* En el computador, logo, línea, pestañas y buscador viven en su lugar nuevo; en el celular vuelven a la cabecera. */
 function ubicar37() {
@@ -9144,7 +9145,7 @@ function ubicar37() {
   var logo = document.querySelector('.logo'), li = document.querySelector('.li37'), tb = document.getElementById('tabs'), bs = document.getElementById('bs27'), cu = document.querySelector('.cuerpo');
   var ba = document.getElementById('barra');
   if (ancho) { la.insertBefore(tb, la.firstChild); la.insertBefore(li, tb); la.insertBefore(logo, li); if (bs) w.insertBefore(bs, w.firstChild); w.insertBefore(ba, w.firstChild); w.insertBefore(PE37, ba.nextSibling); la.insertBefore(PI37, la.querySelector('.pi37')); PI37.appendChild(document.getElementById('btema')); }
-  else { PE37.remove(); PI37.remove(); w.appendChild(document.getElementById('btema')); w.insertBefore(logo, w.firstChild); w.appendChild(li); cu.insertBefore(tb, cu.firstChild); cu.insertBefore(ba, tb.nextSibling); if (bs) cu.insertBefore(bs, ba); }
+  else { PI37.remove(); w.appendChild(document.getElementById('btema')); w.insertBefore(logo, w.firstChild); cu.insertBefore(li, cu.firstChild); cu.insertBefore(tb, li.nextSibling); cu.insertBefore(ba, tb.nextSibling); if (bs) cu.insertBefore(bs, ba); cu.insertBefore(PE37, ba.nextSibling); }
 }
 (function () {
   var logo = document.querySelector('.top .logo'); if (!logo) return;
@@ -9239,6 +9240,64 @@ VISTAS.hoy = (function (prev) {
 VISTAS.panorama = VISTAS.hoy; VISTAS.indicadores = VISTAS.hoy; VISTAS.kpis = VISTAS.hoy;
 document.addEventListener('click', function (e) { if (e.target && e.target.closest && e.target.closest('[data-limpiar37]')) { var b = document.getElementById('flimp'); if (b) b.click(); } });
 document.addEventListener('keydown', function (e) { var t = e.target; if ((e.key === 'Enter' || e.key === ' ') && t && t.matches && t.matches('.m37 path')) { e.preventDefault(); t.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); } });
+
+/* ================= v0.91 · Todas las vistas con el mismo orden, y el celular pensado aparte =================
+   Computador: temas y sectores van de lado a lado, todos del mismo ancho.
+   Celular: una cabecera corta, filtros en una fila, y temas y sectores en una tira que se desliza con el dedo. */
+(function () {
+  var tiras = '.fl21 .ch20,#vista>.ch20', T = function (x) { return tiras.split(',').map(function (t) { return t + x; }).join(','); };
+  var css =
+    '.fl21{display:block!important;margin:0 0 16px!important}.fl21:empty{display:none!important}' +
+    '#vista .ca24{border:0;border-radius:18px;box-shadow:0 1px 2px rgba(29,43,58,.04),0 12px 30px -20px rgba(29,43,58,.28)}body:not(.light) #vista .ca24{box-shadow:none}' +
+    '#vista .k25>div,#vista .k26>div{border:0;border-radius:14px;background:var(--panel2);padding:13px 15px}#vista .bo24 button,#vista .ms19{border:0;border-radius:12px;background:var(--panel2);color:var(--ink);min-height:40px;padding:0 16px}#vista .ms19{background:var(--panel);display:block;margin:14px auto 0}' +
+    '#vista .or30>div{border:0;border-radius:12px;background:var(--panel);padding:3px}#vista .or30 button{border:0;border-radius:9px;min-height:34px;padding:0 14px}#vista .or30 button.on{background:var(--lado);color:var(--ink)}body:not(.light) #vista .or30 button.on{background:var(--panel2)}' +
+    T(' button') + ',.sx21 button{border:0!important;border-radius:14px!important;background:var(--panel);color:var(--ink);box-shadow:none!important}' + T(' button:hover') + ',.sx21 button:hover{background:var(--panel2)}' +
+    T(' button.on') + ',.sx21 button.on{background:#A5C8E8!important;color:#1D2B3A!important}' + T(' button.on small') + ',.sx21 button.on small{color:#1D2B3A!important}' +
+    '.mf37b{display:none}.cab19{margin-top:4px}body:not(.light) .fe35 button[data-ve35]{color:#1D2B3A}' +
+    '@media (min-width:1000px){' + T('') + '{display:flex!important;flex-wrap:nowrap;gap:8px;margin:0 0 16px;width:100%}' +
+    T(' button') + '{flex:1 1 auto;display:grid!important;grid-template-columns:10px auto;justify-content:start;align-items:center;align-content:center;gap:3px 8px;padding:10px 12px;min-height:46px;text-align:left;font:600 13px/1.25 var(--sans);white-space:nowrap}' + T(' button:first-child') + '{grid-template-columns:auto}' + T(' button i') + '{margin:0;width:10px;height:10px;border-radius:3px}' +
+    '.fl21 .ch20 button small{grid-column:1/-1;order:-1;margin:0;font:650 21px/1.1 var(--disp);letter-spacing:-.02em;color:var(--ink)}.sx21{gap:8px!important}.sx21 button{min-height:46px}}' +
+    '@media (min-width:1000px) and (max-width:1300px){' + T('') + '{gap:6px}' + T(' button') + '{flex:1 1 0;min-width:0;white-space:normal;align-content:start;padding:9px;font-size:12px;gap:3px 6px;grid-template-columns:10px minmax(0,1fr)}' + T(' button:first-child') + '{grid-template-columns:minmax(0,1fr)}}@media (min-width:1300.1px) and (max-width:1500px){' + T(' button') + '{padding:9px 8px;font-size:12px;gap:3px 6px}' + T('') + '{gap:6px}}' +
+    // Celular y tableta
+    '@media (max-width:999px){.top .wrap{padding:8px 14px!important;gap:8px!important;flex-wrap:nowrap!important;min-height:58px}.top .logo{width:auto!important;overflow:visible!important;flex:none}.top .logo svg{height:38px!important;width:auto!important}.top .sp{flex:1}.top .live{padding:0!important;gap:6px;white-space:nowrap}.top #liveTxt{display:inline!important;font-size:12.5px}.top .camp{order:0}.top .btn{min-height:40px}' +
+    '.cuerpo{padding-top:4px!important}.li37{margin:0 0 10px;width:auto}.li37 button{font-size:14.5px;padding:11px 4px;color:var(--mute)}' +
+    '.cuerpo .bs27{position:relative!important;inset:auto!important;width:auto!important;max-width:none!important;margin:0 0 8px!important}.cuerpo .bs27 input{height:46px;border:0;border-radius:12px;background:var(--panel)}.cuerpo .bs27 svg{top:15px}' +
+    '#barra,body.light #barra{display:grid!important;grid-template-columns:1.14fr 1.08fr .84fr;gap:7px;margin:0 0 8px!important}#barra .grp{width:auto!important;max-width:none!important;min-width:0}#barra .sel,#barra .bus,#barra #sc{height:44px!important;font:500 16px var(--sans)!important;padding:0 9px!important;letter-spacing:-.015em;text-overflow:ellipsis}#barra .sel,#barra #sc{appearance:none;-webkit-appearance:none;padding-right:22px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'10\' height=\'7\' fill=\'none\' stroke=\'%237F96AB\' stroke-width=\'1.8\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3E%3Cpath d=\'m1 1 4 4 4-4\'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 9px center!important}#barra .fhdr{grid-column:1/-1;order:9}body:not(:has(#fres>button)) #barra .fhdr{display:none!important}' +
+    '.pe37{margin:0 0 16px}.pe37 .pe21{display:flex;background:var(--panel);border:0;border-radius:12px;padding:3px;overflow:visible}.pe37 .pe21 button{flex:1;border:0!important;border-radius:9px;height:40px;padding:0 2px;font:600 14px var(--sans);white-space:nowrap}.pe37 .pe21 button.on{background:var(--lado);color:var(--ink);box-shadow:none}body:not(.light) .pe37 .pe21 button.on{background:var(--panel2)}.pe37 .fe35{margin:8px 0 0;border:0;border-radius:14px}.pe37 .fe35 label{flex:1 1 40%}.pe37 .fe35 input{width:100%;box-sizing:border-box;height:44px;font-size:16px}.pe37 .fe35 button{flex:1 1 100%;min-height:44px}body[data-v^="secop"] .pe37,body[data-v="accesos"] .pe37{display:none}' +
+    'body[data-v^="secop"] #barra{grid-template-columns:repeat(6,minmax(0,1fr))}body[data-v^="secop"] #barra .grp{grid-column:span 3;order:4}body[data-v^="secop"] #barra .grp:has(#sdep){order:1}body[data-v^="secop"] #barra .grp:has(#s27sec){display:none!important}body[data-v^="secop"]:not(.mf37) #barra .grp.s27:not(:has(#s27sec)){display:none!important}body[data-v^="secop"] .mf37b{display:block;order:3;grid-column:span 3;border:0;border-radius:12px;height:44px;background:var(--panel);color:var(--acc);font:600 14.5px var(--sans)}body[data-v^="secop"] .mf37b[aria-expanded="true"]{background:var(--lado);color:var(--ladoh)}' +
+    T('') + ',#vista .sx21{display:flex!important;flex-wrap:nowrap!important;gap:8px!important;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:0 -14px 14px!important;padding:0 14px!important;width:auto;max-width:none;scroll-padding:14px}' + T('::-webkit-scrollbar') + ',#vista .sx21::-webkit-scrollbar{display:none}' +
+    T(' button') + ',#vista .sx21 button{flex:none!important;display:flex!important;align-items:center;gap:8px;width:auto!important;min-height:44px;padding:0 15px;font:600 14px var(--sans);white-space:nowrap}' + T(' button small') + ',#vista .sx21 button small{margin:0;font:500 13px var(--sans)}' +
+    '.cab19{display:block!important;margin-top:16px!important}.cab19 h2{font-size:25px}.cab19 p{margin:5px 0 0!important;font-size:14px!important;line-height:1.45;text-align:left!important}#vista .or30{display:block}#vista .or30>span{display:none}#vista .or30>div{display:flex;width:auto}#vista .or30 button{flex:1;min-height:40px;font-size:14px;padding:0 6px}' +
+    '#vista .ca24{padding:18px 16px}#vista .bo24{gap:8px;width:100%}#vista .bo24 button{flex:1 1 auto;min-height:44px;font-size:14px;padding:0 10px;white-space:nowrap}#vista .bo24 select{flex:1 1 100%;height:44px;border:0;border-radius:12px;font-size:16px}.t37 button{grid-template-columns:118px 1fr 40px}#vista .ex25,#vista .x26,#vista .s24b{font-size:14px;line-height:1.45}#vista .me20,#vista .tl24 span{font-size:13px}#vista .ms19{width:100%;min-height:46px}#vista .ti20{font-size:15.5px;line-height:1.35}' +
+    '#bnav{background:var(--panel)!important;border:0!important;box-shadow:0 -1px 0 var(--line),0 -10px 26px -18px rgba(29,43,58,.35)!important}#bnav button span{font-size:12px!important}#bnav button svg{padding:4px 15px;box-sizing:content-box;border-radius:14px;filter:none!important}#bnav button.on svg{background:var(--lado)}body:not(.light) #bnav button.on svg{background:var(--panel2)}' +
+    '.pie21{display:grid!important;gap:12px;justify-items:start;text-align:left}.pie21 .btn{order:-1;width:100%;min-height:46px;border:0;border-radius:12px;background:var(--panel);font:600 14.5px var(--sans);color:var(--ink)}}' +
+    '@media (max-width:384px){.top #liveTxt{display:none!important}#barra .sel,#barra #sc{font-size:14.5px!important}}';
+  var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+
+  // SECOP en el celular: a la vista departamento y sector; el resto, con un toque.
+  var ba = document.getElementById('barra'), b = document.createElement('button');
+  b.type = 'button'; b.className = 'mf37b'; b.textContent = 'Más filtros'; b.setAttribute('aria-expanded', 'false'); 
+  DESPUES.push(function () { if (b.parentNode !== ba) ba.appendChild(b); });
+  b.addEventListener('click', function () { var a = document.body.classList.toggle('mf37'); b.textContent = a ? 'Menos' : 'Más filtros'; b.setAttribute('aria-expanded', String(a)); });
+
+  // Cada filtro de SECOP dice qué filtra aunque esté vacío.
+  var NOM = { s27sec: 'Sectores', s27mod: 'Modalidad', s27tipo: 'Tipo de contrato', s27val: 'Valor', s27cie: 'Cierre' }, AY = { s27q: 'Palabra clave', s27ent: 'Entidad o NIT' };
+  DESPUES.push(function () {
+    Object.keys(NOM).forEach(function (k) { var e = document.getElementById(k), o = e && e.options[0]; if (o && !o.value && o.text !== NOM[k]) o.text = NOM[k]; });
+    Object.keys(AY).forEach(function (k) { var e = document.getElementById(k); if (e) e.placeholder = AY[k]; });
+  });
+
+  // La tira de temas o sectores se queda donde el dedo la dejó, y si hay algo elegido siempre se ve.
+  var guard = {}, q = tiras + ',.sx21';
+  document.addEventListener('scroll', function (e) { var t = e.target; if (t && t.matches && t.matches(q)) guard[S.vista] = t.scrollLeft; }, true);
+  DESPUES.push(function () {
+    if (window.innerWidth >= 1000) return;
+    $$(q).forEach(function (t) {
+      var on = t.querySelector('button.on'); t.scrollLeft = guard[S.vista] || 0;
+      if (on && on !== t.firstElementChild && (on.offsetLeft < t.scrollLeft + t.offsetLeft || on.offsetLeft + on.offsetWidth > t.scrollLeft + t.offsetLeft + t.clientWidth)) t.scrollLeft = on.offsetLeft - t.offsetLeft - 14;
+    });
+  });
+})();
 
 })();
 </script>
