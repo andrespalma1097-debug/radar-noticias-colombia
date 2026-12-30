@@ -379,9 +379,24 @@ ETIQUETA_CRITICIDAD = {
 }
 
 
+# Una palabra dura no siempre cuenta un hecho grave. Antes de puntuar se quitan tres casos: lo que se niega («ya no hay
+# corrupción», «sin heridos»), lo que se quiere prevenir («evitar muertes») y nombres comunes («deportes de combate»).
+# El tablero usa este mismo patrón para corregir lo guardado antes: aquí no van recursos propios de Python.
+_DURAS = "|".join(sorted(set(_NIVEL5 + _NIVEL4), key=len, reverse=True))
+PATRON_NO_GRAVE = (
+    r"\b(?:(?:no (?:hay|hubo|habra|habria|existe|deja|dejo|se reportan?|se registran?|reportan?|queremos)|cero|sin)"
+    r"(?: (?:mas|tanta|tantos|tantas|una|un|ninguna|ningun|personas|victimas|casos de|reportes? de|riesgo de|registro de))*"
+    r" (?:" + _DURAS + r")[a-z]*(?: ni (?:" + _DURAS + r")[a-z]*)*"
+    r"|(?:evitar|evita|evitan|prevenir|previene|previenen|prevencion|protegen?)(?: (?:de|del|la|el|los|las|mas|nuevos|nuevas|"
+    r"posibles|futuros|futuras|efectivamente|riesgos? de))* (?:" + _DURAS + r")[a-z]*"
+    r"|deportes? de combate|plantas? (?:electricas? )?de emergencia|(?:eps|air-e) intervenidas?|bomberos?)"
+)
+_RX_NO_GRAVE = re.compile(PATRON_NO_GRAVE)
+
+
 def calcular_criticidad(titulo, categoria):
     """Puntaje 1 a 5 por reglas. Es una heurística, no un juicio editorial."""
-    t = norm(titulo)
+    t = _RX_NO_GRAVE.sub(" ", norm(titulo))
     fuertes = len(_RX_N5.findall(t)) + len(_RX_N4.findall(t))
     if _RX_N5.search(t):
         nivel = 5
@@ -421,7 +436,7 @@ _POSITIVAS = _rx([
 
 
 def calcular_sentimiento(titulo):
-    t = norm(titulo)
+    t = _RX_NO_GRAVE.sub(" ", norm(titulo))
     puntaje = len(_POSITIVAS.findall(t)) - len(_NEGATIVAS.findall(t))
     etiqueta = "Positivo" if puntaje > 0 else "Negativo" if puntaje < 0 else "Neutro"
     return etiqueta, max(-3, min(3, puntaje))
