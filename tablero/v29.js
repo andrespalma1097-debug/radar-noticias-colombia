@@ -118,7 +118,7 @@ pintarMetodo13 = function () {
       '<section class="cd29"><h3>De dónde salen los datos</h3><p class="sb29">Solo fuentes públicas. Cada noticia y cada proceso enlazan a su origen.</p><ul class="ls29">' +
         '<li><b>Noticias</b><span>Google Noticias y, de forma directa, los canales RSS o mapas del sitio que los medios publican. Solo entran medios de una lista verificada que es pública en el código, de varios grupos de prensa, regiones y líneas editoriales.</span></li>' +
         '<li><b>Cifras oficiales</b><span>Policía Nacional (SIEDCO), publicadas por MinDefensa en datos.gov.co. Llegan con semanas de rezago y se muestran aparte de la prensa, nunca mezcladas.</span></li>' +
-        '<li><b>Contratación</b><span>SECOP II en Datos Abiertos Colombia (datos.gov.co), consultado en vivo desde tu navegador.</span></li>' +
+        '<li><b>Contratación</b><span>SECOP II en Datos Abiertos Colombia (datos.gov.co): ofertas abiertas y contratos firmados, consultados en vivo desde tu navegador.</span></li>' +
         '<li><b>Pronóstico</b><span>Compara tres modelos simples y usa el que menos se equivocó en los últimos 28 días.</span></li>' +
       '</ul></section>' +
     '</div>' +

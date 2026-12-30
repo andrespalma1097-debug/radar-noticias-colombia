@@ -284,7 +284,7 @@ VISTAS.riesgo=VISTAS.noticias;
 /* Navegación inferior en celular: las cuatro vistas, sin menú "Más". */
 function bnav(){
   if(document.getElementById('bnav'))return;
-  var ic=function(k){return'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(ICO[k]||ICO.panorama)+'</svg>'};
+  var ic=function(k){return'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(ICO[k]||(k==='secopfir'?'<path d="M6 3h9l4 4v14H6z"/><path d="m9 14 2 2 4-5"/>':ICO.panorama))+'</svg>'};
   var cortos={hoy:'Gráficos',resumen:'Resúmenes',secop:'SECOP',secopres:'Res. SECOP',tendencias:'Tendencias',territorio:'Territorio',noticias:'Noticias',accesos:'Accesos'};
   document.body.insertAdjacentHTML('beforeend','<nav class="bnav" id="bnav" aria-label="Secciones">'+TABS.map(function(t){return'<button data-tab="'+t[0]+'">'+ic(t[0])+'<span>'+cortos[t[0]]+'</span></button>'}).join('')+'</nav><div class="hoja-mas" id="hmas"></div><div class="velo-m" id="velom"></div>');
 }
