@@ -102,4 +102,5 @@ Lo que alguien sigue en En vivo se guarda solo en su navegador (`rn_sigo`); no p
 - `v44.js`: aviso de hasta qué día llegan las ofertas del SECOP; revisa la base oficial cada 5 minutos.
 - `v45.js`: corrige en lo ya guardado las palabras duras que no son un hecho grave. El patrón es `PATRON_NO_GRAVE`, de `catalogos.py`, y lo usan el recolector y el tablero.
 - `v46.js`: escribe el periodo con fecha y hora de inicio y de fin.
-- `v41.js`, En vivo: tema y foto por fila, y filtro propio de temas («Quiero ver», «No quiero ver»), guardado en el navegador.
+- `v41.js`, En vivo: tema y foto por fila.
+- `v47.js`: filtro «Temas» en la fila de filtros, con el mismo panel de «Medios», guardado en el navegador.
