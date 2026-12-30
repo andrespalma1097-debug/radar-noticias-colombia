@@ -84,3 +84,14 @@ def test_notas_nuevas_reciben_su_foto(monkeypatch):
     monkeypatch.setattr(e.fotos, "buscar", lambda us, *_: {"https://a.test/1": "https://a.test/f.jpg"})
     e.fotos_de_notas(notas, 5)
     assert [n["imagen"] for n in notas] == ["https://a.test/f.jpg", "https://x.test/ya.jpg", "ninguna"]
+
+
+def test_foto_del_cuerpo_en_cualquier_medio(monkeypatch):
+    """Sin foto declarada se usa la de la nota, nunca un autor, un aviso ni la foto de una nota relacionada."""
+    monkeypatch.setattr(f, "PAUSA", 0)
+    t = "<h1>Alcaldía entrega el puente nuevo sobre el río Cauca en Timbío</h1>"
+    ajenas = '<img src="/autores/avatar.jpg"><img src="/ads/anuncio.jpg"><img width="60" src="/mini.jpg"><img src="data:image/gif;base64,x">'
+    leer = lambda p: f.buscar(["https://m.test/nota"], 5, lambda _: True, "x", lambda *_, **__: "<head></head>" + p)["https://m.test/nota"]
+    assert leer(t + ajenas + '<img src="data:image/x" data-src="/fotos/puente.jpg" width="900">') == "https://m.test/fotos/puente.jpg"
+    assert leer(t + ajenas + '<div class="noticias-relacionadas"><img src="/fotos/otra.jpg" width="900"></div>') == ""
+    assert leer('<h1>Inicio</h1><img src="/fotos/otra.jpg" width="900">') == ""
