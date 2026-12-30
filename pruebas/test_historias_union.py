@@ -87,3 +87,15 @@ def test_nacional_una_con_departamento_y_otra_sin_se_une():
 def test_propios_ignora_la_primera_palabra_y_las_vacias():
     assert h.propios("Millonarios: Rodrigo Contreras rompe el silencio") == {"rodrigo", "contreras"}
     assert h.propios("Colombia y Ecuador firman acuerdo") == {"ecuador"}
+
+
+def test_un_grupo_grande_no_atrae_sucesos_vecinos():
+    """Caso real del 30 dic 2026: un ataque, unos explosivos y un rescate en Antioquia salían como una sola noticia."""
+    def ant(t, k):
+        return _it(t, k, "CO-ANT", "Antioquia", "Amalfi")
+    ataque = [ant("Un soldado muerto y dos heridos deja ataque con drones del ELN en Amalfi", 1),
+              ant("Ataque con drones cargados de explosivos deja un soldado muerto en Amalfi: dos heridos", 2),
+              ant("Tras ataque con drones del ELN, soldado muerto y dos heridos: sigue operativo en Amalfi", 3)]
+    otros = [ant("Hallan dos canecas de explosivos en Ituango durante operativo conjunto", 4)]
+    gs = _unidos3(ataque + otros)
+    assert sorted(len(g) for g in gs) == [1, 3]
