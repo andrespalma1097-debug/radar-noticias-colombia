@@ -395,7 +395,7 @@ def leer_mapa(url):
     return xml
 
 
-HILOS_CANALES = 12
+HILOS_CANALES = 24
 HILOS_GOOGLE = 3
 CANALES_CAIDOS = []  # canales que no respondieron en la última lectura
 
@@ -434,6 +434,7 @@ def canales_directos():
         return salida
 
     leidos = {}
+    socket.setdefaulttimeout(ESPERA)  # un sitio que no contesta no puede frenar a los demás
     with ThreadPoolExecutor(max_workers=HILOS_CANALES) as hilos:
         for parte in hilos.map(leer_sitio, sitios.values()):
             leidos.update(parte)
