@@ -13,7 +13,7 @@ function instalarAlertas() {
     if (/^disparar(ETL|Rapido)$/.test(t.getHandlerFunction())) ScriptApp.deleteTrigger(t);
   });
   if (props_().getProperty('GITHUB_TOKEN')) {
-    ScriptApp.newTrigger('dispararETL').timeBased().everyMinutes(30).create();
+    ScriptApp.newTrigger('dispararETL').timeBased().everyMinutes(15).create();
     ScriptApp.newTrigger('dispararRapido').timeBased().everyMinutes(5).create();
   }
   props_().setProperty('ALERTAS_CORREO', 'si');
@@ -117,55 +117,9 @@ function enviarCorreoAlerta_(a, hits, o) {
   if (!puedeEscribir_(a.correo, a.dueno, mapa)) { registrar_('correo_omitido', a.nombre, '', 'sin autorizacion ' + tapar_(a.correo)); return false; }
   o.hits = hits;
   o.baja = tokenBaja_(a.correo, mapa);
-  o.pie = o.pie || 'Recibes este correo porque creaste la alerta «' + escH_(a.termino) + '». Revisamos cada 30 minutos y solo escribimos cuando hay noticias nuevas. Puedes borrarla desde la campana del tablero o darte de baja con el enlace de abajo.';
+  o.pie = o.pie || 'Recibes este correo porque creaste la alerta «' + escH_(a.termino) + '». Revisamos cada 30 minutos y solo escribimos cuando hay noticias nuevas. Puedes darte de baja con el enlace de abajo.';
   MailApp.sendEmail({ to: a.correo, subject: o.asunto, htmlBody: plantillaCorreo_(o), name: 'Radar Noticias' });
   return true;
-}
-
-/** Correo de bienvenida al crear una alerta, con lo publicado en las últimas 48 horas como contexto. */
-function confirmarAlerta_(a) {
-  if (!a.correo || props_().getProperty('ALERTAS_CORREO') !== 'si' || MailApp.getRemainingDailyQuota() < 1) return;
-  const hits = coincidencias_(a, noticiasRecientes_(), Date.now() - 48 * 3600e3);
-  const t = escH_(a.termino);
-  const enviado = enviarCorreoAlerta_(a, hits, {
-    tipo: 'Alerta activada',
-    ceja: 'Alerta activada',
-    titulo: 'Seguimiento a «' + t + '»',
-    texto: 'Tu alerta quedó activa. <b>Este primer correo es solo de contexto:</b> reúne lo publicado en las últimas 48 horas con las palabras «' + t + '». ' +
-      'Desde ahora solo te escribiremos cuando aparezcan noticias <b>nuevas</b>, publicadas después de este momento.' +
-      (hits.length ? '' : '<br><br>En las últimas 48 horas no hubo noticias con esas palabras.'),
-    lista: 'Contexto · últimas 48 horas, de la más grave a la menos grave',
-    asunto: 'Radar Noticias · Alerta activada: «' + a.termino + '»'
-  });
-  if (enviado) registrar_('alerta_correo', a.nombre, a.dueno === 'admin' ? 'admin' : 'demo', 'confirmacion ' + a.termino + ' ' + hits.length);
-}
-
-/** Pone la alerta en cola y programa el envío del correo en uno o dos segundos. */
-function encolarConfirmacion_(id) {
-  const p = props_();
-  let cola = [];
-  try { cola = JSON.parse(p.getProperty('CONF_PEND') || '[]'); } catch (e) { cola = []; }
-  if (cola.indexOf(id) < 0) cola.push(id);
-  p.setProperty('CONF_PEND', JSON.stringify(cola.slice(-30)));
-  const ya = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'confirmarPendientes'; });
-  if (!ya) ScriptApp.newTrigger('confirmarPendientes').timeBased().after(1000).create();
-}
-
-function confirmarPendientes() {
-  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'confirmarPendientes') ScriptApp.deleteTrigger(t); });
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
-  let cola = [];
-  try {
-    try { cola = JSON.parse(props_().getProperty('CONF_PEND') || '[]'); } catch (e) { cola = []; }
-    props_().deleteProperty('CONF_PEND');
-  } finally { lock.releaseLock(); }
-  if (!cola.length) return;
-  const todas = alertasDe_('');
-  cola.forEach(function (id) {
-    const a = todas.filter(function (x) { return x.id === id; })[0];
-    if (a) try { confirmarAlerta_(a); } catch (e) { registrar_('alerta_error', a.nombre, '', String(e).slice(0, 120)); }
-  });
 }
 
 /** Borra la clave temporal en texto de las cuentas de prueba que ya vencieron. */
@@ -181,18 +135,13 @@ function limpiarClavesVencidas_(vivas) {
 }
 
 function revisarAlertas() {
-  const cs = cuentas_(), ahora = Date.now(), vivas = {};
-  Object.keys(cs).forEach(function (id) {
-    const c = cs[id];
-    if (!c.rev && Number(c.vence) > ahora) { vivas[id] = 1; if (c.u) vivas[c.u] = 1; }
-  });
-  limpiarClavesVencidas_(vivas);
+  limpiarClavesVencidas_({});
   purgarDatos_();
   asegurarResumen_();
   try { respaldo_(); } catch (e) { registrar_('respaldo_error', 'sistema', 'sistema', String(e).slice(0, 150)); }
   try { vigilar_(); } catch (e) { registrar_('vigia_error', 'sistema', 'sistema', String(e).slice(0, 150)); }
-  // Solo envia a cuentas vigentes: cuando vence una cuenta de prueba, sus correos se detienen.
-  const alertas = alertasDe_('').filter(function (a) { return a.correo && (a.dueno === 'admin' || vivas[a.dueno]); });
+  // Ya no hay cuentas: las únicas alertas por correo que siguen vivas son las del autor.
+  const alertas = alertasDe_('').filter(function (a) { return a.correo && a.dueno === 'admin'; });
   if (!alertas.length) return;
   const noticias = noticiasRecientes_();
   if (!noticias.length) return;
@@ -264,7 +213,7 @@ function dispararRapido() {
   correrFlujo_('rapido.yml', 'normal');  // si falla, correrFlujo_ lo deja en el registro
 }
 
-/** Vía completa: cada 30 minutos lee además Google Noticias y los videos, y ordena la hoja. */
+/** Vía completa: cada 15 minutos lee además Google Noticias y los videos, y ordena la hoja. */
 function dispararETL() {
   const r = correrFlujo_('noticias.yml', 'normal');
   props_().setProperty('ETL_DISPARO', JSON.stringify({ t: Date.now(), ok: r.ok, m: r.motivo }));

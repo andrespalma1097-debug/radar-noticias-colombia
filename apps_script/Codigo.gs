@@ -6,42 +6,24 @@
  *   Quién tiene acceso: Cualquier persona
  *
  * Propiedades de la secuencia de comandos (Configuración del proyecto):
- *   ADMIN_USER  usuario administrador (lo defines tú)
- *   ADMIN_PASS  (opcional) si no existe, la primera clave que el administrador escriba al entrar
- *               queda guardada como hash en ADMIN_SAL y ADMIN_HASH
- *   AUTO_ACCESO (opcional) escribe no para apagar el acceso de prueba automático
+ *   ADMIN_CORREO (opcional) correo del autor para los avisos del sistema y el resumen diario
  *   SHEET_ID    id de la hoja de datos. Va en propiedades y no en el código, que es público.
  *   GITHUB_TOKEN token de grano fino que solo puede arrancar los flujos del repositorio del ETL
- * Todo lo demás se crea solo (secreto de firma, cuentas de prueba).
+ * Todo lo demás se crea solo (secreto de firma).
+ * El radar es público y gratuito: no hay cuentas, claves ni administración. El único pase es el de visitante.
  */
 
 const CFG = {
   SHEET_ID: PropertiesService.getScriptProperties().getProperty('SHEET_ID') || '',
   HOJA: 'NOTICIAS',
   LOG: 'ACCESOS_LOG',
-  ADMIN_HORAS: 12,
-  DEMO_MIN: 2,
-  DEMO_MAX: 24,
-  MAX_CUENTAS: 40,
   MAX_FILAS: 14000,
-  BLOQUEO_FALLOS: 5,
-  BLOQUEO_SEG: 900,
   BOGOTA_MIN: -300,
-  AUTO_HORAS: 24,
-  AUTO_MAX_DIA: 15,
-  EXT_MAX_DIAS: 30,
   INVITADOS: 'INVITADOS',
-  METRICAS_DIAS: 30,
   ALERTAS: 'ALERTAS',
-  MAX_ALERTAS: 10,
   // Focos del catálogo (catalogos.py del ETL). Los nombres viejos se traducen con MAPEO.
   CATS: ["Política y gobierno", "Justicia y corrupción", "Seguridad y orden público", "Paz, conflicto y derechos humanos", "Economía y finanzas", "Empleo y trabajo", "Agro y campo", "Energía y minería", "Salud", "Educación", "Sociedad y comunidades", "Movilidad, vivienda e infraestructura", "Ciencia y tecnología", "Ambiente y clima", "Cultura, entretenimiento y moda", "Deporte", "Mundo con impacto en Colombia", "Otros temas"],
   MAPEO: {"Educación": "Educación", "Economía": "Economía y finanzas", "Tecnología": "Ciencia y tecnología", "Seguridad": "Seguridad y orden público", "Política y gobierno": "Política y gobierno", "Salud": "Salud", "Energía y ambiente": "Ambiente y clima"},
-  DEPTOS: ["CO-AMA", "CO-ANT", "CO-ARA", "CO-ATL", "CO-BOL", "CO-BOY", "CO-CAL", "CO-CAQ", "CO-CAS", "CO-CAU", "CO-CES", "CO-CHO", "CO-COR", "CO-CUN", "CO-DC", "CO-GUA", "CO-GUV", "CO-HUI", "CO-LAG", "CO-MAG", "CO-MET", "CO-NAR", "CO-NSA", "CO-PUT", "CO-QUI", "CO-RIS", "CO-SAN", "CO-SAP", "CO-SUC", "CO-TOL", "CO-VAC", "CO-VAU", "CO-VID"],
-  PERFILES: ['Empresa y operaciones', 'Riesgo y seguridad', 'Medios y periodismo', 'Gobierno y territorio', 'Ciudadano informado', 'Academia e investigación', 'Comercio exterior', 'Organización social'],
-  RETO_BITS: 18,
-  DESECHABLES: ['mailinator.com', 'yopmail.com', 'guerrillamail.com', 'guerrillamail.net', 'sharklasers.com', 'grr.la', '10minutemail.com', '10minutemail.net', 'temp-mail.org', 'tempmail.com', 'tempmail.net', 'tempail.com', 'trashmail.com', 'getnada.com', 'nada.email', 'maildrop.cc', 'dispostable.com', 'throwawaymail.com', 'fakeinbox.com', 'mintemail.com', 'emailondeck.com', 'mohmal.com', 'burnermail.io', 'mailnesia.com', 'spamgourmet.com', 'mytemp.email', 'tmpmail.org', 'tmail.ws', 'moakt.com', 'emailfake.com', 'inboxkitten.com', 'mailpoof.com', 'spambox.us', 'tempr.email', 'discard.email', 'linshiyouxiang.net', 'mail.tm', 'internxt.com', 'byom.de', 'trbvm.com'],
-  RETO_MIN: 10,
   AUTORIZACIONES: 'AUTORIZACIONES',
   POLITICA: 'v2-2026-12-14',
   RETENER_DIAS: 90
@@ -95,59 +77,22 @@ function despachar_(req) {
   if (typeof req !== 'object' || !req || typeof req.a !== 'string') throw fallo_('error', 'Solicitud no válida');
   if (req.t) { try { const p = String(req.t).split('.')[0]; limitar_(p.slice(-24), 90, 60); } catch (e) { if (e.codigo === 'limite') throw e; } }
   switch (req.a) {
-    case 'reto': limitar_('reto', 300, 60);
-      return reto_();
-    case 'login': limitar_('login', 40, 60); // tope global además del bloqueo por usuario
-      verificarReto_(req.reto);
-      return login_(req);
-    case 'autoacceso': limitar_('autoacceso', 20, 60);
-      return autoacceso_(req);
     case 'publico':
-      return arranque_(req);
+      return publico_();
     case 'baja':
       limitar_('baja', 30, 60);
       return baja_(req);
-    case 'ui': {
-      const s = sesion_(req.t);
-      registrar_('ui', s.n, s.r, '');
-      return { ok: true, html: HtmlService.createHtmlOutputFromFile('Tablero').getContent() };
-    }
     case 'datos':
       return datos_(sesion_(req.t), req);
     case 'titulares':
       sesion_(req.t);
       return titulares_(req);
-    case 'salir': {
-      const s = sesion_(req.t);
-      if (s.r === 'demo') cambiarCuenta_(s.id, function (c) { c.sid = ''; });
-      else if (s.r === 'admin') props_().deleteProperty('ADMIN_SID');
-      registrar_('salir', s.n, s.r, '');
-      return { ok: true };
-    }
-    case 'admin_listar':
-      return admin_(sesion_(req.t), listar_);
-    case 'admin_crear':
-      return admin_(sesion_(req.t), function () { return crear_(req); });
-    case 'admin_revocar':
-      return admin_(sesion_(req.t), function () { return revocar_(req); });
-    case 'admin_extender':
-      return admin_(sesion_(req.t), function () { return extender_(req); });
-    case 'preferencias':
-      return preferencias_(sesion_(req.t), req);
     case 'prediccion':
       sesion_(req.t);
       return prediccion_();
     case 'hechos':
       sesion_(req.t);
       return hechos_();
-    case 'alertas_listar':
-      return alertasListar_(sesion_(req.t));
-    case 'alerta_crear':
-      return alertaCrear_(sesion_(req.t), req);
-    case 'alerta_borrar':
-      return alertaBorrar_(sesion_(req.t), req);
-    case 'admin_metricas':
-      return admin_(sesion_(req.t), metricas_);
     case 'cifras':
       sesion_(req.t);
       return cifras35_();
@@ -157,19 +102,12 @@ function despachar_(req) {
     case 'evento': {
       const s = sesion_(req.t);
       const v = String(req.v || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 20);
-      if (v) registrar_('vista', s.n, s.r, v + (s.u ? ' ' + s.u : ''));
-      const r = { ok: true };
-      if (s.r === 'demo') { const c = cuenta_(s.id); if (c) r.vence = c.vence; }
-      return r;
+      if (v) registrar_('vista', s.n, s.r, v);
+      return { ok: true };
     }
     default:
       throw fallo_('error', 'Acción desconocida');
   }
-}
-
-function admin_(s, fn) {
-  if (s.r !== 'admin') throw fallo_('permiso', 'Sin permiso');
-  return fn();
 }
 
 /* ----------------------------------------------------------- seguridad */
@@ -210,23 +148,8 @@ function igual_(a, b) {
   return d === 0;
 }
 
-function hash_(sal, clave) {
-  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, sal + ':' + clave, Utilities.Charset.UTF_8);
-  return bytes.map(function (b) { return ('0' + (b & 0xff).toString(16)).slice(-2); }).join('');
-}
-
 // Hash reforzado: miles de rondas para que adivinar la clave por fuerza bruta sea muy lento.
 const RONDAS_HASH = 1500;
-function hash2_(sal, clave) {
-  const salB = Utilities.newBlob(sal).getBytes();
-  let h = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, sal + ':' + clave, Utilities.Charset.UTF_8);
-  for (let i = 0; i < RONDAS_HASH; i++) h = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, h.concat(salB));
-  return 'v2$' + h.map(function (b) { return ('0' + (b & 0xff).toString(16)).slice(-2); }).join('');
-}
-function verificarClave_(sal, clave, guardado) {
-  return String(guardado).indexOf('v2$') === 0 ? igual_(hash2_(sal, clave), guardado) : igual_(hash_(sal, clave), guardado);
-}
-
 function aleatorio_(n, alfabeto) {
   const hex = (Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
   let s = '';
@@ -249,239 +172,12 @@ function sesion_(t) {
   } catch (e) {
     throw fallo_('sesion', 'Sesión no válida');
   }
-  if (d.r !== 'demo' && Date.now() > d.exp) throw fallo_('sesion', 'Sesión vencida');
-  if (d.r === 'admin' && (!d.sid || !igual_(d.sid, String(props_().getProperty('ADMIN_SID') || '')))) throw fallo_('sesion', 'Sesión cerrada');
-  if (d.r !== 'admin' && d.r !== 'demo' && d.r !== 'publico') throw fallo_('sesion', 'Sesión no válida');
-  if (d.r === 'demo') {
-    const c = cuenta_(d.id);
-    if (!c || c.rev || Date.now() > c.vence || c.sid !== d.sid) throw fallo_('sesion', 'Acceso vencido o revocado');
-  }
+  if (d.r !== 'publico') throw fallo_('sesion', 'Sesión no válida');
+  if (Date.now() > d.exp) throw fallo_('sesion', 'Sesión vencida');
   return d;
 }
 
 /* ------------------------------------------------------------- cuentas */
-
-// Cada cuenta vive en su propia propiedad (C_<id>). Antes todas iban en una sola y Apps Script
-// admite máximo 9 KB por propiedad: con unas 14 cuentas activas el registro dejaba de funcionar.
-function cuentas_() {
-  const todo = props_().getProperties(), cs = {};
-  if (todo.CUENTAS) migrarCuentas_(todo);
-  Object.keys(todo).forEach(function (k) {
-    if (k.indexOf('C_') !== 0) return;
-    try { cs[k.slice(2)] = JSON.parse(todo[k]); } catch (e) { /* propiedad dañada: se ignora */ }
-  });
-  return cs;
-}
-
-function migrarCuentas_(todo) {
-  let v = {};
-  try { v = JSON.parse(todo.CUENTAS) || {}; } catch (e) { v = {}; }
-  const nuevo = {};
-  Object.keys(v).forEach(function (id) { nuevo['C_' + id] = JSON.stringify(v[id]); });
-  if (Object.keys(nuevo).length) props_().setProperties(nuevo);
-  props_().deleteProperty('CUENTAS');
-  Object.keys(nuevo).forEach(function (k) { todo[k] = nuevo[k]; });
-  delete todo.CUENTAS;
-}
-
-function cuenta_(id) {
-  id = String(id || '');
-  if (!/^[a-z0-9]{10}$/.test(id)) return null;
-  const v = props_().getProperty('C_' + id);
-  if (v === null) return props_().getProperty('CUENTAS') ? (cuentas_()[id] || null) : null;
-  try { return JSON.parse(v); } catch (e) { return null; }
-}
-
-function guardarCuenta_(id, c) {
-  props_().setProperty('C_' + id, JSON.stringify(c));
-}
-
-function cambiarCuenta_(id, fn) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(5000);
-  try {
-    const c = cuenta_(id);
-    if (c) { fn(c); guardarCuenta_(String(id), c); }
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-function login_(req) {
-  const u = String(req.u || '').trim().toLowerCase().slice(0, 40);
-  const p = String(req.p || '').slice(0, 80);
-  const cache = CacheService.getScriptCache();
-  const clave = 'f_' + u.replace(/[^a-z0-9._@-]/g, '');
-  const fallos = Number(cache.get(clave) || 0);
-  if (fallos >= CFG.BLOQUEO_FALLOS) {
-    registrar_('bloqueado', u, '', '');
-    throw fallo_('bloqueo', 'Demasiados intentos. Espera 15 minutos.');
-  }
-
-  const ahora = Date.now();
-  let datos = null;
-  const adminU = String(props_().getProperty('ADMIN_USER') || '').toLowerCase();
-  const adminP = String(props_().getProperty('ADMIN_PASS') || '');
-  const adminS = String(props_().getProperty('ADMIN_SAL') || '');
-  const adminH = String(props_().getProperty('ADMIN_HASH') || '');
-  let esAdmin = false, nueva = false, prefDemo = null;
-  if (adminU && igual_(u, adminU)) {
-    if (adminH && adminS) {
-      esAdmin = verificarClave_(adminS, p, adminH);
-      // Migra la clave del administrador al hash reforzado la primera vez que entra.
-      if (esAdmin && adminH.indexOf('v2$') !== 0) props_().setProperty('ADMIN_HASH', hash2_(adminS, p));
-    }
-    else if (adminP) esAdmin = igual_(p, adminP);
-    else if (p.length >= 10) {
-      // Primer ingreso: la clave que escribe el administrador queda guardada, solo como hash.
-      const lock = LockService.getScriptLock();
-      lock.waitLock(5000);
-      try {
-        if (!props_().getProperty('ADMIN_HASH')) {
-          const sal = aleatorio_(16, 'abcdefghijklmnopqrstuvwxyz0123456789');
-          props_().setProperties({ ADMIN_SAL: sal, ADMIN_HASH: hash2_(sal, p) });
-          esAdmin = true; nueva = true;
-          registrar_('admin_configurado', adminU, 'admin', '');
-        }
-      } finally { lock.releaseLock(); }
-    } else if (!adminH) {
-      throw fallo_('datos', 'Primer ingreso: elige una clave de al menos 10 caracteres.');
-    }
-  }
-  if (esAdmin) {
-    // Una sola sesión de administrador a la vez: al entrar se invalida cualquier sesión anterior.
-    const sidA = aleatorio_(16, 'abcdefghijklmnopqrstuvwxyz0123456789');
-    props_().setProperty('ADMIN_SID', sidA);
-    datos = { id: 'admin', r: 'admin', n: 'Administrador', exp: ahora + CFG.ADMIN_HORAS * 3600e3, x: 1, nueva: nueva, sid: sidA };
-  } else {
-    const cs = cuentas_();
-    for (const id in cs) {
-      const c = cs[id];
-      if (c.u === u && !c.rev && c.vence > ahora && igual_(hash_(c.s, p), c.h)) {
-        const sid = aleatorio_(8, 'abcdefghijklmnopqrstuvwxyz0123456789');
-        cambiarCuenta_(id, function (x) { x.sid = sid; x.ult = ahora; });
-        datos = { id: id, r: 'demo', n: c.n, exp: c.vence, sid: sid, x: c.exp ? 1 : 0, u: c.u };
-        prefDemo = c.pref || null;
-        break;
-      }
-    }
-  }
-
-  if (!datos) {
-    cache.put(clave, String(fallos + 1), CFG.BLOQUEO_SEG);
-    Utilities.sleep(700);
-    registrar_('login_fallido', u, '', '');
-    throw fallo_('credenciales', 'Usuario o contraseña no válidos, o acceso vencido');
-  }
-  cache.remove(clave);
-  registrar_('login', datos.n, datos.r, datos.u || '');
-  const nuevaClave = !!datos.nueva; delete datos.nueva;
-  let pref = prefDemo;
-  if (datos.r === 'admin') { try { pref = JSON.parse(props_().getProperty('ADMIN_PREF') || 'null'); } catch (e) { pref = null; } }
-  return { ok: true, t: crearToken_(datos), r: datos.r, n: datos.n, exp: datos.exp, x: datos.x, nueva: nuevaClave, u: datos.u || '', pref: pref };
-}
-
-function autoacceso_(req) {
-  verificarReto_(req.reto);
-  // Campo trampa: las personas no lo ven, los robots lo llenan.
-  if (String(req.web || '').trim()) throw fallo_('datos', 'No se pudo crear el acceso.');
-  if (String(props_().getProperty('AUTO_ACCESO') || 'si').toLowerCase() === 'no') {
-    throw fallo_('cerrado', 'El acceso de prueba automático está desactivado. Escribe al autor para pedir uno.');
-  }
-  const nombre = String(req.nombre || '').replace(/[<>"]/g, '').trim().slice(0, 40);
-  const empresa = String(req.empresa || '').replace(/[<>"]/g, '').trim().slice(0, 40);
-  const correo = String(req.correo || '').trim().toLowerCase().slice(0, 80);
-  if (nombre.length < 3) throw fallo_('datos', 'Escribe tu nombre.');
-  if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(correo)) throw fallo_('datos', 'Escribe un correo válido.');
-  if (CFG.DESECHABLES.indexOf(correo.split('@')[1]) >= 0) throw fallo_('datos', 'Usa tu correo personal o de trabajo; los correos temporales no están permitidos.');
-  // Ley 1581 de 2012: sin autorización previa, expresa e informada no se recogen datos.
-  if (req.acepta !== true || String(req.politica || '') !== CFG.POLITICA) throw fallo_('datos', 'Para crear el acceso debes aceptar la política de tratamiento de datos.');
-  const hoy = Utilities.formatDate(new Date(), 'America/Bogota', 'yyyy-MM-dd');
-  const lock = LockService.getScriptLock();
-  lock.waitLock(5000);
-  let cuenta;
-  try {
-    let dia = {};
-    try { dia = JSON.parse(props_().getProperty('AUTO_DIA') || '{}'); } catch (e) { dia = {}; }
-    if (dia.f !== hoy) dia = { f: hoy, n: 0, c: [] };
-    if (dia.n >= CFG.AUTO_MAX_DIA) throw fallo_('limite', 'Se alcanzó el cupo de accesos de prueba de hoy. Intenta mañana.');
-    if (dia.c.indexOf(correo) >= 0) throw fallo_('limite', 'Este correo ya recibió un acceso hoy.');
-    dia.n++; dia.c.push(correo);
-    props_().setProperty('AUTO_DIA', JSON.stringify(dia));
-  } finally {
-    lock.releaseLock();
-  }
-  const pref = limpiarPref_(req.pref);
-  // El acceso de prueba muestra el proyecto completo: 24 horas y con descargas.
-  const etiqueta = empresa ? nombre + ' · ' + empresa : nombre;
-  cuenta = crear_({ nombre: etiqueta, persona: nombre, empresa: empresa, correo: correo, horas: CFG.AUTO_HORAS, exportar: true, auto: true, pref: pref });
-  guardarAutorizacion_(correo, cuenta.u, 'registro');
-  if (req.avisos !== false) pref.palabras.forEach(function (w) { try { insertarAlerta_(cuenta.u, etiqueta, correo, w); } catch (e) { /* tope o repetida */ } });
-  registrar_('autoacceso', etiqueta, 'demo', tapar_(correo) + ' ' + cuenta.u);
-  const s = login_({ u: cuenta.u, p: cuenta.p });
-  s.u = cuenta.u; s.p = cuenta.p;
-  return s;
-}
-
-function crear_(req) {
-  const maxH = req.auto ? CFG.DEMO_MAX : CFG.EXT_MAX_DIAS * 24;
-  const horas = Math.max(1, Math.min(maxH, Number(req.horas) || 4));
-  const nombre = String(req.nombre || 'Invitado').replace(/[<>"]/g, '').slice(0, 40) || 'Invitado';
-  const ahora = Date.now();
-  const lock = LockService.getScriptLock();
-  lock.waitLock(5000);
-  try {
-    const cs = cuentas_();
-    Object.keys(cs).forEach(function (id) {
-      if (cs[id].vence < ahora - 24 * 3600e3) { props_().deleteProperty('C_' + id); delete cs[id]; }
-    });
-    if (Object.keys(cs).length >= CFG.MAX_CUENTAS) throw fallo_('limite', 'Hay demasiadas cuentas. Revoca alguna.');
-    var id = aleatorio_(10, 'abcdefghijklmnopqrstuvwxyz0123456789');
-    const usuario = 'demo-' + aleatorio_(4, 'abcdefghjkmnpqrstuvwxyz23456789');
-    const clave = aleatorio_(5, 'abcdefghjkmnpqrstuvwxyz23456789') + '-' + aleatorio_(5, 'abcdefghjkmnpqrstuvwxyz23456789');
-    const sal = aleatorio_(12, 'abcdefghijklmnopqrstuvwxyz0123456789');
-    cs[id] = {
-      u: usuario, s: sal, h: hash_(sal, clave), n: nombre, creado: ahora,
-      vence: ahora + horas * 3600e3, exp: !!req.exportar, rev: false, sid: '', ult: 0,
-      pref: req.pref || null
-    };
-    guardarCuenta_(id, cs[id]);
-    guardarInvitado_({ creado: ahora, u: usuario, p: clave, n: String(req.persona || nombre), e: String(req.empresa || ''), c: String(req.correo || ''), o: req.auto ? 'autoacceso' : 'admin' });
-    if (!req.auto) registrar_('crear_demo', nombre, 'admin', usuario + ' ' + horas + 'h');
-    return { ok: true, u: usuario, p: clave, n: nombre, vence: cs[id].vence, horas: horas, exp: cs[id].exp };
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-function listar_() {
-  const cs = cuentas_();
-  const ahora = Date.now();
-  const fichas = invitados_();
-  const lista = Object.keys(cs).map(function (id) {
-    const c = cs[id], f = fichas[c.u] || {};
-    return {
-      id: id, u: c.u, n: c.n, creado: c.creado, vence: c.vence, exp: c.exp, rev: c.rev,
-      activa: !c.rev && c.vence > ahora, enUso: !!c.sid && !c.rev && c.vence > ahora, ult: c.ult || 0,
-      p: f.p || '', persona: f.n || '', empresa: f.e || '', correo: f.c || '', origen: f.o || ''
-    };
-  }).sort(function (a, b) { return b.creado - a.creado; });
-  return { ok: true, lista: lista, ahora: ahora };
-}
-
-function extender_(req) {
-  const horas = Math.max(1, Math.min(CFG.EXT_MAX_DIAS * 24, Number(req.horas) || 0));
-  if (!horas) throw fallo_('datos', 'Indica cuántas horas o días agregar.');
-  const ahora = Date.now();
-  let u = '';
-  cambiarCuenta_(String(req.id || ''), function (c) {
-    const base = Math.max(ahora, c.vence);
-    c.vence = Math.min(base + horas * 3600e3, ahora + CFG.EXT_MAX_DIAS * 24 * 3600e3);
-    c.rev = false; u = c.u;
-  });
-  registrar_('extender', u || String(req.id || ''), 'admin', '+' + horas + 'h');
-  return listar_();
-}
 
 function hojaInvitados_() {
   const ss = SpreadsheetApp.openById(CFG.SHEET_ID);
@@ -492,57 +188,6 @@ function hojaInvitados_() {
     h.hideSheet();
   }
   return h;
-}
-
-function guardarInvitado_(f) {
-  try { hojaInvitados_().appendRow(fila_([new Date(f.creado), f.u, f.p, f.n, f.e, f.c, f.o])); } catch (e) { /* no romper */ }
-}
-
-function invitados_() {
-  const o = {};
-  try {
-    const h = hojaInvitados_(), n = h.getLastRow();
-    if (n < 2) return o;
-    h.getRange(2, 1, n - 1, 7).getValues().forEach(function (r) { o[String(r[1])] = { p: String(r[2]), n: String(r[3]), e: String(r[4]), c: String(r[5]), o: String(r[6]) }; });
-  } catch (e) { /* sin fichas */ }
-  return o;
-}
-
-function metricas_() {
-  const ss = SpreadsheetApp.openById(CFG.SHEET_ID);
-  const h = ss.getSheetByName(CFG.LOG);
-  const tz = (typeof Session !== 'undefined' && Session.getScriptTimeZone) ? Session.getScriptTimeZone() : 'America/Bogota';
-  const desde = Date.now() - CFG.METRICAS_DIAS * 24 * 3600e3;
-  const dias = {}, personas = {}, vistas = {}, empresas = {};
-  const fichas = invitados_();
-  if (h && h.getLastRow() > 1) {
-    const n = h.getLastRow() - 1, ini = Math.max(2, h.getLastRow() - 20000 + 1);
-    h.getRange(ini, 1, h.getLastRow() - ini + 1, 5).getValues().forEach(function (r) {
-      const f = r[0] instanceof Date ? r[0].getTime() : Date.parse(r[0]);
-      if (!f || f < desde) return;
-      const ev = String(r[1]), quien = String(r[2]), rol = String(r[3]), det = String(r[4] || '');
-      const dia = Utilities.formatDate(new Date(f), 'America/Bogota', 'yyyy-MM-dd');
-      const d = dias[dia] || (dias[dia] = { creados: 0, ingresos: 0, fallidos: 0 });
-      if (ev === 'autoacceso' || ev === 'crear_demo') d.creados++;
-      if (ev === 'login' && rol === 'demo') d.ingresos++;
-      if (ev === 'login_fallido' || ev === 'bloqueado') d.fallidos++;
-      if (rol !== 'demo') return;
-      const u = (det.match(/demo-[a-z0-9]+/) || [''])[0];
-      if (!u) return;
-      const p = personas[u] || (personas[u] = { u: u, n: quien, primero: f, ultimo: f, ingresos: 0, vistas: {}, dias: {} });
-      p.primero = Math.min(p.primero, f); p.ultimo = Math.max(p.ultimo, f);
-      p.dias[dia] = p.dias[dia] || [f, f]; p.dias[dia][0] = Math.min(p.dias[dia][0], f); p.dias[dia][1] = Math.max(p.dias[dia][1], f);
-      if (ev === 'login') p.ingresos++;
-      if (ev === 'vista') { const v = det.split(' ')[0]; p.vistas[v] = (p.vistas[v] || 0) + 1; vistas[v] = (vistas[v] || 0) + 1; }
-    });
-  }
-  const lista = Object.keys(personas).map(function (u) {
-    const p = personas[u], f = fichas[u] || {};
-    let min = 0; Object.keys(p.dias).forEach(function (k) { min += (p.dias[k][1] - p.dias[k][0]) / 60000; });
-    if (f.e) empresas[f.e] = (empresas[f.e] || 0) + 1;
-    return { u: u, n: f.n || p.n, empresa: f.e || '', correo: f.c || '', ingresos: p.ingresos, minutos: Math.round(min), ultimo: p.ultimo, vistas: p.vistas };
-  }).sort(function (a, b) { return b.ultimo - a.ultimo; });
-  return { ok: true, dias: dias, personas: lista, vistas: vistas, empresas: empresas, desde: desde, tz: tz };
 }
 
 /* ------------------------------------------------------------- alertas */
@@ -558,8 +203,6 @@ function hojaAlertas_() {
   return h;
 }
 
-function dueno_(s) { return s.r === 'admin' ? 'admin' : String(s.u || s.id || ''); }
-
 function alertasDe_(dueno) {
   const h = hojaAlertas_(), n = h.getLastRow();
   if (n < 2) return [];
@@ -568,131 +211,11 @@ function alertasDe_(dueno) {
   }).filter(function (a) { return a.activa && (!dueno || a.dueno === dueno); });
 }
 
-function alertasListar_(s) {
-  if (s.r === 'publico') return { ok: true, alertas: [], correo: '', correoActivo: false };
-  const d = dueno_(s);
-  const lista = alertasDe_(d).map(function (a) { return { id: a.id, termino: a.termino, tipo: a.tipo, correo: a.correo, creado: a.creado }; });
-  let correo = '';
-  if (s.r === 'demo') { const f = invitados_()[s.u] || {}; correo = f.c || ''; }
-  else correo = String(props_().getProperty('ADMIN_CORREO') || '');
-  return { ok: true, alertas: lista, correo: correo, correoActivo: String(props_().getProperty('ALERTAS_CORREO') || '') === 'si' };
-}
-
-function alertaCrear_(s, req) {
-  if (s.r === 'publico') throw fallo_('permiso', 'Las alertas por correo están disponibles con cuenta.');
-  const termino = String(req.termino || '').replace(/[<>"]/g, '').replace(/\s+/g, ' ').trim().slice(0, 80);
-  if (termino.length < 3) throw fallo_('datos', 'Escribe al menos tres letras.');
-  let correo = String(req.correo || '').trim().toLowerCase().slice(0, 80);
-  // Una cuenta de prueba solo puede recibir alertas en el correo con el que se registró.
-  if (s.r === 'demo') correo = String((invitados_()[s.u] || {}).c || '').toLowerCase();
-  if (correo && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(correo)) throw fallo_('datos', 'Escribe un correo válido.');
-  const d = dueno_(s);
-  const lock = LockService.getScriptLock();
-  lock.waitLock(5000);
-  try {
-    const actuales = alertasDe_(d);
-    if (actuales.length >= CFG.MAX_ALERTAS) throw fallo_('limite', 'Llegaste al máximo de ' + CFG.MAX_ALERTAS + ' alertas. Borra alguna.');
-    if (actuales.some(function (a) { return a.termino.toLowerCase() === termino.toLowerCase(); })) throw fallo_('datos', 'Ya tienes esa alerta.');
-    var id = aleatorio_(10, 'abcdefghijklmnopqrstuvwxyz0123456789');
-    hojaAlertas_().appendRow(fila_([id, new Date(), d, s.n, correo, termino, req.tipo === 'noticia' ? 'noticia' : 'palabra', Date.now(), true]));
-    if (s.r === 'admin' && correo) props_().setProperty('ADMIN_CORREO', correo);
-  } finally { lock.releaseLock(); }
-  registrar_('alerta', s.n, s.r, termino + (s.u ? ' ' + s.u : ''));
-  // El correo de confirmación sale en segundo plano para que la alerta quede creada al instante.
-  try { if (correo && typeof encolarConfirmacion_ === 'function') encolarConfirmacion_(id); } catch (e) { registrar_('alerta_error', s.n, s.r, String(e).slice(0, 120)); }
-  return alertasListar_(s);
-}
-
-/** Crea una alerta para un dueño (usada al registrarse y al editar preferencias). */
-function insertarAlerta_(dueno, nombre, correo, termino) {
-  termino = String(termino || '').replace(/[<>"]/g, '').replace(/\s+/g, ' ').trim().slice(0, 80);
-  if (termino.length < 3) return null;
-  const lock = LockService.getScriptLock();
-  lock.waitLock(5000);
-  let id = null;
-  try {
-    const actuales = alertasDe_(dueno);
-    if (actuales.length >= CFG.MAX_ALERTAS) return null;
-    if (actuales.some(function (a) { return a.termino.toLowerCase() === termino.toLowerCase(); })) return null;
-    id = aleatorio_(10, 'abcdefghijklmnopqrstuvwxyz0123456789');
-    hojaAlertas_().appendRow(fila_([id, new Date(), dueno, nombre, correo, termino, 'palabra', Date.now(), true]));
-  } finally { lock.releaseLock(); }
-  try { if (correo && typeof encolarConfirmacion_ === 'function') encolarConfirmacion_(id); } catch (e) { /* el correo puede esperar */ }
-  return id;
-}
-
 /* ------------------------------------------------------ personalización */
-
-function limpiarPref_(p) {
-  p = p || {};
-  const focos = (Array.isArray(p.focos) ? p.focos : []).map(function (c) { c = String(c); return CFG.CATS.indexOf(c) >= 0 ? c : (CFG.MAPEO[c] || ''); })
-    .filter(function (c, i, a) { return c && a.indexOf(c) === i; });
-  const palabras = (Array.isArray(p.palabras) ? p.palabras : String(p.palabras || '').split(','))
-    .map(function (w) { return String(w).replace(/[<>"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40); })
-    .filter(function (w, i, a) { return w.length >= 3 && a.indexOf(w) === i; }).slice(0, 3);
-  const perfil = CFG.PERFILES.indexOf(String(p.perfil || '')) >= 0 ? String(p.perfil) : '';
-  const dep = CFG.DEPTOS.indexOf(String(p.dep || '')) >= 0 ? String(p.dep) : '';
-  const vista = ['hoy', 'tendencias', 'territorio', 'noticias'].indexOf(String(p.vista || '')) >= 0 ? String(p.vista) : 'hoy';
-  return { focos: focos.length ? focos : CFG.CATS.slice(), palabras: palabras, perfil: perfil, dep: dep, vista: vista };
-}
-
-function preferencias_(s, req) {
-  if (s.r === 'publico') return { ok: true };
-  const pref = limpiarPref_(req.pref);
-  let correo = '';
-  if (s.r === 'admin') {
-    props_().setProperty('ADMIN_PREF', JSON.stringify(pref));
-    correo = String(props_().getProperty('ADMIN_CORREO') || '');
-  } else {
-    cambiarCuenta_(s.id, function (c) { c.pref = pref; });
-    correo = String((invitados_()[s.u] || {}).c || '');
-  }
-  if (req.avisos && correo) pref.palabras.forEach(function (w) { try { insertarAlerta_(dueno_(s), s.n, correo, w); } catch (e) { /* tope */ } });
-  registrar_('preferencias', s.n, s.r, pref.focos.length + ' focos ' + pref.palabras.join('/'));
-  const r = alertasListar_(s);
-  r.pref = pref;
-  return r;
-}
 
 /* ------------------------------------------------- verificación antirobots */
 // Prueba de trabajo: el navegador resuelve un pequeño cálculo antes de entrar o pedir acceso.
 // No usa servicios externos ni rastrea al usuario, y vuelve muy caro un ataque automatizado.
-
-function reto_() {
-  const s = aleatorio_(16, 'abcdefghijklmnopqrstuvwxyz0123456789');
-  const e = Date.now() + CFG.RETO_MIN * 60e3, b = CFG.RETO_BITS;
-  return { ok: true, reto: { s: s, e: e, b: b, f: firmar_('reto|' + s + '|' + e + '|' + b) } };
-}
-
-function verificarReto_(r) {
-  const malo = function () { return fallo_('reto', 'No pudimos verificar que no eres un robot. Recarga la página e intenta de nuevo.'); };
-  if (!r || typeof r !== 'object') throw malo();
-  const s = String(r.s || ''), e = Number(r.e) || 0, b = Number(r.b) || 0, n = String(r.n || '').slice(0, 20);
-  if (!/^[a-z0-9]{16}$/.test(s) || b < CFG.RETO_BITS || e < Date.now() || !n) throw malo();
-  if (!igual_(firmar_('reto|' + s + '|' + e + '|' + b), String(r.f || ''))) throw malo();
-  const h = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s + ':' + n, Utilities.Charset.UTF_8);
-  let bits = b;
-  for (let i = 0; bits > 0; i++, bits -= 8) {
-    const byte = h[i] & 0xff, mascara = bits >= 8 ? 0xff : (0xff << (8 - bits)) & 0xff;
-    if ((byte & mascara) !== 0) throw malo();
-  }
-  const cache = CacheService.getScriptCache();
-  if (cache.get('r_' + s)) throw malo();
-  cache.put('r_' + s, '1', CFG.RETO_MIN * 60 + 60);
-}
-
-function alertaBorrar_(s, req) {
-  const d = dueno_(s), id = String(req.id || '');
-  const a = alertasDe_(d).filter(function (x) { return x.id === id; })[0];
-  if (a) hojaAlertas_().getRange(a.fila, 9).setValue(false);
-  return alertasListar_(s);
-}
-
-function revocar_(req) {
-  cambiarCuenta_(String(req.id || ''), function (c) { c.rev = true; c.sid = ''; });
-  registrar_('revocar', String(req.id || ''), 'admin', '');
-  return listar_();
-}
 
 /* ------------------------------------------- archivo de días cerrados y cifra única de notas (v35) */
 // NOTICIAS guarda 21 días. ARCHIVO guarda cada día cerrado, comprimido y en el mismo formato de «datos»,
@@ -981,7 +504,7 @@ function datos_(s, req) {
   const hoja = ss.getSheetByName(CFG.HOJA);
   if (!hoja) throw fallo_('error', 'Sin datos');
   const ultimaFila = hoja.getLastRow();
-  const maxHoras = s.r === 'admin' ? 336 : 96;
+  const maxHoras = 96;
   const horas = Math.max(1, Math.min(maxHoras, Number(req.horas) || 48));
   const res = { ok: true, ultima: ultimaFila, idUlt: '', ahora: Date.now(), horas: horas, etl: estadoEtl_(ss) };
   if (ultimaFila < 2) { res.filas = []; return res; }
@@ -1192,6 +715,8 @@ function purgarDatos_() {
       if (t && t < limite && (!extra || extra(v[i]))) h.deleteRow(i + 2);
     }
   };
+  // Lo que quedó de las cuentas y la administración que ya no existen: claves, sesiones y preferencias.
+  Object.keys(props_().getProperties()).forEach(function (k) { if (/^(C_[a-z0-9]{10}|CUENTAS|AUTO_DIA|AUTO_ACCESO|ADMIN_(USER|PASS|SAL|HASH|SID|PREF))$/.test(k)) props_().deleteProperty(k); });
   try { borrarFilas(hojaInvitados_(), 0); } catch (e) { /* no romper */ }
   try { borrarFilas(hojaAlertas_(), 1, function (f) { return String(f[2]) !== 'admin'; }); } catch (e) { /* no romper */ }
 }
@@ -1309,7 +834,7 @@ function titulares_(req) {
 
 /**
  * El radar es gratuito: cualquiera entra sin cuenta ni datos personales. La sesión pública es de solo lectura,
- * vence a las 12 horas y no puede crear alertas, guardar preferencias ni ver la administración.
+ * vence a las 12 horas; el tablero pide otro solo cuando hace falta.
  */
 /**
  * Activador cada 15 minutos. La caché ya la deja lista la vía rápida cada vez que escribe; aquí solo se arma si esa
@@ -1326,7 +851,7 @@ function calentarCache() {
   cache.put('ARCHIVO_TURNO', '1', 25 * 60);
   try { archivar35(); } catch (err) { console.log('Archivo: ' + err.message); }
 }
-function arranque_(req) { const r = publico_(); if (req.ui !== 1) return r; r.html = HtmlService.createHtmlOutputFromFile('Tablero').getContent(); registrar_('ui', r.n, r.r, ''); if (req.pre === 1) { try { r.pre = datos_({ r: r.r }, { horas: 48, gz: 1 }); } catch (e) { /* el tablero los pide por su cuenta */ } } return r; } function publico_() {
+function publico_() {
   limitar_('publico', 400, 60);
   if (String(props_().getProperty('ACCESO_LIBRE') || 'si').toLowerCase() === 'no') throw fallo_('cerrado', 'El acceso libre está desactivado.');
   const datos = { r: 'publico', n: 'Visitante', id: 'pub', exp: Date.now() + 12 * 3600 * 1000, x: 1, u: '' };
