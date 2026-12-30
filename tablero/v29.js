@@ -90,7 +90,7 @@ pintarMetodo13 = function () {
     /* 1. Lo esencial en cuatro pasos */
     '<section class="cd29 nt31"><h3>Sin ideología ni partido</h3><p>El radar cuenta las noticias, las ubica y enlaza la fuente, sin opinar ni apoyar a ningún partido, candidato o gobierno, y sin elegir medios por su línea editorial. Las cifras salen de reglas fijas y públicas que se aplican igual a todas las noticias.</p></section>' +
     '<section class="cd29"><h3>En pocas palabras</h3><p class="sb29">El radar hace cuatro cosas, siempre en este orden.</p><div class="ps29">' +
-      '<div><i>1</i><b>Lee</b><span>Revisa solo las noticias de medios colombianos de una lista verificada, con un margen de unos 30 minutos.</span></div>' +
+      '<div><i>1</i><b>Lee</b><span>Se actualiza cada 30 minutos con medios colombianos de una lista verificada; algunas noticias tardan más porque el medio las entrega después.</span></div>' +
       '<div><i>2</i><b>Agrupa</b><span>Si diez medios cuentan lo mismo, aunque con otras palabras, es una sola noticia con diez fuentes.</span></div>' +
       '<div><i>3</i><b>Ordena</b><span>Ubica cada noticia por tema, departamento y nivel de gravedad.</span></div>' +
       '<div><i>4</i><b>Muestra</b><span>Lo presenta en gráficos, resúmenes y listas, junto a la contratación pública del día.</span></div>' +
