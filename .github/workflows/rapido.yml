@@ -54,7 +54,7 @@ jobs:
       - name: Armar la vitrina
         id: vitrina
         continue-on-error: true
-        timeout-minutes: 2
+        timeout-minutes: 3
         run: python -u vitrina.py
 
       - name: Empacar la vitrina
