@@ -116,3 +116,19 @@ def test_mapa_con_milisegundos_y_zona():
 def test_regionales_nuevos_tienen_dueno_y_son_verificados():
     for medio in ("El Nuevo Dia (Colombia)", "El Meridiano"):
         assert medio in cat.GRUPO_MEDIO and cat.fuente_confiable(medio)
+
+
+def test_hora_adelantada_y_nota_sin_fecha(monkeypatch):
+    """Un medio que marca la hora adelantada no puede quedar horas en «hace 1 min»; una nota sin fecha no entra."""
+    def nota(t, horas):
+        f = None if horas is None else (datetime.now(timezone.utc) + timedelta(hours=horas)).timetuple()
+        return {"title": t, "link": "https://medio.test/" + t[:12].replace(" ", "-"), "published_parsed": f}
+
+    es = [nota("Capturan en Ocaña a dos hombres por el homicidio de un comerciante", 4),
+          nota("Capturan en Cali a tres hombres por el homicidio de un taxista", None),
+          nota("Capturan en Neiva a una mujer por el homicidio de su vecino", 40),
+          nota("Capturan en Pasto a un hombre por el homicidio de su hermano", -2)]
+    monkeypatch.setattr(e, "canales_directos", lambda: [("El Tiempo", "rss", es)])
+    filas = e.leer_medios()
+    assert [f["titulo"].split()[2] for f in filas] == ["Ocaña", "Pasto"]
+    assert all(e.a_datetime(f["publicado"]) <= datetime.now(e.ZONA) for f in filas)
