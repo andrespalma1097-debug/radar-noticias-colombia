@@ -91,6 +91,7 @@ def test_un_sitio_nunca_se_lee_dos_veces_a_la_vez(monkeypatch):
         return [url], ""
 
     monkeypatch.setattr(cat, "MEDIOS_RSS", [("A", "https://a.test/1"), ("B", "https://b.test/1"), ("A", "https://a.test/2")])
+    monkeypatch.setattr(cat, "CANALES_SOLO_FOTO", [])
     monkeypatch.setattr(cat, "MAPAS_NOTICIAS", [("A", "https://a.test/3")])
     monkeypatch.setattr(e, "leer_canal", leer)
     monkeypatch.setattr(e.time, "sleep", lambda *_: None)
@@ -133,9 +134,11 @@ def test_canal_caido_se_reintenta_y_se_reporta(monkeypatch):
         raise ConnectionError("cerró la conexión")
 
     monkeypatch.setattr(cat, "MEDIOS_RSS", [("A", "https://a.test/1")])
+    monkeypatch.setattr(cat, "CANALES_SOLO_FOTO", [])
     monkeypatch.setattr(cat, "MAPAS_NOTICIAS", [])
     monkeypatch.setattr(e, "permitido", lambda _u: True)
     monkeypatch.setattr(e.feedparser, "parse", parse)
+    monkeypatch.setattr(e, "pedir", lambda url, _limite: parse(url))  # el segundo intento va con la identificación del radar
     monkeypatch.setattr(e.time, "sleep", lambda *_: None)
     assert list(e.canales_directos()) == [] and len(pedidos) == 2 and e.CANALES_CAIDOS == ["A"]
 

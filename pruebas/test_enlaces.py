@@ -76,3 +76,25 @@ def test_foto_del_cuerpo_en_sitios_del_estado(monkeypatch):
     u = "https://www.defensoria.gov.co/w/x"
     r = f.buscar([u], 5, lambda _: True, "x", lambda *_, **__: pagina)
     assert r == {u: "https://www.defensoria.gov.co/documents/20123/0/Defensori%CC%81a+emite.jpg/abc?t=1&v=2"}
+
+
+def test_titular_parecido_del_mismo_medio():
+    canal = [("https://c.test/4x1000", "Los pensionados pueden sacar su mesada sin pagar 4x1000 en 2027: el tope que aplica y la cuenta que necesita"),
+             ("https://c.test/pyp-med", "Pico y placa en Medellín hoy miércoles 30 de diciembre: placas y horarios"),
+             ("https://c.test/temblor", "Temblor hoy en Colombia: sismo de magnitud 3.5 sacudió Santander esta mañana")]
+    t = "Los pensionados podrán sacar su mesada sin pagar 4x1000 en 2027: ¿Qué tipo de cuenta necesitan?"
+    assert n.parecidos([t], canal) == {t: "https://c.test/4x1000"}
+    assert n.parecidos(["Pico y placa en Bogotá hoy miércoles 30 de diciembre: placas y horarios"], canal) == {}   # otra ciudad
+    assert n.parecidos(["Temblor hoy en Colombia: sismo de magnitud 4.1 sacudió Santander esta mañana"], canal) == {}  # otro sismo
+    assert n.parecidos([t], canal + [("https://c.test/otra", canal[0][1] + " hoy")]) == {}  # dos candidatas: ninguna
+
+
+def test_secciones_en_vez_de_mapas():
+    assert n.paginas("https://www.pulzo.com", None)[:2] == ["https://www.pulzo.com/", "https://www.pulzo.com/nacion"]
+
+
+def test_foto_de_un_medio_que_no_la_declara(monkeypatch):
+    monkeypatch.setattr(f, "PAUSA", 0)
+    pagina = f'<head></head><img src="/CORRILLOS-LOGO.png"><h1>{TIT}</h1><img width="1089" src="https://www.corrillos.com.co//wp-content/nota.jpg"><img width="423" src="/otra.jpg">'
+    u = "https://www.corrillos.com.co/nota/"
+    assert f.buscar([u], 5, lambda _: True, "x", lambda *_, **__: pagina) == {u: "https://www.corrillos.com.co//wp-content/nota.jpg"}

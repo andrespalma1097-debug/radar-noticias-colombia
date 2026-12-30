@@ -143,3 +143,10 @@ def test_un_titular_sin_tema_deja_su_foto_para_la_nota_de_google(monkeypatch):
     monkeypatch.setattr(e, "canales_directos", lambda: [("Minuto30", "mapa", [sin]), ("Minuto30", "mapa", [con])])
     assert e.leer_medios() == []
     assert e.CRUCE[e.clave_nota(t, "Minuto30")] == ("https://m30.test/guapi.jpg", "https://m30.test/guapi/")
+
+
+def test_canal_solo_foto_no_agrega_notas(monkeypatch):
+    t = "Capturan en Cali a tres hombres por el homicidio de un taxista"
+    nota = {"title": t, "link": "https://c.test/nota", "published_parsed": datetime.now(timezone.utc).timetuple()}
+    monkeypatch.setattr(e, "canales_directos", lambda: [("Colombia.com", "rss", [nota])])
+    assert e.leer_medios() == [] and e.CRUCE[e.clave_nota(t, "Colombia.com")][1] == "https://c.test/nota"

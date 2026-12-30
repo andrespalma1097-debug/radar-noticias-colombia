@@ -63,7 +63,7 @@ def test_sin_tiempo_no_lee():
 
 def test_pendientes_escribe_solo_la_celda_de_la_foto(monkeypatch):
     hoy = datetime.now(e.ZONA).strftime("%Y-%m-%d")
-    cols = {"fecha": [hoy, hoy, hoy, hoy, "2020-01-01"], "imagen": ["ninguna", "https://x.test/ya.jpg", "revisada", "ninguna", "ninguna"],
+    cols = {"fecha": [hoy, hoy, hoy, hoy, "2020-01-01"], "imagen": ["ninguna", "https://x.test/ya.jpg", f.REVISADA, "ninguna", "ninguna"],
             "enlace": ["https://a.test/1", "https://a.test/2", "https://a.test/3", "https://a.test/4", "https://a.test/5"]}
     pedidas, escritas = [], []
     monkeypatch.setattr(e.fotos, "buscar", lambda us, *_: pedidas.extend(us) or {"https://a.test/1": "https://a.test/f.jpg", "https://a.test/4": ""})
@@ -75,7 +75,7 @@ def test_pendientes_escribe_solo_la_celda_de_la_foto(monkeypatch):
     e.fotos_pendientes(Hoja(), cols)
     li = e.letra("imagen")
     assert pedidas == ["https://a.test/4", "https://a.test/1"]
-    assert {c["range"]: c["values"][0][0] for c in escritas} == {f"{li}2": "https://a.test/f.jpg", f"{li}5": "revisada"}
+    assert {c["range"]: c["values"][0][0] for c in escritas} == {f"{li}2": "https://a.test/f.jpg", f"{li}5": f.REVISADA}
 
 
 def test_notas_nuevas_reciben_su_foto(monkeypatch):
