@@ -1,0 +1,40 @@
+import base64
+import gzip
+import json
+import pathlib
+import sys
+
+import pytest
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import vitrina  # noqa: E402
+
+AHORA = 1_800_000_000_000
+
+
+def respuesta(n=600, edad_min=5, ancho=20):
+    filas = [[AHORA - edad_min * 60000 - i * 1000, "Fútbol", "Liga", f"Titular {i}"] + ["x"] * 11 + [f"https://a.co/{i}", "", "noticia", "", f"https://f.co/{i}.jpg"][: ancho - 15]
+             for i in range(n)]
+    return {"ok": True, "ultima": 900, "idUlt": "abc", "ahora": AHORA, "horas": 48, "etl": {},
+            "gz": base64.b64encode(gzip.compress(json.dumps(filas).encode())).decode()}
+
+
+def test_separa_enlaces_y_fotos_sin_perder_el_orden():
+    notas, enlaces = vitrina.separar(respuesta(), AHORA)
+    assert notas["v"] == enlaces["v"] == "900-abc"
+    assert notas["cols"][15] == 0 and notas["cols"][19] == 0 and len(notas["cols"]) == 20
+    assert notas["cols"][3][7] == "Titular 7" and enlaces["url"][7] == "https://a.co/7" and enlaces["img"][7] == "https://f.co/7.jpg"
+
+
+@pytest.mark.parametrize("j", [respuesta(n=10), respuesta(edad_min=400), respuesta(ancho=19), {**respuesta(), "idUlt": ""}])
+def test_no_publica_datos_dudosos(j):
+    with pytest.raises(ValueError):
+        vitrina.separar(j, AHORA)
+
+
+def test_un_problema_no_tumba_la_via_rapida(monkeypatch, tmp_path):
+    def falla(*a, **k):
+        raise OSError("sin red")
+    monkeypatch.setattr(vitrina.calentar, "insistir", falla)
+    monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "s"))
+    assert vitrina.main() == 0 and (tmp_path / "s").read_text() == "lista=no\n"
