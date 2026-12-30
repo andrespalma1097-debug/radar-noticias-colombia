@@ -112,13 +112,12 @@ function ubicar37() {
 /* ---------------- resumen ---------------- */
 function frase37(hs, todas) {
   var foco = foco36(), n = hs.length, ant = !S.rango35 && S.hCarga >= 2 * S.f.h ? unicas20(true).length : 0, per = S.rango35 ? '' : ' en las últimas ' + S.f.h + ' horas', que = (foco.g || foco.nombre === 'Tu selección' ? foco.nombre + ': ' : '') + fN(n) + (n === 1 ? ' noticia' : ' noticias') + (S.f.dep ? ' de ' + nomDep(S.f.dep) : '') + per;
-  var tit = esc(que);
   var deps = top(cnt(hs, function (h) { return DEPTO[h.r.iso] ? h.r.iso : ''; }), 3).filter(function (x) { return x[0]; });
   var sub = top(cnt(hs, function (h) { return foco.g ? h.r.sub === 'Otros temas' ? '' : h.r.sub : GRUPO_DE[h.r.cat] || ''; }), 2).filter(function (x) { return x[0]; })[0];
   // Una sola frase con hilo: la comparación, el tema y los lugares.
   var dt = sub ? 'el tema del que más se habla es <b>' + esc(sub[0]) + '</b>' : '', dl = deps.length && !S.f.dep ? (deps[1] ? 'los lugares con más noticias son <b>' : 'el lugar con más noticias es <b>') + esc(nomDep(deps[0][0])) + '</b>' + (deps[1] ? ' y <b>' + esc(nomDep(deps[1][0])) + '</b>' : '') : '';
-  var f = [ant ? antes36(n, ant) : '', dt && dl ? dt + ', y ' + dl : dt || dl].filter(Boolean).join('; '); f = f ? f.charAt(0).toUpperCase() + f.slice(1) + (/\.<\/b>$/.test(f) ? '' : '.') : '';
-  return '<div class="h37"><div><h1>' + tit + '</h1><p>' + f + '</p></div><div class="pe21" role="group" aria-label="Periodo">' + [6, 12, 24, 48].map(function (h) { return '<button type="button" data-h21="' + h + '" class="' + (S.f.h === h && !S.rango35 ? 'on' : '') + '" aria-pressed="' + (S.f.h === h && !S.rango35) + '">' + h + ' h</button>'; }).join('') + '__FECHAS__</div></div>';
+  var f = ['<b>' + esc(que) + '</b>', ant ? antes36(n, ant).replace(/^./, function (x) { return x.toLowerCase(); }) : '', dt && dl ? dt + ', y ' + dl : dt || dl].filter(Boolean).join('; '); f = f ? f + (/\.<\/b>$/.test(f) ? '' : '.') : '';
+  return '<div class="h37"><div><h1>Resumen</h1><p>' + f + '</p></div><div class="pe21" role="group" aria-label="Periodo">' + [6, 12, 24, 48].map(function (h) { return '<button type="button" data-h21="' + h + '" class="' + (S.f.h === h && !S.rango35 ? 'on' : '') + '" aria-pressed="' + (S.f.h === h && !S.rango35) + '">' + h + ' h</button>'; }).join('') + '__FECHAS__</div></div>';
 }
 function temas37(hs, todas) {
   var el = focos21(), c = cnt(todas, function (h) { return GRUPO_DE[h.r.cat]; }), l = Object.keys(GRUPOS).filter(function (g) { return c[g]; }).sort(function (a, b) { return c[b] - c[a]; }), mx = l.length ? c[l[0]] : 1, abierto = el.length === 1 && GRUPOS[el[0]].length > 1 ? el[0] : '';

@@ -129,7 +129,7 @@ VISTAS.hoy = (function (prev) {
     var html = prev.call(this, X), hs = unicas20(), i = html.indexOf('<div class="f321">'), cola = ''; if (html.indexOf('class="fi22"') < 0) return html;
     if (i >= 0) { cola = html.slice(i); html = html.slice(0, i); }
     var c = function (cl, t, s, h) { return '<section class="pz21 ' + cl + '"><h3>' + t + '</h3><p class="sb21">' + s + '</p>' + h + '</section>'; }, ve = velocidad23(hs);
-    html += '<div class="fi22">' + c(ve ? 'w7' : 'w12', 'Qué medios cuentan lo mismo', 'Cuántas noticias tienen en común; al tocar un cuadro se abren.', coinciden23(sin22(false, 'par'))) + (ve ? c('w5', 'Cuánto tarda en llegar a otros medios', 'Horas desde la primera publicación.', ve) : '') + '</div>';
+    html += '<div class="fi22">' + c(ve ? 'w7' : 'w12', 'Qué medios cuentan lo mismo', 'Cuántas noticias tienen en común; al tocar una pareja se abren.', coinciden23(sin22(false, 'par'))) + (ve ? c('w5', 'Cuánto tarda en llegar a otros medios', 'Horas desde la primera publicación.', ve) : '') + '</div>';
     if (cola && cola.indexOf('Hechos de seguridad') >= 0 && S.H && S.H.listo) { var ca = casos23(); if (ca) cola = cola.replace('<div class="f321">', '<div class="f321">' + ca); }
     return html + cola.replace('Casos que reportó la prensa por día, últimos 14 días. Cada caso se cuenta una vez.', 'Casos que reportó la prensa por día, últimos 14 días. Cada caso cuenta una vez y solo si se sabe dónde pasó.');
   };
