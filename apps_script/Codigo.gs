@@ -365,7 +365,8 @@ function archivar35() {
 /** Notas por día, tema y grupo desde el primer día medido, más el total y lo que va de hoy. Caché de 10 minutos. */
 function cifras35_() {
   const c = cacheLeer_('CIF35');
-  if (c) return JSON.parse(c);
+  // La copia sirve mientras el recolector no haya corrido otra vez.
+  if (c) { const j = JSON.parse(c); if ((estadoEtl_().n || 0) <= (j.etl || 0)) return j; }
   const ss = SpreadsheetApp.openById(CFG.SHEET_ID), h = ss.getSheetByName(ARCH35.CONTEO);
   if (!h || h.getLastRow() < 2) return { ok: true, listo: false };
   const filas = h.getRange(2, 1, h.getLastRow() - 1, 5).getDisplayValues().filter(function (f) { return dia35_(f[0]); });
