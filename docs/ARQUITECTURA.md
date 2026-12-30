@@ -8,7 +8,7 @@ Un dato recorre siempre el mismo camino: fuente, recolector, almacén, API y tab
 |---|---|---|
 | Archivo | `rapido.py` | `noticias_etl.py` |
 | Flujo | `rapido.yml` | `noticias.yml` |
-| Se lanza | cada 5 minutos, y da dos vueltas separadas por 2 minutos y medio | cada 15 minutos |
+| Se lanza | cada 5 minutos, y da dos vueltas separadas por 2 minutos y medio | cada 30 minutos |
 | Lee | canales directos de los medios, en paralelo | canales directos, Google Noticias y videos |
 | Escribe | agrega filas al final y completa la foto y el enlace de las recientes | agrega, corrige, quita repetidas y depura |
 | Latido en ESTADO | fila 10, `rapido` | fila 2, `noticias` |
@@ -17,7 +17,7 @@ Las dos clasifican con `catalogos.py` y deciden qué es nuevo con la misma funci
 
 La foto llega de tres formas: en el RSS o el mapa del medio, o leyendo la etiqueta `og:image` de la nota (`fotos.py`). La rápida la busca para cada nota nueva, con un tope de 12 segundos; la completa termina lo que falte, con un tope de 90. Se respeta el robots.txt. En la hoja, `ninguna` es «aún sin leer» y `revisada` es «la página no declara una foto propia». Las notas que solo llegan por Google Noticias no traen la dirección del medio: `enlaces.py` busca el mismo titular en la portada y en los mapas del medio, guarda esa dirección y así se les puede leer la foto. Las que no aparecen ahí quedan sin foto.
 
-Google Noticias se lee cada 15 minutos. Pedirle más seguido arriesga un bloqueo; si las búsquedas empiezan a llegar vacías, se vuelve a 30.
+Google Noticias se lee cada 30 minutos: pedirle más seguido arriesga un bloqueo. Por eso el tablero anuncia un margen de unos 30 minutos, aunque los medios con canal directo suelen aparecer en menos de 5.
 
 Una nota que entra primero por Google Noticias llega sin foto. En la vuelta siguiente, dos o tres minutos después, la vía rápida la cruza con el canal del medio y le pone la foto y la dirección.
 
@@ -46,7 +46,7 @@ Todo se consulta en vivo desde el navegador, sin pasar por la hoja: ofertas abie
 | Proceso | Lo arranca | Respaldo |
 |---|---|---|
 | Vía rápida | Apps Script, `dispararRapido`, cada 5 min | horario de GitHub |
-| Vía completa | Apps Script, `dispararETL`, cada 15 min | horario de GitHub |
+| Vía completa | Apps Script, `dispararETL`, cada 30 min | horario de GitHub |
 | Hechos | el fin de la vía completa | cada 2 horas |
 | Histórico y pronóstico | GitHub, 6:17 a. m. | el vigilante de Apps Script |
 | Cifras oficiales | GitHub, lunes 8:23 a. m. | a mano |
