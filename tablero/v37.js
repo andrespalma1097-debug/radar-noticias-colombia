@@ -93,7 +93,7 @@ function ubicar37() {
 (function () {
   var logo = document.querySelector('.top .logo'); if (!logo) return;
   logo.title = 'Volver al inicio';
-  document.getElementById('app').insertAdjacentHTML('beforebegin', '<aside class="la37" aria-label="Menú"><div class="li37" role="group" aria-label="Qué quieres ver">' + Object.keys(LINEA37).map(function (k) { return '<button type="button" data-li37="' + k + '" aria-pressed="false">' + LINEA37[k].n + '</button>'; }).join('') + '</div><div class="pi37">Hecho por Andrés Palma<br><a href="https://andrespalma1097-debug.github.io/" target="_blank" rel="noopener">Hoja de vida</a></div></aside>');
+  document.getElementById('app').insertAdjacentHTML('beforebegin', '<aside class="la37" aria-label="Menú"><div class="li37" role="group" aria-label="Qué quieres ver">' + Object.keys(LINEA37).map(function (k) { return '<button type="button" data-li37="' + k + '" aria-pressed="false">' + LINEA37[k].n + '</button>'; }).join('') + '</div><div class="pi37">Hecho por Andrés Palma</div></aside>');
   ponerLinea37(R.linea || 'todo');
   document.addEventListener('click', function (e) {
     var t = e.target; if (!t || !t.closest) return;
