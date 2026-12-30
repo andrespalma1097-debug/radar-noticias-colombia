@@ -8,7 +8,7 @@ function lapso46() {
 }
 (function () {
   var st = document.createElement('style');
-  st.textContent = '.ra46{margin:4px 0 6px!important;font:500 14.5px/1.45 var(--sans)!important;color:var(--mute)!important}.tv41 .ra46{display:none}';
+  st.textContent = '.ra46{margin:4px 0 6px!important;font:500 14.5px/1.45 var(--sans)!important;color:var(--mute)!important}.tv41 .ra46{display:none}body[data-v="hoy"] .h37 p{text-wrap:pretty}@media (min-width:1000px){body[data-v="hoy"] .h37>div:first-child{flex:1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;column-gap:24px}body[data-v="hoy"] .h37>div:first-child>p:not(.ra46){grid-column:1/-1}body[data-v="hoy"] .h37 .ra46{margin:0!important;text-align:right}}';
   document.head.appendChild(st);
   DESPUES.push(function () {
     if (S.vista !== 'hoy' && S.vista !== 'noticias') return;

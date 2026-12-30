@@ -115,8 +115,8 @@ function frase37(hs, todas) {
   var deps = top(cnt(hs, function (h) { return DEPTO[h.r.iso] ? h.r.iso : ''; }), 3).filter(function (x) { return x[0]; });
   var sub = top(cnt(hs, function (h) { return foco.g ? h.r.sub === 'Otros temas' ? '' : h.r.sub : GRUPO_DE[h.r.cat] || ''; }), 2).filter(function (x) { return x[0]; })[0];
   // Una sola frase con hilo: la comparación, el tema y los lugares.
-  var dt = sub ? 'el tema del que más se habla es <b>' + esc(sub[0]) + '</b>' : '', dl = deps.length && !S.f.dep ? (deps[1] ? 'los lugares con más noticias son <b>' : 'el lugar con más noticias es <b>') + esc(nomDep(deps[0][0])) + '</b>' + (deps[1] ? ' y <b>' + esc(nomDep(deps[1][0])) + '</b>' : '') : '';
-  var f = ['<b>' + esc(que) + '</b>', ant ? antes36(n, ant).replace(/^./, function (x) { return x.toLowerCase(); }) : '', dt && dl ? dt + ', y ' + dl : dt || dl].filter(Boolean).join('; '); f = f ? f + (/\.<\/b>$/.test(f) ? '' : '.') : '';
+  var dt = sub ? 'se habla más de <b>' + esc(sub[0]) + '</b>' : '', dl = deps.length && !S.f.dep ? (deps[1] ? 'los lugares con más noticias son <b>' : 'el lugar con más noticias es <b>') + esc(nomDep(deps[0][0])) + '</b>' + (deps[1] ? ' y <b>' + esc(nomDep(deps[1][0])) + '</b>' : '') : '';
+  var f = ['<b>' + esc(que) + '</b>', ant ? antes36(n, ant).replace(/^./, function (x) { return x.toLowerCase(); }).replace(/^son un /, 'un ').replace(/, del? [^,]*$/, '') : '', dt && dl ? dt + ', y ' + dl : dt || dl].filter(Boolean).join('; ').replace('; un <b>', ', un <b>'); f = f ? f + (/\.<\/b>$/.test(f) ? '' : '.') : '';
   return '<div class="h37"><div><h1>Resumen</h1><p>' + f + '</p></div><div class="pe21" role="group" aria-label="Periodo">' + [6, 12, 24, 48].map(function (h) { return '<button type="button" data-h21="' + h + '" class="' + (S.f.h === h && !S.rango35 ? 'on' : '') + '" aria-pressed="' + (S.f.h === h && !S.rango35) + '">' + h + ' h</button>'; }).join('') + '__FECHAS__</div></div>';
 }
 function temas37(hs, todas) {
