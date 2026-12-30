@@ -28,10 +28,15 @@
 })();
 
 /* Comparación en palabras de todos los días: cuántas hubo en el lapso anterior, con la cifra a la vista y al lado el porcentaje. */
+/* El periodo con el que se compara, dicho con sus fechas: «el día anterior» no era un día del calendario y confundía. */
+function previo36() {
+  var h = S.f.h, b = now() - h * H, a = b - h * H, d1 = largo35(bog35(a)), d2 = largo35(bog35(b)), m = d1.replace(/^\d+/, '') === d2.replace(/^\d+/, '');
+  return 'las ' + h + ' horas de antes, ' + (h < 24 ? 'de las ' + hhmm(a) + ' a las ' + hhmm(b) : 'del ' + (m ? d1.split(' ')[0] : d1) + ' al ' + d2);
+}
 function antes36(n, ant) {
   if (!ant) return '';
-  var h = S.f.h, dif = Math.round((n - ant) / ant * 100), cuando = h === 24 ? 'El día anterior' : h === 48 ? 'En los dos días anteriores' : 'En las ' + h + ' horas anteriores';
-  return cuando + ' hubo <b>' + fN(ant) + '</b>; ahora ' + (dif ? 'hay un <b>' + fN(Math.abs(dif)) + '\u00a0% ' + (dif > 0 ? 'más' : 'menos') + '</b>.' : 'hay casi las mismas.');
+  var dif = Math.round((n - ant) / ant * 100);
+  return 'En ' + previo36() + ', hubo <b>' + fN(ant) + '</b>; ahora ' + (dif ? 'hay un <b>' + fN(Math.abs(dif)) + '\u00a0% ' + (dif > 0 ? 'más' : 'menos') + '</b>.' : 'hay casi las mismas.');
 }
 /* Qué está elegido: todos los temas, un tema grande, un subtema o varios. */
 function foco36() {

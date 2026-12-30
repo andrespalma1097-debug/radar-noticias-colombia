@@ -51,7 +51,7 @@ function cifrasClave25(hs, hp, extra) {
   var dp = p ? Math.round((hs.length - p) / p * 100) : 0, pc = dp ? '; ahora hay un ' + fN(Math.abs(dp)) + ' % ' + (dp > 0 ? 'más' : 'menos') : '';
   var k = function (v, t, c) { return '<div><b' + (c ? ' class="' + c + '"' : '') + '>' + v + '</b><span>' + t + '</span></div>'; };
   return '<div class="k25">' + k(fN(hs.length), 'noticias distintas') + k(fN(nMedios20(ns)), 'medios que publicaron') +
-    (p == null ? k('—', 'aún sin datos anteriores para comparar') : k(fN(hp.length), periodo21() === 'últimas 24 horas' ? 'hubo el día anterior' + pc : 'hubo en las ' + periodo21().replace(/^últimas /, '') + ' anteriores' + pc)) +
+    (p == null ? k('—', 'aún sin datos anteriores para comparar') : k(fN(hp.length), S.rango35 ? 'hubo en las fechas anteriores' + pc : 'hubo en ' + previo36() + pc)) +
     (extra || k(fN(v), 'salieron en dos o más medios')) + '</div>';
 }
 
