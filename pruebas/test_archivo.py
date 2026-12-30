@@ -19,5 +19,5 @@ def test_calentar_cache_archiva_y_cuenta():
 
 
 def test_tablero_tiene_fechas_y_cifra_unica():
-    for x in ("verFechas35", "api('archivo'", "api('cifras')", "MAX_DIAS35 = 31", "Es la misma cifra de la hoja de vida"):
+    for x in ("verFechas35", "api('archivo'", "api('cifras')", "MAX_DIAS35 = 31", "notas analizadas"):
         assert x in TAB
