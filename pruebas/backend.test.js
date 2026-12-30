@@ -201,8 +201,9 @@ vm.runInContext("fechaLarga_=function(){return 'hoy'}",ctx);
  // Libro en memoria con lo mínimo que usa el respaldo: pestañas, copias, filas y una columna de focos.
  let nid=0;const libros={};
  function pest(nombre,filas){return{n:nombre,f:filas.map(x=>x.slice()),getName(){return this.n},setName(x){this.n=x;return this},getLastRow(){return this.f.length},getLastColumn(){return this.f.reduce((m,x)=>Math.max(m,x.length),0)},
-   getRange(r0,c0,nr,nc){const t=this;nr=nr||1;nc=nc||1;return{getValues:()=>{const o=[];for(let i=0;i<nr;i++){const fila=t.f[r0-1+i]||[];o.push(Array.from({length:nc},(_,j)=>fila[c0-1+j]??''))}return o},
+   getRange(r0,c0,nr,nc){const t=this;nr=nr||1;nc=nc||1;return{clearContent(){t.f.length=0},getValues:()=>{const o=[];for(let i=0;i<nr;i++){const fila=t.f[r0-1+i]||[];o.push(Array.from({length:nc},(_,j)=>fila[c0-1+j]??''))}return o},
      setValues:v=>{v.forEach((fila,i)=>{t.f[r0-1+i]=t.f[r0-1+i]||[];fila.forEach((x,j)=>t.f[r0-1+i][c0-1+j]=x)})}}},
+   getMaxRows(){return Math.max(1,this.f.length)},getMaxColumns(){return 40},insertRowsAfter(){},insertColumnsAfter(){},deleteRows(a,n){this.f.splice(a-1,n)},
    copyTo(dest){const c=pest('Copia de '+this.n,this.f);dest.h.push(c);return c}}}
  function libro(hs){const id='L'+(++nid),l={id,h:hs,getId:()=>id,getSheets(){return this.h.slice()},getSheetByName(n){return this.h.find(x=>x.n===n)||null},
    insertSheet(n){const x=pest(n,[]);this.h.push(x);return x},deleteSheet(x){if(this.h.length<2)throw new Error('única pestaña');this.h=this.h.filter(y=>y!==x)},
@@ -212,7 +213,7 @@ vm.runInContext("fechaLarga_=function(){return 'hoy'}",ctx);
  libros['hoja-prueba']=vivo;
  const SA0=ctx.SpreadsheetApp;ctx.SpreadsheetApp={openById:id=>{if(!libros[id])throw new Error('no existe '+id);return libros[id]},flush(){}};
  ctx.LockService={getScriptLock:()=>({tryLock:()=>true,waitLock(){},releaseLock(){}})};
- for(const k of ['RESPALDO_IDS','RESPALDO_DIA','RESPALDO_T','RESPALDO_PRUEBA'])delete props[k];
+ for(const k of ['RESPALDO_IDS','RESPALDO_DIA','RESPALDO_T','RESPALDO_PRUEBA','RESPALDO_AVANCE','RESPALDO_CURSO'])delete props[k];
  let x=vm.runInContext('respaldo_(true)',ctx);
  r.push(['respaldo crea la primera copia',x&&x.ok&&JSON.parse(props.RESPALDO_IDS).filter(Boolean).length===1]);
  r.push(['restauración probada',/^ok /.test(props.RESPALDO_PRUEBA)]);
@@ -223,6 +224,7 @@ vm.runInContext("fechaLarga_=function(){return 'hoy'}",ctx);
  const ids=JSON.parse(props.RESPALDO_IDS).filter(Boolean),copia=libros[ids[0]];
  r.push(['reescribe la copia sin crear archivos',Object.keys(libros).length===antes&&ids.length===1]);
  r.push(['la copia trae la fila nueva',copia.getSheetByName('NOTICIAS').getLastRow()===32&&!copia.getSheets().some(h=>/anterior|Copia de/.test(h.getName()))]);
+ r.push(['no deja candado ni avance',!props.RESPALDO_CURSO&&!props.RESPALDO_AVANCE]);
  // Otro día, con la copia de ese día sin crear: reutiliza la que ya existe y no deja archivos sueltos nuevos.
  const N0=Object.keys(libros).length,D0=Date.now;Date.now=()=>D0()+5*864e5;x=vm.runInContext('respaldo_(true)',ctx);Date.now=D0;
  r.push(['otro día reutiliza la copia existente',x&&x.ok&&Object.keys(libros).length===N0&&JSON.parse(props.RESPALDO_IDS).filter(Boolean).length===1]);
