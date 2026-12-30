@@ -10,9 +10,14 @@ VISTA_NOM.secop1 = ABRE22.secop1 = NOM43.secop1 = 'Ofertas SECOP I'; VISTA_NOM.s
 [LINEA37.secop.v, LINEA37.todo.v, NAV43.secop].forEach(function (l) { l.splice(l.indexOf('secop') + 1, 0, 'secop1'); });
 /* La fuente pierde las tildes en mayúscula y deja la vocal en minúscula: «CONTRATACIoN». */
 function tilde48(s) { return String(s || '').replace(/([A-ZÑ])([aeiou])(?=[A-ZÑ]{1,2}(?:[^A-Za-z]|$)|[A-ZÑ]{2})/g, function (_, a, v) { return a + 'ÁÉÍÓÚ'.charAt('aeiou'.indexOf(v)); }); }
+/* Quita la fórmula jurídica del comienzo para que el título diga de una vez qué se contrata. */
+function objeto48(s) {
+  var r = s.replace(/^el contratista se (?:obliga|compromete) .{0,260}?autonom[ií]a(?: t[eé]cnica)?(?:,? administrativa)?(?: y (?:administrativa|financiera))?\s*,?\s*(?:a prestar |sus )?/i, '').replace(/^el contratista se (?:obliga|compromete)(?: para)? con [^,]{3,60}? a /i, '');
+  return r.length > 25 ? r.charAt(0).toUpperCase() + r.slice(1) : s;
+}
 function fila48(x) {
   var e = lt(x.nombre_entidad), m = /^([^-]{4,40}) - (.+)$/.exec(e), u = String((x.ruta_proceso_en_secop_i && x.ruta_proceso_en_secop_i.url) || ''), mo = lt(x.modalidad_de_contratacion), n = MO48.filter(function (p) { return p[0].test(mo); })[0];
-  return { id: lt(x.uid).slice(0, 30), dep: m ? depNom15(nom15(m[1])) : 'Nacional', ent: nom15(tilde48(m ? m[2] : e)).slice(0, 120), ciu: /no defin/i.test(x.municipio_de_obtencion || '') ? '' : lt(x.municipio_de_obtencion).slice(0, 50), obj: cap15(tilde48(lt(x.detalle_del_objeto_a_contratar))).replace(/\s*;\s*/g, ', ').slice(0, 420),
+  return { id: lt(x.uid).slice(0, 30), dep: m ? depNom15(nom15(m[1])) : 'Nacional', ent: nom15(tilde48(m ? m[2] : e)).slice(0, 120), ciu: /no defin/i.test(x.municipio_de_obtencion || '') ? '' : lt(x.municipio_de_obtencion).slice(0, 50), obj: objeto48(cap15(tilde48(lt(x.detalle_del_objeto_a_contratar))).replace(/\s*;\s*/g, ', ')).slice(0, 420),
     mod: n ? n[1] : mo || 'Sin modalidad', val: Math.max(0, Number(x.cuantia_proceso) || 0), pub: tsBog15(String(x.fecha_de_cargue_en_el_secop || '').slice(0, 10) + 'T12:00'), num: lt(x.numero_de_proceso).slice(0, 50), url: /^https:\/\/www\.contratos\.gov\.co\/consultas\/detalleProceso\.do\?numConstancia=[\d-]+$/.test(u) ? u : '' };
 }
 function cargar48(forzar) {
