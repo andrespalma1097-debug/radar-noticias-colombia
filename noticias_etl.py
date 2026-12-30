@@ -458,10 +458,15 @@ def leer_medios():
                 continue
             entrada = {"title": titulo, "link": e.get("link"), "source": {"title": medio},
                        "published_parsed": e.get("published_parsed") or e.get("updated_parsed")}
-            # Sin fecha no se sabe si es de hoy; con fecha futura, el medio la puso mal. Ninguna de las dos entra.
-            if not entrada["published_parsed"] or not limite <= fecha_publicacion(entrada) <= ahora + timedelta(hours=1):
+            # Sin fecha no se sabe si es de hoy: no entra.
+            if not entrada["published_parsed"]:
                 continue
-            fila = armar(entrada, "#medio", None)
+            publicado = fecha_publicacion(entrada)
+            if not limite <= publicado <= ahora + timedelta(hours=12):
+                continue
+            # Algunos medios marcan la hora adelantada (confunden su hora con la universal). Como se leen cada pocos minutos,
+            # la hora en que se vio por primera vez es la mejor aproximación; si no, quedaría horas en «hace 1 min».
+            fila = armar(entrada, "#medio", None, min(publicado, ahora))
             if fila:
                 fila["_directa"] = True
                 img = imagen_de_entrada(e) if tipo == "rss" else e.get("_img", "")
