@@ -382,7 +382,7 @@ ETIQUETA_CRITICIDAD = {
 # Una palabra dura no siempre cuenta un hecho grave. Antes de puntuar se quitan tres casos: lo que se niega («ya no hay
 # corrupción», «sin heridos»), lo que se quiere prevenir («evitar muertes») y nombres comunes («deportes de combate»).
 # El tablero usa este mismo patrón para corregir lo guardado antes: aquí no van recursos propios de Python.
-_DURAS = "|".join(sorted(set(_NIVEL5 + _NIVEL4), key=len, reverse=True))
+_DURAS = "|".join(sorted(set(_NIVEL5 + _NIVEL4), key=lambda x: (-len(x), x)))
 PATRON_NO_GRAVE = (
     r"\b(?:(?:no (?:hay|hubo|habra|habria|existe|deja|dejo|se reportan?|se registran?|reportan?|queremos)|cero|sin)"
     r"(?: (?:mas|tanta|tantos|tantas|una|un|ninguna|ningun|personas|victimas|casos de|reportes? de|riesgo de|registro de))*"
