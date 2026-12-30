@@ -26,6 +26,15 @@ def test_separa_enlaces_y_fotos_sin_perder_el_orden():
     assert notas["cols"][3][7] == "Titular 7" and enlaces["url"][7] == "https://a.co/7" and enlaces["img"][7] == "https://f.co/7.jpg"
 
 
+def test_fotos_recientes_solo_trae_las_ultimas_horas():
+    notas, enlaces = vitrina.separar(respuesta(), AHORA)
+    notas["cols"][0][1] = AHORA - 4 * 3600000
+    enlaces["img"][2] = ""
+    f = vitrina.fotos_recientes(notas, enlaces, AHORA)["f"]
+    assert len(f) == 598
+    assert f[f"{notas['cols'][0][0]}|x|9"] == ["https://a.co/0", "https://f.co/0.jpg"]
+
+
 @pytest.mark.parametrize("j", [respuesta(n=10), respuesta(edad_min=400), respuesta(ancho=19), {**respuesta(), "idUlt": ""}])
 def test_no_publica_datos_dudosos(j):
     with pytest.raises(ValueError):

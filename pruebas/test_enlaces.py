@@ -47,7 +47,7 @@ def test_buscar_respeta_robots_y_sigue_si_un_sitio_falla(monkeypatch):
     assert "https://no.test/" not in pedidas
 
 
-def test_guarda_solo_la_celda_del_enlace(monkeypatch):
+def test_guarda_el_enlace_junto_con_la_foto(monkeypatch):
     hoy = datetime.now(e.ZONA).strftime("%Y-%m-%d")
     g = "https://news.google.com/rss/articles/"
     cols = {"fecha": [hoy, hoy, "2020-01-01", hoy], "titulo": [TIT, TIT, TIT, PUENTE], "fuente": ["Entidad", "Otra", "Entidad", "Entidad"],
@@ -60,8 +60,13 @@ def test_guarda_solo_la_celda_del_enlace(monkeypatch):
         def batch_update(self, cambios, **_):
             escritas.extend(cambios)
 
-    e.enlaces_propios(Hoja(), cols)
-    assert escritas == [{"range": f"{e.letra('enlace')}2", "values": [["https://www.entidad.test/w/x"]]}]
+    cols["imagen"] = ["ninguna", "ninguna", "ninguna", "https://x.test/ya.jpg"]
+    nuevos = e.enlaces_propios(cols)
+    assert nuevos == {0: "https://www.entidad.test/w/x"} and escritas == []
+    monkeypatch.setattr(e.fotos, "buscar", lambda us, *_: {u: "https://www.entidad.test/f.jpg" for u in us})
+    e.fotos_pendientes(Hoja(), cols, nuevos)
+    assert {c["range"]: c["values"][0][0] for c in escritas} == {f"{e.letra('enlace')}2": "https://www.entidad.test/w/x",
+                                                                 f"{e.letra('imagen')}2": "https://www.entidad.test/f.jpg"}
 
 
 def test_foto_del_cuerpo_en_sitios_del_estado(monkeypatch):
