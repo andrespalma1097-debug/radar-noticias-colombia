@@ -111,4 +111,4 @@ Lo que alguien sigue en En vivo se guarda solo en su navegador (`rn_sigo`); no p
 - El radar no tiene cuentas, claves ni administración. El servidor solo entrega un pase de visitante de 12 horas, que el tablero renueva solo.
 - La campana lleva a «En vivo», donde cada quien sigue temas en su propio navegador.
 - `v49.js`: la página no se mueve al actualizarse. Espera a que termine el desplazamiento y conserva lo que se está leyendo.
-- `v50.js`: vista «Medios». Podio y top 10 con el logo de cada medio, cuatro datos rápidos, quién dio primero las noticias más contadas y la tabla completa. El logo es el ícono que publica cada sitio, pedido al servicio de íconos de Google; si falta, quedan las iniciales. Cuenta cuánto publica cada medio, su ritmo y quién da la noticia primero, según la hora que declara cada uno. No compiten las notas sin hora, las entidades públicas, los empates ni lo que nadie más contó en seis horas.
+- `v50.js`: en Resumen, «Qué medios cuentan lo mismo» permite escoger cualquier medio, no solo los nueve principales, y ver con quiénes coincide.
