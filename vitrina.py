@@ -9,6 +9,7 @@ Archivos, en la carpeta vitrina/:
     e48.json, e96.json      enlaces y fotos de esas mismas notas, en el mismo orden
     fotos.json              dirección y foto de las notas de las últimas 3 horas: la foto puede llegar minutos después que la
                             nota, y con esto las pestañas abiertas la recogen sin volver a cargar todo
+    secop2.json, secop1.json    ofertas abiertas del SECOP (secop.py): el tablero abre con ellas aunque Datos Abiertos esté caído
     hechos.json, prediccion.json, cifras.json    respuestas de la API que cambian poco; se renuevan cada media hora
 Si algo no cuadra no se publica nada: queda la copia anterior y el tablero, al verla vieja, usa la API.
 """
@@ -22,6 +23,7 @@ import time
 import urllib.request
 
 import calentar
+import secop
 
 SITIO = os.environ.get("VITRINA_URL", "https://andrespalma1097-debug.github.io/radar-noticias-colombia/")
 CARPETA = pathlib.Path(os.environ.get("VITRINA_DIR", "vitrina"))
@@ -67,13 +69,13 @@ def guardar(nombre, datos):
     return round(len(txt) / 1024)
 
 
-def publicada(nombre):
+def publicada(nombre, minutos=EXTRA_MIN):
     """La copia que ya está en el sitio, si sigue vigente."""
     try:
         req = urllib.request.Request(f"{SITIO}{nombre}.json", headers={"User-Agent": calentar.UA, "Cache-Control": "no-cache"})
         with urllib.request.urlopen(req, timeout=20) as r:
             j = json.loads(r.read().decode("utf-8"))
-        return j if j.get("ok") and time.time() * 1000 - float(j.get("ahora") or 0) < EXTRA_MIN * 60e3 else None
+        return j if j.get("ok") and time.time() * 1000 - float(j.get("ahora") or 0) < minutos * 60e3 else None
     except Exception:  # sin copia previa: se pide a la API
         return None
 
@@ -107,6 +109,8 @@ def armar():
             print(f"{nombre}: {guardar(nombre, j)} KB" if j else f"{nombre}: aún no está listo, se deja a la API")
         except Exception as ex:
             print(f"{nombre}: no se pudo ({type(ex).__name__})")
+    for nombre, j in secop.copias({n: publicada(n, secop.VIEJA_H * 60) for n in ("secop2", "secop1")}).items():
+        print(f"{nombre}: {guardar(nombre, j)} KB, {len(j['filas'])} ofertas" if j else f"{nombre}: sin copia, el tablero consulta la fuente")
     (CARPETA / "index.html").write_text(
         '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Radar Noticias Colombia</title>'
         '<meta http-equiv="refresh" content="0;url=/radar/"><a href="/radar/">Ir al radar</a></html>', encoding="utf-8")
