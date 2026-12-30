@@ -19,7 +19,10 @@ import zlib
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 
-REVISADA = "revisada"  # la página se leyó y no declara una foto propia: no se vuelve a pedir
+REVISADA = "revisada2"  # la página se leyó y no declara una foto propia: no se vuelve a pedir. Al mejorar la lectura se cambia
+                        # el número y lo reciente se revisa otra vez.
+# Sitios que no declaran la foto en el encabezado: se toma la primera imagen después del titular.
+_RX_SIN_META = re.compile(r"\.gov\.co$|\.mil\.co$|(?:^|\.)corrillos\.com\.co$")
 HILOS = 24
 PAUSA = 0.35           # segundos entre páginas del mismo sitio
 TOPE = 400000          # bytes: el encabezado casi siempre cabe en los primeros 100 KB
@@ -116,7 +119,7 @@ def buscar(enlaces, segundos, permitido, agente, leer=encabezado):
                 if n:
                     time.sleep(PAUSA)
                 foto = de_pagina(leer(u, agente), u)
-                if not foto and re.search(r"\.gov\.co$|\.mil\.co$", urllib.parse.urlsplit(u).netloc):
+                if not foto and _RX_SIN_META.search(urllib.parse.urlsplit(u).netloc):
                     time.sleep(PAUSA)
                     foto = del_cuerpo(leer(u, agente, completa=True), u)
                 hallado[u] = foto

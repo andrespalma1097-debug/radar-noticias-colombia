@@ -405,6 +405,7 @@ HILOS_CANALES = 24
 HILOS_GOOGLE = 3
 CANALES_CAIDOS = []  # canales que no respondieron en la última lectura
 CRUCE = {}  # clave_nota: (foto, dirección) de todo lo que traen los canales, también lo que no se pudo clasificar
+TITULARES_CANAL = {}  # medio_canon: [(dirección, titular)], para cruzar notas cuyo titular cambió un poco
 
 
 def leer_canal(medio, tipo, url, intentos=2):
@@ -414,7 +415,8 @@ def leer_canal(medio, tipo, url, intentos=2):
     for intento in range(1, intentos + 1):
         try:
             if tipo == "rss":
-                return feedparser.parse(url, agent=UA).entries[:100], ""
+                # Si el sitio corta la conexión, el segundo intento va con la identificación propia del radar.
+                return (feedparser.parse(url, agent=UA) if intento == 1 else feedparser.parse(pedir(url, 3000000))).entries[:100], ""
             # Un medio grande publica más de 300 notas en 36 horas: con menos, las de ayer no alcanzan a cruzarse.
             return entradas_mapa(leer_mapa(url), medio)[:600], ""
         except Exception as ex:
@@ -426,7 +428,7 @@ def leer_canal(medio, tipo, url, intentos=2):
 def canales_directos():
     """(medio, tipo, entradas) de cada canal directo que el robots.txt del sitio permite leer.
     Los sitios se leen en paralelo; dentro de un mismo sitio, uno por uno y con pausa, para no recargarlo."""
-    canales = ([(m, "rss", u) for m, u in cat.MEDIOS_RSS]
+    canales = ([(m, "rss", u) for m, u in cat.MEDIOS_RSS + getattr(cat, "CANALES_SOLO_FOTO", [])]
                + [(m, "mapa", u) for m, u in getattr(cat, "MAPAS_NOTICIAS", [])])
     sitios = {}
     for i, c in enumerate(canales):
@@ -459,6 +461,8 @@ def leer_medios():
     ahora = datetime.now(ZONA)
     filas, limite, con_foto, por_medio = [], ahora - timedelta(hours=36), 0, Counter()
     CRUCE.clear()
+    TITULARES_CANAL.clear()
+    solo_foto = {m for m, _ in getattr(cat, "CANALES_SOLO_FOTO", [])}
     for medio, tipo, entradas in canales_directos():
         for e in entradas:
             titulo = re.sub(r"\s+", " ", e.get("title", "")).strip()
@@ -474,7 +478,7 @@ def leer_medios():
                 continue
             # Algunos medios marcan la hora adelantada (confunden su hora con la universal). Como se leen cada pocos minutos,
             # la hora en que se vio por primera vez es la mejor aproximación; si no, quedaría horas en «hace 1 min».
-            fila = armar(entrada, "#medio", None, min(publicado, ahora))
+            fila = None if medio in solo_foto else armar(entrada, "#medio", None, min(publicado, ahora))
             img = imagen_de_entrada(e) if tipo == "rss" else e.get("_img", "")
             if img.startswith("http://"):
                 img = "https://" + img[7:]
@@ -482,6 +486,7 @@ def leer_medios():
             # con qué búsqueda llegó: su foto y su dirección se guardan para esa nota.
             if str(e["link"]).startswith(("https://", "http://")):
                 k = clave_nota(titulo, medio)
+                TITULARES_CANAL.setdefault(k[1], []).append((e["link"], titulo))
                 if CRUCE.get(k, (SIN_IMAGEN,))[0] == SIN_IMAGEN:  # si el medio tiene varios canales, vale el que trae la foto
                     CRUCE[k] = (img[:900] if img.startswith("https://") else SIN_IMAGEN, e["link"])
             if fila:
@@ -969,18 +974,29 @@ def enlaces_propios(cols, segundos=75, dias=2):
     """Notas que solo llegaron por Google Noticias: se busca el mismo titular en la portada del medio.
     Devuelve {posición: dirección}. No escribe: fotos_pendientes guarda la dirección junto con la foto, para que nadie
     vea la nota a medias."""
-    hoy, filas, pendientes = datetime.now(ZONA).date(), {}, {}
+    hoy, filas, pendientes, nuevos, por_medio = datetime.now(ZONA).date(), {}, {}, {}, {}
     for i, (f, e, t, d) in enumerate(zip(cols["fuente"], cols["enlace"], cols["titulo"], cols["fecha"])):
         dia, origen = a_fecha(d), SITIOS.get(str(f))
         if not origen or "news.google.com/" not in str(e) or dia is None or (hoy - dia).days > dias:
             continue
-        filas.setdefault((origen, str(t)), []).append(i)
-        pendientes.setdefault(origen, []).append(str(t))
+        por_medio.setdefault(medio_canon(f), []).append((i, origen, str(t)))
+    # Primero, sin pedir nada: el canal del medio puede traer la misma nota con el titular un poco cambiado.
+    for medio, notas in por_medio.items():
+        iguales = enlaces.parecidos([t for _, _, t in notas], TITULARES_CANAL.get(medio, []))
+        for i, origen, t in notas:
+            if t in iguales:
+                nuevos[i] = iguales[t]
+            else:
+                filas.setdefault((origen, t), []).append(i)
+                pendientes.setdefault(origen, []).append(t)
+    cruzadas = len(nuevos)
     halladas = enlaces.buscar(pendientes, segundos, permitido, pedir)
-    nuevos = {i: u for k, u in halladas.items() for i in filas[k]}
+    nuevos.update({i: u for k, u in halladas.items() for i in filas[k]})
     for i, u in nuevos.items():
         cols["enlace"][i] = u
-    print(f"Enlaces propios: {len(halladas)} de {len(filas)} notas de Google Noticias, en {len(pendientes)} sitios")
+    print(f"Enlaces propios: {cruzadas} por titular parecido y {len(halladas)} de {len(filas)} en {len(pendientes)} sitios")
+    if enlaces.SIN_LEER:
+        print("Sitios sin leer: " + ", ".join(f"{s} ({m})" for s, m in sorted(enlaces.SIN_LEER.items())))
     return nuevos
 
 

@@ -961,7 +961,7 @@ MEDIOS_RSS = [
     ("El Nuevo Siglo", "https://www.elnuevosiglo.com.co/rss.xml"),
     ("Ecos del Combeima", "https://www.ecosdelcombeima.com/rss.xml"),
     ("Boyacá 7 Días", "https://boyaca7dias.com.co/rss"),
-    ("Crónica del Quindio", "https://www.cronicadelquindio.com/rss"),
+    ("Crónica del Quindio", "https://cronicadelquindio.com/feed/"),
     ("Diario del Norte", "https://diariodelnorte.net/rss"),
     ("LA RAZÓN.CO", "https://larazon.co/rss"),
     ("El Frente", "https://www.elfrente.com.co/rss"),
@@ -1011,6 +1011,10 @@ MEDIOS_RSS = [
 
 # Mapas de noticias para buscadores (formato Google News): título, fecha, enlace y a veces foto, como un RSS.
 # Cada medio los publica en su robots.txt para que los lean. Se aceptan índices de mapas (se toma el más reciente).
+# Canales que solo aportan la foto y la dirección de las notas que ya entraron por Google Noticias. No agregan notas:
+# Colombia.com publica sobre todo farándula e internacional, y por Google solo entra lo que tiene que ver con el país.
+CANALES_SOLO_FOTO = [("Colombia.com", "https://www.colombia.com/rss/")]
+
 MAPAS_NOTICIAS = [
     ("El Espectador", "https://www.elespectador.com/arc/outboundfeeds/news-sitemap/?outputType=xml"),
     ("Blu Radio", "https://www.bluradio.com/content-sitemap-latest.xml"),
