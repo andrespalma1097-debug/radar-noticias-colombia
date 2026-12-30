@@ -104,7 +104,7 @@ function comoLeerHTML(){
    '<div><h4>Tono</h4><p>Va de −100 a +100. Negativo significa que hay más noticias desfavorables que favorables. Cerca de 0 es neutral.</p></div>'+
    '<div><h4>Periodo anterior</h4><p>Las flechas comparan con el bloque de tiempo justo antes, de igual duración. Si miras 24 h, compara con las 24 h previas.</p></div>'+
    '<div><h4>Focos</h4><p>Son los 7 grandes temas: educación, economía, tecnología, seguridad, política, salud y energía. Haz clic en uno para ver solo ese tema.</p></div>'+
-   '<div><h4>¿De dónde salen los datos?</h4><p>De los canales directos de los medios, cada 5 minutos, y de Google Noticias, cada 30. La clasificación es automática y sirve como orientación, no reemplaza una lectura editorial.</p></div></div>';
+   '<div><h4>¿De dónde salen los datos?</h4><p>De los canales directos de los medios y de Google Noticias, con un margen de unos 30 minutos. La clasificación es automática y sirve como orientación, no reemplaza una lectura editorial.</p></div></div>';
 }
 
 /* ====================== por qué es grave ====================== */
