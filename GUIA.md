@@ -95,7 +95,7 @@ Sin cruce por ahora: La FM e Infobae (casi ninguno de sus titulares en Google ap
 
 1. Crea un proyecto de Apps Script independiente en tu Drive.
 2. Pega `apps_script/Codigo.gs`, `apps_script/Correo.gs` y `apps_script/Tablero.html` con esos mismos nombres. En "Configuración del proyecto" activa "Mostrar el archivo de manifiesto" y pega `apps_script/appsscript.json`.
-3. Propiedades del proyecto: `SHEET_ID`, `GITHUB_TOKEN` (token de grano fino con permiso de Actions solo en este repositorio), `ADMIN_USER` y, si se quiere, `ADMIN_CORREO`. El resto de propiedades las crea el propio código.
+3. Propiedades del proyecto: `SHEET_ID`, `GITHUB_TOKEN` (token de grano fino con permiso de Actions solo en este repositorio) y, si se quiere, `ADMIN_CORREO` para recibir los avisos del sistema. El resto de propiedades las crea el propio código.
 4. Implementar, Nueva implementación, App web. Ejecutar como: yo. Acceso: cualquiera.
 5. Para publicar un cambio sin cambiar la URL: Implementar, Administrar las implementaciones, Editar, Versión, Nueva versión, Implementar.
 
