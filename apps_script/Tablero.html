@@ -1034,7 +1034,7 @@ body.light .ticker .mov{color:#1D2B3A}body.light .v6nav button{color:#1D2B3A}
     <nav class="tabs" id="tabs"></nav>
     <section class="barra" id="barra"></section>
     <main id="vista"><div class="cargando"><div><i></i>Cargando el radar…</div></div></main>
-    <footer class="pie21"><span>Radar Noticias Colombia <span id="verTab" title="Compilación be3b83d">v1.0</span> <span class="by30">by Andrés Palma</span></span><span>Sin ideología ni partido. Fuentes: medios verificados, Policía Nacional y SECOP II.</span></footer>
+    <footer class="pie21"><span>Radar Noticias Colombia <span id="verTab" title="Compilación aa3580f">v1.1</span> <span class="by30">by Andrés Palma</span></span><span>Sin ideología ni partido. Fuentes: medios verificados, Policía Nacional y SECOP II.</span></footer>
   </div>
 </div>
 <div id="tip"></div><div id="velo" role="dialog" aria-modal="true" aria-labelledby="veloT"><div class="cajam"><div class="ico">⤓</div><h3 id="veloT">Descarga disponible con cuenta completa</h3><p>Puedes ver el boletín completo con tus filtros. Para descargarlo en PDF o PNG, pide una cuenta completa y te la activamos.</p><div class="acc"><a class="btn pri" id="veloPedir" href="#">Pedir cuenta completa</a><button class="btn" id="veloVer" type="button">Ver el boletín</button></div></div></div>
@@ -1115,9 +1115,32 @@ function lt(x){return String(x==null?'':x).replace(/[<>]/g,'').slice(0,400)}
 function toObj(a){var cat=lt(a[1]),url=String(a[15]||'');if(CATS.indexOf(cat)<0)cat=CATALOGO.mapeo[cat]||'Otros temas';var tam=lt(a[18]),img=(CATALOGO.sinFoto||[]).indexOf(lt(a[4]))>=0?'':String(a[19]||'');return{img:/^https:\/\/[^\s"'<>]+$/.test(img)?img:'',g:GRUPO_DE[cat]||'Otros temas',tipo:lt(a[17])||'noticia',tam:CATS.indexOf(tam)>=0?tam:'',ts:Number(a[0])||0,cat:cat,sub:SUBALIAS[a[2]]||lt(a[2])||'Otros temas',t:lt(a[3]),src:lt(a[4]),act:lt(a[5]),crit:Math.max(1,Math.min(5,Math.round(Number(a[6])||1))),sent:Number(a[7])||0,amb:lt(a[8]),iso:lt(a[9]),dep:lt(a[10]),ciu:lt(a[11]),lat:Number(a[12])||0,lon:Number(a[13])||0,kw:lt(a[14]),url:/^https?:\/\//i.test(url)?url:''}}
 // Leer datos se puede repetir sin riesgo: si la conexión falla, se intenta dos veces más antes de avisar.
 function api(a,ex,n){
+  if(ENVIT[a]&&!ex&&!n)return deVitrina(a,ENVIT[a]).catch(function(){return api1(a)});
   n=n||0;return api1(a,ex).catch(function(e){if(a!=='datos'||n>1)throw e;return new Promise(function(r){setTimeout(r,1500*(n+1))}).then(function(){return api(a,ex,n+1)})});
 }
+/* La vitrina: copia de los datos que GitHub sirve como archivo (vitrina.py). Abre al instante y no gasta el cupo de Apps Script.
+   Si falta, está vieja o no cuadra, todo sigue por la API como siempre. */
+var VIT='/radar-noticias-colombia/',ENVIT={hechos:90,prediccion:120,cifras:90},GRACIA=45;
+function deVitrina(nombre,maxMin){
+  if(ADMIN||DEMO)return Promise.reject(new Error('sin vitrina'));
+  var c=typeof AbortController==='function'?new AbortController():null,t=setTimeout(function(){if(c)c.abort()},7000);
+  return fetch(VIT+nombre+'.json',{cache:'no-cache',credentials:'omit',signal:c?c.signal:undefined}).then(function(r){
+    if(!r.ok)throw new Error('vitrina '+r.status);
+    var d=Date.parse(r.headers.get('date')||'')||Date.now();
+    return r.json().then(function(j){clearTimeout(t);j.reloj=Math.abs(d-Date.now())>120e3?d-Date.now():0;if(maxMin&&!(j.ahora>0&&d-j.ahora<maxMin*60e3))throw new Error('vitrina vieja');return j});
+  }).catch(function(e){clearTimeout(t);throw e});
+}
+// Notas y enlaces viajan en dos archivos de la misma versión; si uno se renovó en el intermedio, no se mezclan.
+function armarVitrina(n,e){
+  if(!n||!e||n.v!==e.v||!n.cols||e.url.length!==n.cols[0].length)throw new Error('vitrina incompleta');
+  var c=n.cols.slice();c[15]=e.url;c[19]=e.img;
+  return{ok:true,ultima:n.ultima,idUlt:n.idUlt,ahora:Date.now()+(n.reloj||0),corte:n.ahora,horas:n.horas,etl:n.etl,vitrina:1,filas:c[0].map(function(_,i){return c.map(function(x){return x[i]})})};
+}
+function notasVitrina(h){return Promise.all([deVitrina('n'+h,GRACIA),deVitrina('e'+h)]).then(function(x){return armarVitrina(x[0],x[1])})}
+// Sin sesión todavía (Apps Script lento o caído al abrir): se pide una cuando haga falta.
+function sesionPublica(){return sesionPublica.p||(sesionPublica.p=fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({a:'publico'})}).then(function(r){return r.json()}).then(function(j){if(!j.ok)throw new Error(j.error||'Sin sesión');R.t=j.t;R.exp=j.exp;sesionPublica.p=null}).catch(function(e){sesionPublica.p=null;throw e}))}
 function api1(a,ex){
+  if(!R.t)return sesionPublica().then(function(){return api1(a,ex)});
   var cuerpo=Object.assign({a:a,t:R.t},ex||{});
   return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(cuerpo)}).then(function(r){return r.json()}).then(function(j){
     if(!j.ok&&(j.codigo==='sesion'))fin(true);
@@ -1127,11 +1150,14 @@ function api1(a,ex){
 // Los datos llegan comprimidos (gzip en base64): pesan cerca de una cuarta parte. Navegadores viejos reciben JSON plano. La primera carga de 48 horas ya viene con la página (R.pre).
 var GZ=typeof DecompressionStream==='function'&&typeof Blob==='function'&&!!Blob.prototype.stream;
 function desempacar(b64){var bin=atob(b64),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text().then(JSON.parse)}
-function cargar(horas){
-  var j0=R.pre&&R.pre.ok&&R.pre.gz&&GZ&&horas===48?R.pre:null;R.pre=null;return(j0?Promise.resolve(j0):api('datos',GZ?{horas:horas,gz:1}:{horas:horas})).then(function(j){
+function cargar(horas,soloApi){
+  var j0=R.pre||window.__PRE__;R.pre=null;try{window.__PRE__=null}catch(e){}
+  if(!(j0&&j0.ok&&horas===48&&!soloApi&&(j0.filas||j0.gz&&GZ)))j0=null;
+  var porApi=function(){return api('datos',GZ?{horas:horas,gz:1}:{horas:horas})};
+  return(j0?Promise.resolve(j0):!soloApi&&(horas===48||horas===96)?notasVitrina(horas).catch(porApi):porApi()).then(function(j){
     if(!j.ok)throw new Error(j.error||'Sin datos');
     return(j.gz?desempacar(j.gz):Promise.resolve(j.filas||[])).then(function(filas){
-      S.rows=filas.map(toObj);S.ultima=j.ultima;S.idUlt=j.idUlt||'';S.hCarga=horas;S.off=j.ahora-Date.now();S.cargado=true;S.etl=j.etl||S.etl||null;S.ultRef=Date.now();S.cargaT=Date.now();
+      S.rows=filas.map(toObj);S.ultima=j.ultima;S.idUlt=j.idUlt||'';S.hCarga=horas;S.off=j.ahora-Date.now();S.corteD=j.corte||j.ahora;S.cargado=true;if(j.vitrina)setTimeout(refrescar,400);S.etl=j.etl||S.etl||null;S.ultRef=Date.now();S.cargaT=Date.now();
     });
   });
 }
@@ -1143,18 +1169,22 @@ function refrescar(){
 function refrescar1(){
   // Cada 30 minutos se recarga todo (sale comprimido y de la caché): así llegan también las fotos y los enlaces
   // directos que el recolector agrega a noticias que ya estaban en pantalla.
-  if(Date.now()-(S.cargaT||0)>30*60e3){S.ultRef=Date.now();return cargar(S.hCarga).then(function(){pintar();marcaVivo(true)}).catch(function(){marcaVivo(false)})}
+  if(Date.now()-(S.cargaT||0)>30*60e3){S.ultRef=Date.now();return cargar(S.hCarga).then(function(){return refrescar1()}).then(function(){pintar();marcaVivo(true)}).catch(function(){marcaVivo(false)})}
   S.ultRef=Date.now();
   return api('datos',{desde:S.ultima,idUlt:S.idUlt||'',horas:S.hCarga}).then(function(j){
     if(!j.ok)return;
     if(j.etl)S.etl=j.etl;
-    if(j.reset){return cargar(S.hCarga).then(pintar)}
-    S.off=j.ahora-Date.now();
+    if(j.reset){return cargar(S.hCarga,true).then(pintar)}
+    S.off=j.ahora-Date.now();S.corteD=j.ahora;
     if(j.ultima){S.ultima=j.ultima;S.idUlt=j.idUlt||S.idUlt}
     if(j.filas&&j.filas.length){j.filas.forEach(function(a){S.rows.push(toObj(a))});
       var corte=now()-S.hCarga*H;S.rows=S.rows.filter(function(r){return r.ts>=corte});pintar()}
     marcaVivo(true);
-  }).catch(function(){marcaVivo(false)});
+  }).catch(function(){
+    // La API no respondió: si hay una copia más nueva en la vitrina, se usa y el radar sigue al día.
+    var h=S.hCarga;if(h!==48&&h!==96){marcaVivo(false);return}
+    return notasVitrina(h).then(function(j){if(j.corte>(S.corteD||0)&&S.hCarga===h){S.rows=j.filas.map(toObj);S.ultima=j.ultima;S.idUlt=j.idUlt;S.corteD=j.corte;S.etl=j.etl||S.etl;pintar()}marcaVivo(true)}).catch(function(){marcaVivo(false)});
+  });
 }
 function asegurar(h){var nec=Math.min(ADMIN?336:96,Math.max(48,h*2));if(S.hCarga>=nec)return Promise.resolve();return cargar(nec)}
 
@@ -7584,9 +7614,10 @@ function seccion25(t, s) { return '<div class="se25"><h2>' + t + '</h2><p>' + s 
 /* Cuatro cifras arriba: se leen de un vistazo y el texto de abajo solo las completa. */
 function cifrasClave25(hs, hp, extra) {
   var ns = notas20(hs), v = hs.filter(function (h) { return h.medios >= 2; }).length, p = hp.length || null;
+  var dp = p ? Math.round((hs.length - p) / p * 100) : 0, pc = dp ? '; ahora hay un ' + fN(Math.abs(dp)) + ' % ' + (dp > 0 ? 'más' : 'menos') : '';
   var k = function (v, t, c) { return '<div><b' + (c ? ' class="' + c + '"' : '') + '>' + v + '</b><span>' + t + '</span></div>'; };
   return '<div class="k25">' + k(fN(hs.length), 'noticias distintas') + k(fN(nMedios20(ns)), 'medios que publicaron') +
-    (p == null ? k('—', 'aún sin datos anteriores para comparar') : k(fN(hp.length), periodo21() === 'últimas 24 horas' ? 'hubo el día anterior' : 'hubo en las ' + periodo21().replace(/^últimas /, '') + ' anteriores')) +
+    (p == null ? k('—', 'aún sin datos anteriores para comparar') : k(fN(hp.length), periodo21() === 'últimas 24 horas' ? 'hubo el día anterior' + pc : 'hubo en las ' + periodo21().replace(/^últimas /, '') + ' anteriores' + pc)) +
     (extra || k(fN(v), 'salieron en dos o más medios')) + '</div>';
 }
 
@@ -8978,13 +9009,11 @@ tiempo21 = (function (base) {
   var f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap'; document.head.appendChild(f);
 })();
 
-/* Comparación en palabras de todos los días: cuántas hubo en el lapso anterior, con la cifra a la vista en vez de un porcentaje. */
+/* Comparación en palabras de todos los días: cuántas hubo en el lapso anterior, con la cifra a la vista y al lado el porcentaje. */
 function antes36(n, ant) {
   if (!ant) return '';
-  var h = S.f.h, dif = (n - ant) / ant * 100, cuando = h === 24 ? 'el día anterior' : h === 48 ? 'los dos días anteriores' : 'las ' + h + ' horas anteriores', c = '<b>' + fN(ant) + '</b>';
-  if (n === ant) return 'Es la misma cantidad que ' + cuando + '.';
-  if (Math.abs(dif) < 5) return 'Es casi lo mismo que ' + cuando + ', cuando hubo ' + c + '.';
-  return 'Son ' + (dif > 0 ? 'más' : 'menos') + ' que ' + cuando + ', cuando hubo ' + c + '.';
+  var h = S.f.h, dif = Math.round((n - ant) / ant * 100), cuando = h === 24 ? 'El día anterior' : h === 48 ? 'En los dos días anteriores' : 'En las ' + h + ' horas anteriores';
+  return cuando + ' hubo <b>' + fN(ant) + '</b>; ahora ' + (dif ? 'hay un <b>' + fN(Math.abs(dif)) + '\u00a0% ' + (dif > 0 ? 'más' : 'menos') + '</b>.' : 'hay casi las mismas.');
 }
 /* Qué está elegido: todos los temas, un tema grande, un subtema o varios. */
 function foco36() {
@@ -9657,6 +9686,149 @@ function elegir40(i) {
   document.head.appendChild(st);
   // Quien pidió menos movimiento en su equipo ve el logo quieto
   if (matchMedia('(prefers-reduced-motion:reduce)').matches) $$('.lgv').forEach(function (g) { g.pauseAnimations(); });
+})();
+
+/* ================= v1.1 · En vivo: lo que va llegando, minuto a minuto =================
+   «Noticias» es la biblioteca: ordena por tema y por cuántos medios cuentan algo. «En vivo» es la fila de llegada, para
+   quien necesita estar al tanto. Cada noticia sale una vez, a la hora en que se publicó primero, y no se mueve
+   nada mientras la persona lee: lo nuevo espera en un botón. Lo que alguien sigue se guarda solo en su navegador. */
+var L41 = { sabe: null, nuevas: {}, pausa: false, tope: 60, solo: '', sigo: [], avisos: false, avisadas: {}, tv: false, sinVer: 0 };
+(function () {
+  try { var g = JSON.parse(localStorage.getItem('rn_sigo') || '{}'); L41.sigo = (g.l || []).filter(function (x) { return typeof x === 'string' && x.length > 1; }).slice(0, 15).map(lt); L41.avisos = !!g.a; } catch (e) { /* sin guardado */ }
+  if (!('Notification' in window) || Notification.permission !== 'granted') L41.avisos = false;
+})();
+TABS.splice(1, 0, ['vivo', 'En vivo']);
+VISTA_NOM.vivo = 'En vivo'; ABRE22.vivo = 'En vivo';
+LINEA37.noticias.v.splice(1, 0, 'vivo'); LINEA37.todo.v.splice(1, 0, 'vivo');
+ICO.vivo = '<circle cx="12" cy="12" r="2.500"/><path d="M7.800 16.200a6 6 0 0 1 0-8.400M16.200 7.800a6 6 0 0 1 0 8.400M4.900 19.100a10 10 0 0 1 0-14.200M19.100 4.900a10 10 0 0 1 0 14.200"/>';
+
+function guardar41() { try { localStorage.setItem('rn_sigo', JSON.stringify({ l: L41.sigo, a: L41.avisos })); } catch (e) { /* sin guardado */ } }
+function clave41(r) { return r.src + '|' + r.t; }
+/* Busca en el titular y en el lugar del hecho, por comienzo de palabra: «eps» no debe encontrar «reposición». */
+function habla41(t, r) { var x = ' ' + normT(r.t + ' ' + lugarDe20(r)).replace(/[^a-z0-9ñ]+/g, ' '); return normT(t).split(/[^a-z0-9ñ]+/).filter(Boolean).every(function (w) { return x.indexOf(' ' + w) >= 0; }); }
+function sigue41(r) { for (var i = 0; i < L41.sigo.length; i++) if (habla41(L41.sigo[i], r)) return L41.sigo[i]; return ''; }
+function delHilo41(h, t) { return h.rs.some(function (r) { return habla41(t, r); }); }
+/* Qué llegó desde la última vez. La primera carga no cuenta como novedad. */
+function llegadas41() {
+  if (S.rango35) return;
+  var ya = L41.sabe, hoy = {}, n = [];
+  S.rows.forEach(function (r) { var k = clave41(r); if (!ya || !ya[k]) { if (ya && now() - r.ts < 6 * H) n.push(r); } hoy[k] = 1; });
+  // Al entrar por la copia rápida, lo que completa la API un instante después tampoco es novedad.
+  if (!ya || Date.now() - L41.desde < 6000) { L41.sabe = hoy; L41.desde = L41.desde || Date.now(); return; }
+  if (!n.length) return;
+  L41.sabe = hoy;
+  n.forEach(function (r) { L41.nuevas[clave41(r)] = Date.now(); });
+  if (document.hidden) { L41.sinVer += n.length; titulo41(); }
+  if (L41.avisos) n.filter(sigue41).slice(0, 3).forEach(function (r) { var k = clave41(r); if (L41.avisadas[k]) return; L41.avisadas[k] = 1; try { var a = new Notification('Sobre ' + sigue41(r), { body: r.t + '\n' + r.src, tag: k }); a.onclick = function () { window.focus(); if (url20(r)) window.open(url20(r), '_blank', 'noopener'); }; } catch (e) { /* algunos celulares no lo permiten */ } });
+}
+function titulo41() { document.title = (L41.sinVer ? '(' + (L41.sinVer > 99 ? '99+' : L41.sinVer) + ') ' : '') + 'Radar Noticias Colombia'; }
+function tramo41(ts) {
+  var m = (now() - ts) / 6e4; if (m < 15) return 'Hace un momento'; if (m < 60) return 'En la última hora';
+  var h = hhmm(ts).slice(0, 2), ayer = bog35(ts) !== bog35(now()); return (ayer ? 'Ayer, d' : 'D') + 'e ' + h + ':00 a ' + pad((+h + 1) % 24) + ':00';
+}
+function pulso41(hs) {
+  var t = now(), c = [], i; for (i = 0; i < 18; i++) c.push(0);
+  notas20(hs).forEach(function (r) { var k = 17 - Math.floor((t - r.ts) / 6e5); if (k >= 0 && k < 18) c[k]++; });
+  var mx = Math.max.apply(null, c.concat([1]));
+  return '<div class="pu41" role="img" aria-label="Publicaciones cada diez minutos en las últimas tres horas">' + c.map(function (v, k) { var f = t - (17 - k) * 6e5; return '<i style="height:' + Math.max(6, v / mx * 100).toFixed(0) + '%"' + et21(hhmm(f - 6e5) + ' a ' + hhmm(f), pl20(v, 'publicación', 'publicaciones')) + '></i>'; }).join('') + '</div><div class="pe41"><span>hace 3 horas</span><span>ahora</span></div>';
+}
+function fila41(h) {
+  var r = h.r, u = url20(r), l = lugarDe20(r), s = L41.sigo.filter(function (t) { return delHilo41(h, t); })[0], nu = h.rs.some(function (x) { return Date.now() - (L41.nuevas[clave41(x)] || 0) < 90e3; });
+  return '<li class="' + (nu ? 'nu41 ' : '') + (s ? 'si41' : '') + '"><time>' + hhmm(h.t0) + '</time><i style="background:' + (COLG[GRUPO_DE[r.cat]] || '#AAB4BF') + '" title="' + esc(GRUPO_DE[r.cat] || '') + '"></i><div>' +
+    (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(r.t) + '</a>' : '<b>' + esc(r.t) + '</b>') +
+    '<small>' + esc(r.src) + (h.medios > 1 ? ' y ' + (h.medios === 2 ? 'otro medio' : fN(h.medios - 1) + ' medios más') : '') + (l ? ', ' + esc(l) : '') + (h.crit >= 4 ? ' <em class="gr41">Grave</em>' : '') + (s ? ' <em class="sg41">' + esc(s) + '</em>' : '') + '</small></div></li>';
+}
+VISTAS.vivo = function () {
+  var f0 = S.f.h, todas; if (f0 < 24) S.f.h = 24;
+  try { todas = unicas20(); } finally { S.f.h = f0; }
+  todas = todas.slice().sort(function (a, b) { return b.t0 - a.t0; });
+  var solo = L41.solo && (L41.solo === '*' ? L41.sigo : [L41.solo]), ver = solo ? todas.filter(function (h) { return solo.some(function (t) { return delHilo41(h, t); }); }) : todas;
+  // Mientras se lee más abajo, o en pausa, lo que llega no empuja la lista: se anuncia y espera.
+  var leyendo = L41.pausa || !L41.tv && window.scrollY > 260, esp = 0;
+  if (leyendo && L41.vistas) { var v = L41.vistas; ver = ver.filter(function (h) { var ok = h.rs.some(function (r) { return v[clave41(r)]; }); if (!ok) esp++; return ok; }); }
+  else { L41.vistas = {}; todas.forEach(function (h) { h.rs.forEach(function (r) { L41.vistas[clave41(r)] = 1; }); }); }
+  L41.espera = esp;
+  var hora = notas20(todas).filter(function (r) { return now() - r.ts < H; }).length, ult = todas.length ? Math.max.apply(null, todas.slice(0, 40).map(function (h) { return h.t0; })) : 0, lista = '', tr = '';
+  ver.slice(0, L41.tv ? 9 : L41.tope).forEach(function (h) { var t = tramo41(h.t0); if (t !== tr) { lista += (tr ? '</ol>' : '') + '<h3 class="tr41">' + t + '</h3><ol class="li41">'; tr = t; } lista += fila41(h); });
+  lista += tr ? '</ol>' : '<p class="va41">' + (solo ? 'En las últimas 24 horas no ha salido nada sobre ' + esc(L41.solo === '*' ? 'lo que sigues' : L41.solo) + '. Si aparece, lo verás aquí.' : 'No hay noticias con estos filtros.') + '</p>';
+  var crece = todas.filter(function (h) { return h.medios > 1 && h.rs.filter(function (r) { return now() - r.ts < 2 * H; }).length > 1; }).map(function (h) { return [h, h.rs.filter(function (r) { return now() - r.ts < 2 * H; }).length]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 5);
+  var bt = function (id, on, a, b) { return '<button type="button" data-b41="' + id + '" aria-pressed="' + !!on + '" class="' + (on ? 'on' : '') + '">' + (on ? b : a) + '</button>'; };
+  var sg = L41.sigo.map(function (t) { var hs = todas.filter(function (h) { return delHilo41(h, t); }); return '<li><button type="button" data-s41="' + esc(t) + '" class="' + (L41.solo === t ? 'on' : '') + '" aria-pressed="' + (L41.solo === t) + '"><b>' + esc(t) + '</b><span>' + (hs.length ? pl20(hs.length, 'noticia', 'noticias') + ', la última ' + haceTxt(hs[0].t0) : 'Nada en 24 horas') + '</span></button><button type="button" class="x41" data-x41="' + esc(t) + '" aria-label="Dejar de seguir ' + esc(t) + '">×</button></li>'; }).join('');
+  return '<div class="h37 h41"><div><h1>En vivo</h1><p>' + (ult ? 'La última noticia salió <b data-h41="' + ult + '">' + haceTxt(ult) + '</b>. En la última hora hubo <b>' + fN(hora) + '</b> publicaciones.' : 'Esperando noticias.') + ' Esto se actualiza solo.</p></div>' +
+    '<div class="bo41">' + bt('pausa', L41.pausa, 'Pausar', 'Seguir en vivo') + bt('tv', L41.tv, 'Pantalla completa', 'Salir') + '</div></div>' +
+    '<div class="re41"><b>' + (L41.pausa ? 'En pausa' : 'En vivo') + '</b><time id="rj41">' + hhmm(now()) + '</time></div>' +
+    '<div class="g41"><section class="pz21 co41" aria-live="off"><button type="button" class="ll41" data-b41="ver"' + (esp ? '' : ' hidden') + '>' + (esp === 1 ? '1 noticia nueva' : fN(esp) + ' noticias nuevas') + '</button>' +
+    (solo ? '<div class="fi41">Solo ' + esc(L41.solo === '*' ? 'lo que sigues' : L41.solo) + ' <button type="button" class="q37" data-s41="">Ver todo</button></div>' : '') + lista +
+    (!L41.tv && ver.length > L41.tope ? '<button type="button" class="ma41" data-b41="mas">Ver anteriores</button>' : '') + '</section><aside>' +
+    '<section class="pz21 lq41"><h3>Lo que sigues</h3><p class="sb21">Una empresa, una persona, un lugar o un tema. Se guarda solo en este navegador.</p><form id="fo41"><input id="q41" maxlength="50" autocomplete="off" placeholder="Sigue algo: Ecopetrol, Soacha…" aria-label="Qué quieres seguir"><button type="submit">Seguir</button></form>' +
+    (sg ? '<ul>' + sg + '</ul>' : '') + (L41.sigo.length ? '<div class="pi41">' + (L41.sigo.length > 1 ? '<button type="button" class="q37" data-s41="*">' + (L41.solo === '*' ? 'Viendo solo lo que sigues' : 'Ver solo lo que sigues') + '</button>' : '') + ('Notification' in window ? '<button type="button" class="q37" data-b41="avisos">' + (L41.avisos ? 'Quitar avisos' : 'Avisarme cuando salga algo') + '</button>' : '') + '</div>' + (L41.avisos ? '<p class="sb21 no41">Los avisos llegan mientras esta pestaña siga abierta.</p>' : '') : '') + '</section>' +
+    '<section class="pz21"><h3>Ritmo de las últimas 3 horas</h3>' + pulso41(todas) + '</section>' +
+    (crece.length ? '<section class="pz21"><h3>Lo que más se está contando</h3><p class="sb21">Noticias que varios medios publicaron en las últimas 2 horas.</p><ol class="l37">' + crece.map(function (x) { var u = url20(x[0].r); return '<li>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' : '<span>') + esc(x[0].r.t) + (u ? '</a>' : '</span>') + '<small>' + fN(x[0].medios) + ' medios, desde las ' + hhmm(x[0].t0) + '</small></li>'; }).join('') + '</ol></section>' : '') + '</aside></div>';
+};
+function tv41(on) {
+  L41.tv = on; document.body.classList.toggle('tv41', on);
+  try { if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () { /* se queda en la ventana */ }); else if (!on && document.fullscreenElement) document.exitFullscreen().catch(function () { /* ya salió */ }); } catch (e) { /* sin pantalla completa */ }
+  window.scrollTo(0, 0); pintar();
+}
+(function () {
+  var st = document.createElement('style');
+  st.textContent = 'body[data-v="vivo"] .pe37{display:none}.h41{align-items:center;flex-wrap:wrap}.bo41{display:flex;gap:8px;flex:none}.bo41 button,.ma41{border:0;border-radius:12px;background:var(--panel);color:var(--ink);font:600 14px var(--sans);height:42px;padding:0 17px;cursor:pointer}.bo41 button:hover,.ma41:hover{background:var(--panel2)}.bo41 button.on{background:#A5C8E8;color:#1D2B3A}.bo41 button:focus-visible,.g41 button:focus-visible,.li41 a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}' +
+    '.g41{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(290px,1fr);gap:16px;align-items:start}.g41 .pz21{margin:0 0 16px}.g41 aside{position:sticky;top:82px}.co41{min-height:60vh;padding-top:8px!important}' +
+    '.tr41{margin:18px 0 4px!important;font:600 13.5px var(--sans)!important;letter-spacing:0!important;color:var(--dim)}.li41{list-style:none;margin:0;padding:0}.li41 li{display:grid;grid-template-columns:46px 9px minmax(0,1fr);gap:0 12px;padding:11px 10px;margin:0 -10px;border-radius:12px;align-items:start}.li41 li+li{margin-top:1px}.li41 li:hover{background:var(--panel2)}' +
+    '.li41 time{font:500 14px/1.5 var(--sans);color:var(--dim);font-variant-numeric:tabular-nums}.li41 i{width:9px;height:9px;border-radius:50%;margin-top:7px}.li41 a,.li41 div>b{font:600 15.5px/1.42 var(--sans);color:var(--ink);text-decoration:none;overflow-wrap:anywhere}.li41 a:hover{color:var(--acc);text-decoration:underline}.li41 small{display:block;margin-top:2px;font:400 13.5px/1.45 var(--sans);color:var(--dim)}' +
+    '.gr41,.sg41{font-style:normal;font-weight:600;font-size:12.5px;border-radius:7px;padding:1px 7px;margin-left:4px;white-space:nowrap}.gr41{color:var(--ale);background:rgba(208,110,90,.12)}.sg41{color:var(--ladoh);background:var(--lado)}body:not(.light) .sg41{background:var(--line2)}.li41 .si41{background:rgba(var(--accrgb),.08)}' +
+    '.nu41{animation:llega41 .5s ease-out,luz41 12s ease-out}@keyframes llega41{from{opacity:0;transform:translateY(-10px)}}@keyframes luz41{0%,35%{background:var(--lado)}100%{background:transparent}}body:not(.light) .nu41{animation-name:llega41,luz41n}@keyframes luz41n{0%,35%{background:var(--line2)}100%{background:transparent}}' +
+    '.ll41{position:sticky;top:78px;z-index:5;display:block;margin:8px auto 0;border:0;border-radius:20px;background:#3E78AB;color:#fff;font:600 14px var(--sans);padding:10px 20px;cursor:pointer;box-shadow:0 10px 24px -10px rgba(29,43,58,.5)}.ll41[hidden]{display:none}.fi41{display:flex;gap:12px;align-items:baseline;margin:12px 0 0;font:600 14.5px var(--sans);color:var(--ink)}.fi41 .q37,.pi41 .q37{margin:0}.ma41{display:block;margin:18px auto 4px;background:var(--panel2)}.va41{margin:26px 0;font:400 15px/1.5 var(--sans);color:var(--mute)}' +
+    '.lq41 form{display:flex;gap:6px;margin:12px 0 0}.lq41 input{flex:1;min-width:0;height:42px;border:0;border-radius:12px;background:var(--panel2);color:var(--ink);font:500 14.5px var(--sans);padding:0 13px}.lq41 form button{border:0;border-radius:12px;background:#3E78AB;color:#fff;font:600 14px var(--sans);padding:0 16px;cursor:pointer}.lq41 ul{list-style:none;margin:12px 0 0;padding:0}.lq41 li{display:flex;align-items:center;border-radius:12px}.lq41 li:hover{background:var(--panel2)}.lq41 li button:first-child{all:unset;flex:1;min-width:0;cursor:pointer;padding:9px 11px;border-radius:12px}.lq41 li button.on{background:var(--lado)}body:not(.light) .lq41 li button.on{background:var(--line2)}.lq41 li b{display:block;font:600 14.5px var(--sans);color:var(--ink);overflow-wrap:anywhere}.lq41 li span{font:400 13px var(--sans);color:var(--dim)}.x41{border:0;background:none;color:var(--dim);font:400 20px/1 var(--sans);width:38px;height:38px;cursor:pointer}.pi41{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px}.no41{margin:8px 0 0!important}' +
+    '.pu41{display:flex;align-items:flex-end;gap:3px;height:84px;margin-top:14px}.pu41 i{flex:1;border-radius:4px 4px 0 0;background:var(--cal)}.pu41 i:last-child{background:var(--ale)}.pe41{display:flex;justify-content:space-between;margin-top:6px;font:400 12.5px var(--sans);color:var(--dim)}.re41{display:none}' +
+    // Pantalla completa: para dejarla en un televisor de la oficina
+    'body.tv41{padding-left:0!important}.tv41 .la37,.tv41 .top,.tv41 #bnav,.tv41 .pie21,.tv41 #barra,.tv41 .lq41,.tv41 .avd20{display:none!important}.tv41 .cuerpo{margin:0!important;max-width:none!important;padding:3vh 3vw!important}.tv41 #app{padding-left:0!important;margin-left:0!important;grid-template-columns:minmax(0,1fr)!important}.tv41 .h41 p{display:none}.tv41 .h41{margin:0}.tv41 .h41 h1{display:none}.tv41 .bo41{margin-left:auto;opacity:.35;transition:opacity .2s}.tv41 .bo41:hover,.tv41 .bo41:focus-within{opacity:1}.tv41 .re41{display:flex;align-items:baseline;gap:22px;margin:-42px 0 2.4vh}.tv41 .re41 b{font:650 clamp(26px,2.6vw,54px)/1 var(--disp);color:var(--ink)}.tv41 .re41 time{font:500 clamp(24px,2.3vw,48px)/1 var(--disp);color:var(--dim);font-variant-numeric:tabular-nums}.tv41 .li41 a,.tv41 .li41 div>b{font-size:clamp(18px,1.55vw,34px);line-height:1.32}.tv41 .li41 small{font-size:clamp(14px,1.05vw,22px)}.tv41 .li41 time{font-size:clamp(16px,1.35vw,28px)}.tv41 .li41 li{grid-template-columns:clamp(54px,4.6vw,100px) 12px minmax(0,1fr);padding:1.15vh 10px}.tv41 .li41 i{width:12px;height:12px;margin-top:10px}.tv41 .g41 aside{top:0}.tv41 .co41{min-height:0}' +
+    '@media (max-width:1100px){.g41{grid-template-columns:minmax(0,1fr)}.g41 aside{position:static;display:contents}.g41 .lq41{order:-1}}@media (max-width:999px){.g41{gap:0}.lq41{padding:10px!important;margin-bottom:12px!important}.lq41 h3,.lq41 .sb21:not(.no41){display:none}.lq41 form{margin:0}.lq41 ul{margin-top:6px}.pi41{margin:8px 4px 2px}.h41 .bo41{width:100%}.bo41 button{flex:1;height:44px}.co41{padding-left:14px!important;padding-right:14px!important}.li41 li{grid-template-columns:42px 8px minmax(0,1fr);gap:0 10px}.li41 a,.li41 div>b{font-size:16px}.lq41 input{font-size:16px;height:46px}.ll41{top:66px}#bnav{overflow-x:auto;scrollbar-width:none}#bnav::-webkit-scrollbar{display:none}#bnav button{flex:1 0 58px!important;min-width:58px}.tv41 .re41{margin:0 0 14px}.tv41 .h41{position:fixed;right:14px;top:12px;z-index:9}.tv41 .h41 .bo41{width:auto}.tv41 [data-b41=pausa]{display:none}}@media (prefers-reduced-motion:reduce){.nu41{animation:none}}';
+  document.head.appendChild(st);
+  var pi = pintar;
+  pintar = function () {
+    if (S.cargado) llegadas41();
+    if (S.vista === 'vivo' && S.rango35) salir35();
+    // La vista se redibuja al llegar algo: lo que la persona está escribiendo no se pierde.
+    var q = document.getElementById('q41'), t = q && q.value, foco = q && document.activeElement === q, r = pi.apply(this, arguments), n = document.getElementById('q41');
+    if (n && t) n.value = t; if (n && foco) { n.focus({ preventScroll: true }); n.setSelectionRange(n.value.length, n.value.length); }
+    if (S.vista !== 'vivo' && L41.tv) tv41(false);
+    return r;
+  };
+  DESPUES.push(function () {
+    var b = document.querySelector('#bnav [data-tab="vivo"] span'); if (b) b.textContent = 'En vivo';
+    var on = document.querySelector('#bnav button.on'), nav = document.getElementById('bnav'); if (on && nav && nav.scrollWidth > nav.clientWidth && L41.nav !== S.vista) { L41.nav = S.vista; nav.scrollLeft = on.offsetLeft - nav.clientWidth / 2 + on.offsetWidth / 2; }
+  });
+  document.addEventListener('submit', function (e) {
+    if (e.target.id !== 'fo41') return; e.preventDefault();
+    var i = document.getElementById('q41'), t = lt(i.value).trim().replace(/\s+/g, ' ');
+    if (t.length < 3) { avisar('Escribe al menos tres letras'); return; }
+    if (L41.sigo.length >= 15) { avisar('Puedes seguir hasta 15. Quita uno para agregar otro.'); return; }
+    if (!L41.sigo.some(function (x) { return normT(x) === normT(t); })) { L41.sigo.push(t); guardar41(); }
+    i.value = ''; pintar();
+  });
+  document.addEventListener('click', function (e) {
+    var t = e.target, b; if (!t || !t.closest) return;
+    if ((b = t.closest('[data-x41]'))) { L41.sigo = L41.sigo.filter(function (x) { return x !== b.dataset.x41; }); if (L41.solo === b.dataset.x41 || !L41.sigo.length) L41.solo = ''; guardar41(); pintar(); return; }
+    if ((b = t.closest('[data-s41]'))) { L41.solo = L41.solo === b.dataset.s41 ? '' : b.dataset.s41; L41.tope = 60; L41.vistas = null; pintar(); return; }
+    if (!(b = t.closest('[data-b41]'))) return;
+    var q = b.dataset.b41;
+    if (q === 'pausa') { L41.pausa = !L41.pausa; if (!L41.pausa) window.scrollTo(0, 0); pintar(); }
+    else if (q === 'ver') { L41.pausa = false; window.scrollTo(0, 0); pintar(); }
+    else if (q === 'mas') { L41.tope += 60; pintar(); }
+    else if (q === 'tv') tv41(!L41.tv);
+    else if (q === 'avisos') {
+      if (L41.avisos) { L41.avisos = false; guardar41(); pintar(); return; }
+      Promise.resolve(Notification.requestPermission()).then(function (p) { L41.avisos = p === 'granted'; guardar41(); pintar(); if (p !== 'granted') avisar('Tu navegador tiene bloqueados los avisos para este sitio'); });
+    }
+  });
+  document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && L41.tv) tv41(false); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { L41.sinVer = 0; titulo41(); } });
+  // Los minutos corren solos. Con avisos encendidos se sigue consultando, más despacio, aunque la pestaña esté detrás.
+  setInterval(function () {
+    if (S.vista === 'vivo') { $$('[data-h41]').forEach(function (x) { x.textContent = haceTxt(+x.dataset.h41); }); var r = document.getElementById('rj41'); if (r) r.textContent = hhmm(now()); }
+    if (document.hidden && L41.avisos && L41.sigo.length && Date.now() - (S.ultRef || 0) > 170e3) refrescar();
+  }, 20e3);
 })();
 
 })();
