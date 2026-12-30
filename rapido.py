@@ -21,6 +21,8 @@ import noticias_etl as etl
 FILA_ESTADO = 10
 FILAS_RECIENTES = 12000  # unos cuatro días: los canales directos solo traen notas de las últimas 36 horas
 
+SEGUNDOS_FOTOS = 12      # tope para buscar la foto de las notas nuevas; lo que falte lo completa la vía completa
+
 
 def leer_recientes(hoja):
     """Id de toda la hoja, y titular y medio de las filas recientes. Basta para saber qué es nuevo."""
@@ -46,6 +48,10 @@ def vuelta(libro, ventanas=(48,)):
         return 0
     hoja = libro.worksheet(etl.HOJA_NOTICIAS)
     nuevas = etl.elegir_nuevas(notas, leer_recientes(hoja))
+    try:
+        etl.fotos_de_notas(nuevas, SEGUNDOS_FOTOS)
+    except Exception as ex:  # sin foto, la nota entra igual
+        print(f"Fotos no disponibles: {type(ex).__name__}: {str(ex)[:200]}")
     etl.agregar_filas(hoja, nuevas)
     seg = round(time.time() - t0)
     caidos = f" · sin respuesta: {', '.join(sorted(set(etl.CANALES_CAIDOS)))}" if etl.CANALES_CAIDOS else ""

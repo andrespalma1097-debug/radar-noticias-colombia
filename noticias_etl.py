@@ -36,6 +36,7 @@ import gspread
 from gspread.utils import ValueInputOption, ValueRenderOption
 
 import catalogos as cat
+import fotos
 
 ZONA = ZoneInfo("America/Bogota")
 # feedparser usa urllib sin tiempo límite: una fuente colgada no debe frenar toda la corrida.
@@ -319,7 +320,7 @@ def imagen_de_entrada(e):
         c = (c or "").replace("&amp;", "&").strip()
         if c.startswith("http://"):
             c = "https://" + c[7:]
-        if c.startswith("https://") and not re.search(r"logo|placeholder|default", c, re.I):
+        if c.startswith("https://") and not fotos.generica(c):
             return c[:900]
     return ""
 
@@ -926,13 +927,38 @@ def pedir(url, limite=600000):
 
 
 def og_image(url):
-    pagina = pedir(url, 400000)
-    m = (re.search(r"""<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']""", pagina)
-         or re.search(r"""<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']""", pagina))
-    img = html.unescape(m.group(1)).strip() if m else ""
-    if not img.startswith("https://") or re.search(r"logo|placeholder|default", img, re.I):
-        return ""
-    return img[:900]
+    return fotos.de_pagina(pedir(url, 400000), url)
+
+
+def fotos_de_notas(notas, segundos):
+    """Notas nuevas que llegaron sin foto: se lee la que declara la página del medio, antes de guardarlas."""
+    faltan = [n for n in notas if not str(n["imagen"]).startswith("https://")]
+    halladas = fotos.buscar([n["enlace"] for n in faltan], segundos, permitido, UA_RADAR)
+    for n in faltan:
+        if n["enlace"] in halladas:
+            n["imagen"] = halladas[n["enlace"]] or fotos.REVISADA
+    print(f"Fotos leídas en la nota: {sum(1 for f in halladas.values() if f)} de {len(faltan)} que llegaron sin foto")
+
+
+def fotos_pendientes(hoja, cols, segundos=90, dias=2):
+    """Lo mismo para las filas que ya están en la hoja, de la más nueva a la más vieja. Solo escribe la celda de la foto."""
+    hoy, filas = datetime.now(ZONA).date(), {}
+    for i in range(len(cols["enlace"]) - 1, -1, -1):
+        img, u = str(cols["imagen"][i] or ""), str(cols["enlace"][i])
+        if img.startswith("https://") or img == fotos.REVISADA or not fotos.candidata(u):
+            continue
+        dia = a_fecha(cols["fecha"][i])
+        if dia is not None and (hoy - dia).days <= dias:
+            filas.setdefault(u, []).append(i)
+    halladas = fotos.buscar(list(filas), segundos, permitido, UA_RADAR)
+    li, cambios = letra("imagen"), []
+    for u, f in halladas.items():
+        for i in filas[u]:
+            cols["imagen"][i] = f or fotos.REVISADA
+            cambios.append({"range": f"{li}{i + 2}", "values": [[cols["imagen"][i]]]})
+    for k in range(0, len(cambios), 1000):
+        hoja.batch_update(cambios[k:k + 1000], value_input_option=ValueInputOption.raw)
+    print(f"Fotos pendientes: {len(filas)} notas · {len(halladas)} leídas · {sum(1 for f in halladas.values() if f)} con foto")
 
 
 def fotos_por_sitemap(cols, max_por_medio=60):
@@ -1069,6 +1095,10 @@ def main():
     # La vía rápida pudo agregar filas mientras tanto: se relee para que cada foto caiga en su fila.
     cols = leer_columnas(hoja_n)
     poner_fotos_existentes(hoja_n, cols)
+    try:
+        fotos_pendientes(hoja_n, cols)
+    except Exception as e:  # las fotos nunca tumban la carga
+        print(f"Fotos pendientes no disponibles: {type(e).__name__}: {str(e)[:200]}")
     auditar(hoja_n, len(cols["id"]))
     actualizar_palabras(cols, hoja_p)
     marcar_estado(libro, 2, "noticias", f"{len(cols['id']) - antes} nuevas · {len(cols['id'])} en la hoja")
