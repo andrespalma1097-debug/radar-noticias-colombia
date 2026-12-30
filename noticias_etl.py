@@ -208,6 +208,10 @@ def armar(entrada, categoria, subcat, publicado=None):
     if categoria.startswith("@") or categoria.startswith("#"):
         iso = categoria[1:] if categoria.startswith("@") else None
         categoria = None
+    # La fecha de un canal directo la pone el medio. La de Google Noticias puede ser la de una reindexación.
+    if "news.google." in str(enlace) and cat.titular_viejo(titulo, publicado or fecha_publicacion(entrada)):
+        DESCARTES["Nota de archivo con fecha de hoy"] += 1
+        return None
     categoria, tambien = cat.decidir_foco(titulo, categoria)
     if not categoria:
         return None
@@ -444,7 +448,8 @@ def canales_directos():
 
 def leer_medios():
     """Notas de los canales directos de medios verificados (RSS y mapas de noticias), con enlace directo y foto."""
-    filas, limite, con_foto, por_medio = [], datetime.now(ZONA) - timedelta(hours=36), 0, Counter()
+    ahora = datetime.now(ZONA)
+    filas, limite, con_foto, por_medio = [], ahora - timedelta(hours=36), 0, Counter()
     for medio, tipo, entradas in canales_directos():
         for e in entradas:
             titulo = re.sub(r"\s+", " ", e.get("title", "")).strip()
@@ -452,7 +457,8 @@ def leer_medios():
                 continue
             entrada = {"title": titulo, "link": e.get("link"), "source": {"title": medio},
                        "published_parsed": e.get("published_parsed") or e.get("updated_parsed")}
-            if fecha_publicacion(entrada) < limite:
+            # Sin fecha no se sabe si es de hoy; con fecha futura, el medio la puso mal. Ninguna de las dos entra.
+            if not entrada["published_parsed"] or not limite <= fecha_publicacion(entrada) <= ahora + timedelta(hours=1):
                 continue
             fila = armar(entrada, "#medio", None)
             if fila:
@@ -748,8 +754,13 @@ def preparar_hoja(hoja, modo):
 
 def reparar(hoja, cols):
     """Arregla ids que la hoja volvió números y quita notas repetidas (mismo id, o mismo titular del mismo medio)."""
-    arreglos, borrar, ids, claves = [], [], set(), set()
+    arreglos, borrar, ids, claves, ajenas = [], [], set(), set(), 0
     for i in range(len(cols["id"])):
+        # Fuentes que se excluyeron después de haber entrado: salen también de la hoja.
+        if cat.fuente_excluida(cols["fuente"][i]):
+            borrar.append(i)
+            ajenas += 1
+            continue
         id_ = str(cols["id"][i])
         enlace = str(cols["enlace"][i])
         if not ID_OK.match(id_) and enlace.startswith("http"):
@@ -770,7 +781,7 @@ def reparar(hoja, cols):
     if borrar:
         borrar_filas(hoja, [i + 2 for i in borrar])
         cols = quitar_indices(cols, borrar)
-    print(f"Reparación: {len(vivos)} ids arreglados · {len(borrar)} filas repetidas quitadas")
+    print(f"Reparación: {len(vivos)} ids arreglados · {len(borrar) - ajenas} filas repetidas quitadas · {ajenas} de fuentes excluidas")
     return cols
 
 
@@ -886,6 +897,7 @@ def actualizar_palabras(cols, hoja_palabras):
 
 
 UA_RADAR = "RadarNoticias/1.0 (+https://andrespalma1097-debug.github.io/radar/)"
+ESPERA = 20  # segundos que se espera a un sitio antes de dejarlo
 
 
 def slug(texto):
@@ -896,7 +908,7 @@ def slug(texto):
 
 def pedir(url, limite=600000):
     req = urllib.request.Request(url, headers={"User-Agent": UA_RADAR})
-    with urllib.request.urlopen(req, timeout=20) as r:
+    with urllib.request.urlopen(req, timeout=ESPERA) as r:
         return r.read(limite).decode("utf-8", "replace")
 
 

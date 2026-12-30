@@ -836,9 +836,41 @@ _FUENTE_OFICIAL = re.compile(r"\b(?:alcaldia|gobernacion|gov\.co|ministerio|mins
     r"corte constitucional|corte suprema|consejo de estado|superintendencia|centro de informacion)")
 
 
+# Fuera aunque su nombre parezca de una entidad colombiana:
+# - gobiernos de otros países que Google Noticias mezcla (España, Chile y República Dominicana, vistos el 29 dic 2026);
+# - la Registraduría: Google Noticias reindexa su archivo y entrega notas de 2015 a 2022 con fecha de hoy
+#   (22 en cuatro días). Lo que anuncia de verdad llega por los medios.
+_FUENTE_EXCLUIDA = re.compile(r"^ministerio-interior$|republica dominicana|\bmma\b|ministerio del medio ambiente|^registraduria nacional")
+
+
+def fuente_excluida(fuente):
+    return bool(_FUENTE_EXCLUIDA.search(norm(fuente).strip()))
+
+
+_DIAS_SEM = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"]
+_MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
+_RX_FECHA_TITULAR = re.compile(r"\b(" + "|".join(_DIAS_SEM) + r")\s+(\d{1,2})\s+de\s+(" + "|".join(_MESES) + r")\b")
+
+
+def titular_viejo(titulo, publicado):
+    """True si el titular nombra un día que no cuadra con la fecha que trae la nota: «domingo 6 de noviembre» no
+    existió ni en 2026 ni en los años vecinos, así que la nota es de archivo. Sin fecha en el titular, no opina."""
+    m = _RX_FECHA_TITULAR.search(norm(titulo))
+    if not m:
+        return False
+    for a in (publicado.year - 1, publicado.year, publicado.year + 1):
+        try:
+            d = publicado.replace(year=a, month=_MESES.index(m.group(3)) + 1, day=int(m.group(2)))
+        except ValueError:
+            continue
+        if d.weekday() == _DIAS_SEM.index(m.group(1)) and abs((d - publicado).days) <= 120:
+            return False
+    return True
+
+
 def fuente_confiable(fuente):
     f = norm(fuente).strip()
-    if not f:
+    if not f or fuente_excluida(fuente):
         return False
     return f in FUENTES_VERIFICADAS or bool(_FUENTE_OFICIAL.search(f))
 

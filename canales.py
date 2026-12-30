@@ -7,7 +7,10 @@ Uso: python canales.py            revisa los canales que ya lee el radar
 """
 import os
 import re
+import socket
 import sys
+import time
+import urllib.error
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
@@ -89,10 +92,15 @@ def medir(entradas):
 
 
 def leer(tipo, url):
+    """Entradas del canal. None si el robots.txt lo prohíbe y [] si no sirve. Si el sitio no contesta, avisa con OSError."""
     if not etl.permitido(url):
         return None
     try:
         texto = etl.leer_mapa(url) if tipo == "mapa" else etl.pedir(url, 3000000)
+    except urllib.error.HTTPError:
+        return []
+    except (OSError, ValueError):
+        raise OSError("no contesta")
     except Exception:
         return []
     return etl.entradas_mapa(texto, "x")[:600] if tipo == "mapa" else feedparser.parse(texto).entries[:100]
@@ -105,6 +113,7 @@ def descubrir(candidato):
     raiz = "{0.scheme}://{0.netloc}".format(urllib.parse.urlsplit(base))
     if not etl.permitido(base + "/"):
         return medio, base, None, "robots.txt no lo permite"
+    t0 = time.time()
     try:
         portada = etl.pedir(base + "/", 1500000)
         for m in re.finditer(r"<link[^>]+application/(?:rss|atom)\+xml[^>]*>", portada):
@@ -113,6 +122,8 @@ def descubrir(candidato):
                 opciones.append(("rss", urllib.parse.urljoin(base + "/", h.group(1).replace("&amp;", "&"))))
     except Exception as ex:
         aviso = f"portada: {type(ex).__name__} {getattr(ex, 'code', '')}"
+        if not isinstance(ex, urllib.error.HTTPError):
+            return medio, base, None, aviso
     try:
         for m in re.findall(r"(?im)^\s*sitemap:\s*(\S+)", etl.pedir(raiz + "/robots.txt", 300000)):
             if re.search(r"news|noticia|latest", m, re.I):
@@ -120,12 +131,18 @@ def descubrir(candidato):
     except Exception:
         pass
     opciones += [("rss", base + r) for r in RUTAS_RSS] + [("mapa", raiz + r) for r in RUTAS_MAPA]
-    mejor, vistos = None, set()
+    mejor, vistos, mudo = None, set(), 0
     for tipo, url in opciones:
         if url in vistos or len(vistos) > 18:
             continue
+        if mudo > 1 or time.time() - t0 > 60 or (mejor and mejor[0] >= 15):
+            break
         vistos.add(url)
-        entradas = leer(tipo, url)
+        try:
+            entradas = leer(tipo, url)
+        except OSError:
+            mudo += 1
+            continue
         if not entradas:
             continue
         r = medir(entradas) + (tipo, url)
@@ -136,15 +153,23 @@ def descubrir(candidato):
 
 def main(modo):
     lineas = []
+    socket.setdefaulttimeout(12)
+    etl.ESPERA = 9
     if modo == "descubrir":
-        with ThreadPoolExecutor(max_workers=12) as h:
-            res = list(h.map(descubrir, CANDIDATOS))
+        with ThreadPoolExecutor(max_workers=30) as h:
+            res = []
+            for r in h.map(descubrir, CANDIDATOS):
+                res.append(r)
+                print(r[0], "·", r[2][:2] if r[2] else r[3] or "sin canal", flush=True)
         for medio, base, m, aviso in sorted(res, key=lambda r: -(r[2][1] if r[2] else -1)):
             lineas.append((medio, m[4] if m else "", m[5] if m else base, m[0] if m else "", m[1] if m else "",
                            m[2].strftime("%d %b %H:%M") if m else "", (m[3][:70] if m else aviso or "sin canal")))
     else:
         for medio, tipo, url in [(m, "rss", u) for m, u in cat.MEDIOS_RSS] + [(m, "mapa", u) for m, u in cat.MAPAS_NOTICIAS]:
-            e = leer(tipo, url)
+            try:
+                e = leer(tipo, url)
+            except OSError:
+                e = []
             m = medir(e or [])
             lineas.append((medio, tipo, url, m[0], m[1], m[2].strftime("%d %b %H:%M") if m[2] else "", "robots.txt no lo permite" if e is None else m[3][:70]))
     tabla = ["| Medio | Tipo | Canal | Notas 36 h | Entran | Última | Ejemplo |", "|---|---|---|---|---|---|---|"]
