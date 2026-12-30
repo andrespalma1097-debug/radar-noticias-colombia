@@ -1166,6 +1166,20 @@ function refrescar(){
   S.enRef=true;var listo=function(){S.enRef=false};
   return refrescar1().then(listo,listo);
 }
+/* La foto puede llegar unos minutos después que la nota. Con la pestaña abierta se recogen cada 4 minutos (fotos.json). */
+function claveFoto(r){return r.ts+'|'+r.src+'|'+r.t.length}
+function completarFotos(){
+  if(Date.now()-(S.fotosT||0)<4*60e3)return Promise.resolve();
+  S.fotosT=Date.now();
+  var desde=now()-3*H,faltan=S.rows.filter(function(r){return !r.img&&r.ts>=desde&&(CATALOGO.sinFoto||[]).indexOf(r.src)<0});
+  if(!faltan.length)return Promise.resolve();
+  return deVitrina('fotos').then(function(j){
+    var n=0;faltan.forEach(function(r){var x=(j.f||{})[claveFoto(r)];if(!x)return;
+      if(/^https:\/\/[^\s"'<>]+$/.test(x[1])){r.img=x[1];n++}
+      if(/^https:\/\//.test(x[0])&&/news\.google\.com/.test(r.url))r.url=x[0]});
+    if(n)pintar();
+  }).catch(function(){});
+}
 function refrescar1(){
   // Cada 30 minutos se recarga todo (sale comprimido y de la caché): así llegan también las fotos y los enlaces
   // directos que el recolector agrega a noticias que ya estaban en pantalla.
@@ -1179,7 +1193,7 @@ function refrescar1(){
     if(j.ultima){S.ultima=j.ultima;S.idUlt=j.idUlt||S.idUlt}
     if(j.filas&&j.filas.length){j.filas.forEach(function(a){S.rows.push(toObj(a))});
       var corte=now()-S.hCarga*H;S.rows=S.rows.filter(function(r){return r.ts>=corte});pintar()}
-    marcaVivo(true);
+    marcaVivo(true);completarFotos();
   }).catch(function(){
     // La API no respondió: si hay una copia más nueva en la vitrina, se usa y el radar sigue al día.
     var h=S.hCarga;if(h!==48&&h!==96){marcaVivo(false);return}
