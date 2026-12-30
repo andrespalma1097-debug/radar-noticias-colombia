@@ -28,7 +28,7 @@ TABS = [['hoy', 'Resumen'], ['resumen', 'Por tema'], ['noticias', 'Noticias'], [
     '.m37{flex:1;min-height:430px;position:relative}.m37 svg{position:absolute;inset:0;width:100%;height:100%}.m37 path{stroke:var(--panel);stroke-width:5;cursor:pointer;transition:opacity .15s}.m37 path:hover{opacity:.72}.m37 path.on{fill:#E8A08F}.m37 path:focus-visible{outline:none;fill:#EDB6A8}' +
     '.y37{display:flex;align-items:center;gap:4px;font:400 12.5px var(--sans);color:var(--dim);margin-top:8px}.y37 i{width:26px;height:8px}.y37 i:first-of-type{border-radius:4px 0 0 4px;margin-left:5px}.y37 i:last-of-type{border-radius:0 4px 4px 0;margin-right:5px}' +
     '.l37{list-style:none;margin:0;padding:0;flex:1}.l37 li{padding:0 0 13px;margin:0 0 13px;border-bottom:1px solid var(--line2)}.l37 li:last-child{border:0;margin:0;padding:0}.l37 a,.l37 li>span{display:block;font:600 14.5px/1.4 var(--sans);color:var(--ink);text-decoration:none}.l37 a:hover{color:var(--acc);text-decoration:underline}.l37 small{display:block;margin-top:3px;font:400 13px var(--sans);color:var(--dim)}' +
-    '.g37{display:flex;align-items:center;gap:20px;flex:1}.g37 svg{width:min(168px,48%);flex:none}.g37 div{display:grid;gap:9px;font:400 14px var(--sans);color:var(--mute)}.g37 div span{display:flex;align-items:center;gap:9px}.g37 i{width:11px;height:11px;border-radius:4px}.g37 b{color:var(--ink)}' +
+    '.g37 circle{cursor:pointer;transition:opacity .2s}.g37 circle:hover{opacity:.8}.g37 circle.no{opacity:.3}.g37 text{pointer-events:none}.o37{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))}.o37>div{min-width:0}.o37>div>span{display:flex;justify-content:center;text-align:center;white-space:nowrap}@media (min-width:1000px) and (max-width:1500px){.o37{gap:6px!important}.o37>div>span{font-size:11px!important;letter-spacing:-.02em}}' +
     '.o37{display:flex;align-items:flex-end;gap:9px;flex:1;min-height:180px}.o37 div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;font:400 12.5px var(--sans);color:var(--dim)}.o37 b{color:var(--ink);font-weight:650;font-size:13.5px}.o37 i{width:100%;border-radius:6px 6px 0 0;background:var(--cal)}.o37 i.ya{background:var(--ale)}' +
     '.mas37{margin:30px 0 14px}.mas37 h2{margin:0;font:650 23px var(--disp);letter-spacing:-.015em;color:var(--ink)}.mas37 p{margin:4px 0 0;font:400 14.5px var(--sans);color:var(--mute)}' +
     // Filtros en una línea
@@ -143,12 +143,22 @@ function lista37(hs) {
     return '<li>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(h.r.t) + '</a>' : '<span>' + esc(h.r.t) + '</span>') + '<small>' + (l ? esc(l) + ', ' : '') + (h.medios === 1 ? '1 medio' : fN(h.medios) + ' medios') + ', ' + haceTxt(h.t0) + '</small></li>';
   }).join('') + '</ol>';
 }
+/* Misma lista que «Cuántos medios cuentan cada noticia»: fila completa, cantidad y porcentaje. Tocar una fila filtra. */
+var NIVG37 = [['4', '5'], ['3'], ['1', '2']];
 function grave37(hs) {
-  var g = [0, 0, 0]; hs.forEach(function (h) { g[h.crit >= 4 ? 0 : h.crit === 3 ? 1 : 2]++; });
-  var c = ['var(--ale)', '#E9B872', claro22() ? '#CFE2F4' : '#35587A'], n = hs.length, C = 2 * Math.PI * 40, a = 0;
-  return '<div class="g37"><svg viewBox="0 0 100 100" role="img" aria-label="' + Math.round(g[0] / n * 100) + ' % son graves">' + g.map(function (v, i) { var l = v / n * C, s = v ? '<circle cx="50" cy="50" r="40" fill="none" stroke="' + c[i] + '" stroke-width="13" stroke-dasharray="' + Math.max(.5, l - 1.5) + ' ' + C + '" stroke-dashoffset="' + -a + '" transform="rotate(-90 50 50)"/>' : ''; a += l; return s; }).join('') +
-    '<text x="50" y="56.500" text-anchor="middle" style="font:650 18px var(--disp);fill:var(--ink)">' + Math.round(g[0] / n * 100) + '\u00a0%</text></svg><div>' + ['Graves', 'Medias', 'Leves'].map(function (t, i) { return '<span><i style="background:' + c[i] + '"></i>' + t + ' <b>' + fN(g[i]) + '</b></span>'; }).join('') + '</div></div>';
+  var sel = S.f.niv, base = sel.length ? sin22(false, 'niv') : hs, n = base.length; if (!n) return vacio22();
+  var g = [0, 0, 0]; base.forEach(function (h) { g[h.crit >= 4 ? 0 : h.crit === 3 ? 1 : 2]++; });
+  var c = ['var(--ale)', '#E9B872', claro22() ? '#CFE2F4' : '#35587A'], C = 2 * Math.PI * 40, a = 0;
+  var on = NIVG37.map(function (k) { return k.some(function (x) { return sel.indexOf(x) >= 0; }); }), pc = function (v) { var q = v / n * 100; return v && q < 1 ? '<1 %' : fN(Math.round(q)) + ' %'; };
+  return '<div class="do22 g37"><svg viewBox="0 0 100 100" role="img" aria-label="' + Math.round(g[0] / n * 100) + ' % son graves">' + g.map(function (v, i) { var l = v / n * C, s = v ? '<circle cx="50" cy="50" r="40" fill="none" data-g37="' + i + '"' + (sel.length && !on[i] ? ' class="no"' : '') + ' stroke="' + c[i] + '" stroke-width="13" stroke-dasharray="' + Math.max(.5, l - 1.5) + ' ' + C + '" stroke-dashoffset="' + -a + '" transform="rotate(-90 50 50)"/>' : ''; a += l; return s; }).join('') +
+    '<text x="50" y="54" text-anchor="middle" style="font:650 17px var(--disp);fill:var(--ink)">' + Math.round(g[0] / n * 100) + '\u00a0%</text><text x="50" y="64" text-anchor="middle" style="font:500 7.5px var(--sans);fill:var(--dim)">graves</text></svg><div class="l22">' +
+    ['Graves', 'Medias', 'Leves'].map(function (t, i) { return '<button type="button" class="' + (on[i] ? 'on' : '') + '" aria-pressed="' + on[i] + '" data-g37="' + i + '"><i style="background:' + c[i] + '"></i><span>' + t + '</span><b>' + fN(g[i]) + '</b><small>' + pc(g[i]) + '</small></button>'; }).join('') + '</div></div>';
 }
+document.addEventListener('click', function (e) {
+  var b = e.target && e.target.closest && e.target.closest('[data-g37]'); if (!b) return;
+  var k = NIVG37[+b.getAttribute('data-g37')], ya = k.some(function (x) { return S.f.niv.indexOf(x) >= 0; });
+  k.forEach(function (x) { if ((S.f.niv.indexOf(x) >= 0) === ya) cambiar22('niv', x); });
+});
 function abiertas37() { return typeof SC15 !== 'undefined' && SC15.estado === 'listo' ? SC15.filas.filter(function (f) { return f.cie > now(); }) : null; }
 function cierres37(ab) {
   var hoy = Math.floor((now() - 5 * H) / 864e5), d = [0, 0, 0, 0, 0, 0, 0], i; ab.forEach(function (f) { var k = Math.floor((f.cie - 5 * H) / 864e5) - hoy; if (k >= 0 && k < 7) d[k]++; });
