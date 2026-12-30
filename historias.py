@@ -85,12 +85,32 @@ def _iso_valido(iso):
     return bool(re.fullmatch(r"CO-[A-Z]{2,3}", iso or ""))
 
 
+def titulares_coinciden(a, b, toks, nums, df, tope):
+    """Dos historias solo se unen si sus titulares se parecen uno a uno. Antes se comparaban las palabras de todo el grupo:
+    al crecer, un grupo juntaba palabras de sobra y atraía sucesos vecinos del mismo departamento."""
+    fuera = a["lug"] | b["lug"] | _NO_PRUEBAN
+
+    def par(i, j):
+        sh = (toks[i] & toks[j]) - fuera
+        raras = sum(1 for w in sh if w not in _NUM and df.get(w, 0) <= tope)
+        comunes = nums[i] & nums[j]
+        p = len(sh) / ((len(toks[i]) + len(toks[j]) - len(sh)) or 1)
+        return (len(sh) >= 4 or (len(sh) >= 3 and p >= 0.2) or (raras >= 2 and (comunes or p >= 0.2))
+                or (raras >= 1 and (len(comunes) >= 2 or (len(sh) >= 2 and any(n > 10 for n in comunes)))))
+
+    def con(x, y):
+        return sum(1 for i in x if any(par(i, j) for j in y))
+
+    return con(b["or"], a["or"]) >= len(b["or"]) * 0.5 and con(a["or"], b["or"]) >= len(a["or"]) * 0.2
+
+
 def unir(items, grupos, clave_titulo="titulo", horas=HORAS_UNION):
     """Segundo paso sobre los grupos de agrupar(). items necesita ts (segundos o datetime), iso,
     departamento y ciudad. Devuelve los grupos ya unidos, del más grande al más chico."""
     def seg(x):
         return x.timestamp() if hasattr(x, "timestamp") else float(x)
     toks = [palabras(x[clave_titulo]) for x in items]
+    cifras = [numeros(x[clave_titulo]) for x in items]
     df = {}
     for ts in toks:
         for w in ts:
@@ -106,7 +126,7 @@ def unir(items, grupos, clave_titulo="titulo", horas=HORAS_UNION):
         lug = set()
         for i in g:
             lug |= palabras(f"{items[i].get('departamento', '')} {items[i].get('ciudad', '')}")
-        gs.append(dict(idx=list(g), tk=set().union(*(toks[i] for i in g)), nu=set().union(*(numeros(items[i][clave_titulo]) for i in g)),
+        gs.append(dict(idx=list(g), **{"or": list(g)}, tk=set().union(*(toks[i] for i in g)), nu=set().union(*(numeros(items[i][clave_titulo]) for i in g)),
                        lug=lug, t=max(seg(items[i]["ts"]) for i in g),
                        iso=max(isos, key=lambda k: (isos[k], k)) if isos else ""))
     por_iso = {}
@@ -122,7 +142,7 @@ def unir(items, grupos, clave_titulo="titulo", horas=HORAS_UNION):
                 b = gs[kb]
                 if b is None or abs(a["t"] - b["t"]) > horas * 3600:
                     continue
-                if es_misma(a, b, df, tope):
+                if es_misma(a, b, df, tope) and titulares_coinciden(a, b, toks, cifras, df, tope):
                     a["idx"] += b["idx"]
                     a["tk"] |= b["tk"]
                     a["nu"] |= b["nu"]
@@ -168,6 +188,7 @@ def unir_nacional(items, grupos, clave_titulo="titulo", horas=HORAS_UNION):
     def seg(x):
         return x.timestamp() if hasattr(x, "timestamp") else float(x)
     toks = [palabras(x[clave_titulo]) for x in items]
+    cifras = [numeros(x[clave_titulo]) for x in items]
     df = {}
     for ts in toks:
         for w in ts:
@@ -178,7 +199,7 @@ def unir_nacional(items, grupos, clave_titulo="titulo", horas=HORAS_UNION):
         lug = set()
         for i in g:
             lug |= palabras(f"{items[i].get('departamento', '')} {items[i].get('ciudad', '')}")
-        gs.append(dict(idx=list(g), tk=set().union(*(toks[i] for i in g)),
+        gs.append(dict(idx=list(g), **{"or": list(g)}, tk=set().union(*(toks[i] for i in g)),
                        nu=set().union(*(numeros(items[i][clave_titulo]) for i in g)),
                        pr=set().union(*(propios(items[i][clave_titulo]) for i in g)), lug=lug,
                        t=max(seg(items[i]["ts"]) for i in g),
@@ -195,7 +216,7 @@ def unir_nacional(items, grupos, clave_titulo="titulo", horas=HORAS_UNION):
             b = gs[kb]
             if b is None or (a["iso"] and b["iso"]) or abs(a["t"] - b["t"]) > horas * 3600:
                 continue
-            if es_misma_nacional(a, b, df, tope):
+            if es_misma_nacional(a, b, df, tope) and titulares_coinciden(a, b, toks, cifras, df, tope):
                 a["idx"] += b["idx"]
                 for c in ("tk", "nu", "pr", "lug"):
                     a[c] |= b[c]
