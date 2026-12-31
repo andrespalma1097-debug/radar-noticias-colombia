@@ -122,11 +122,17 @@ def resumir_anio(anio, dias):
 
 def cerrar(ind, cambios):
     """Escribe el índice y rehace los años que cambiaron. cambios: {año: {día: resumen del día}}."""
+    faltan = {d[:4] for d in ind.get("recuperados") or {}} - set(cambios)
+    cambios = {**cambios, **{y: {} for y in faltan if "recuperadas" not in leer(f"anios/{y}.json", {})}}
     for anio, nuevos in cambios.items():
         dias = leer(f"resumen/{anio}.json", {})
         dias.update(nuevos)
         guardar(f"resumen/{anio}.json", dias)
-        guardar(f"anios/{anio}.json", resumir_anio(int(anio), dias))
+        a = resumir_anio(int(anio), dias)
+        # Cuántas vienen de recuperar.py y desde qué día el radar lee por su cuenta: el tablero lo dice.
+        a["recuperadas"] = sum(n for d, n in (ind.get("recuperados") or {}).items() if d[:4] == str(anio))
+        a["propias_desde"] = INICIO
+        guardar(f"anios/{anio}.json", a)
     ind["dias"] = dict(sorted(ind["dias"].items()))
     ind["notas"] = sum(ind["dias"].values())
     ind["anios"] = sorted({int(d[:4]) for d in ind["dias"] if d >= INICIO})

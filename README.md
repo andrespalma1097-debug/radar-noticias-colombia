@@ -14,7 +14,7 @@ Sin ideología ni partido. El radar cuenta, ubica y enlaza la fuente. Varias not
 2. **Agrupa** las notas del mismo suceso en una noticia única, con una regla fija y pública (`historias.py`).
 3. **Ordena** cada noticia por tema, subtema, departamento, municipio y nivel de gravedad.
 4. **Muestra** todo en ocho vistas que comparten los filtros de lugar, tema, medio y periodo: Resumen, En vivo, Por tema, Noticias, Resumen SECOP, Ofertas SECOP II, Ofertas SECOP I y Contratos firmados.
-5. **Guarda** cada día cerrado en la rama `archivo` y resume cada año, así se puede mirar 2026, 2027 y los que sigan (`archivo.py`).
+5. **Guarda** cada día cerrado en la rama `archivo` y resume cada año, así se puede mirar 2026, 2027 y los que sigan (`archivo.py`). Las notas de octubre a comienzos de diciembre de 2026, de antes de que existiera el radar, se recuperaron de los archivos abiertos de [GDELT Project](https://www.gdeltproject.org/) (`recuperar.py`).
 
 Además cuenta hechos medibles de Seguridad y Ambiente (un homicidio contado por diez medios es un solo hecho), los pone al lado de las cifras oficiales de la Policía Nacional y pronostica el volumen de los próximos 7 días.
 
