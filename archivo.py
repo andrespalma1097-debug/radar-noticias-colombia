@@ -181,7 +181,8 @@ def contratos(anio, pedir=None):
     dia = g("date_trunc_ym(fecha_de_firma)", w, "k", 12)
     if not dia:
         return None
-    return {"anio": anio, "ahora": int(time.time() * 1000), "dia": dia,
+    corte = (q(select="max(:updated_at) as m") or [{}])[0].get("m") or ""
+    return {"anio": anio, "ahora": int(time.time() * 1000), "corte": corte, "dia": dia,
             "pro": g("proveedor_adjudicado", we, "v DESC", 10), "ent": g("nombre_entidad", w, "v DESC", 10),
             "mod": g("modalidad_de_contratacion", w, "v DESC", 30), "dep": g("departamento", w, "v DESC", 40),
             "valor": q(select=campos, where=we, order="valor_del_contrato DESC", limit=12),

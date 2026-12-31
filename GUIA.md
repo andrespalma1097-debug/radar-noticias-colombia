@@ -38,6 +38,8 @@ Apps Script crea además dos hojas sin datos personales, cada 5 minutos desde `c
 - **NOTAS_DIA**: notas por día, tema y grupo (sin entretenimiento). Cada cifra queda en el máximo visto, así no baja cuando NOTICIAS borra lo de más de 21 días. Los días anteriores a NOTICIAS vienen de la muestra del HISTORICO y quedan marcados como `muestra`. Es la única fuente del gráfico «Notas por día» del tablero y del contador de la hoja de vida (acción `cifras`).
 - **ARCHIVO**: una fila por día cerrado con sus notas comprimidas en el mismo formato de `datos`, partidas en trozos de 45.000 caracteres. Con ella el tablero mira cualquier rango de fechas pasado (botón «Fechas», acción `archivo`, hasta 31 días por consulta). El archivo empieza el 7 de diciembre de 2026, el día más viejo que quedaba en NOTICIAS.
 
+La hoja crece cerca de 1 MB por día, así que no sirve para guardar años. El flujo `archivo.yml` (3:37 y 10:37 a. m.) copia cada día cerrado a la rama `archivo` y arma `anios/AAAA.json` y `contratos/AAAA.json`. El tablero lee de ahí «El año en el radar», las fechas pasadas y los contratos por año; si un día no está, lo pide a la hoja. La rama tiene un solo commit que se reemplaza. Para retirar un titular, bórralo del día en `dias/`, y de `resumen/` y `anios/` si aparece, y publica la rama con ese mismo commit reemplazado. Los años empiezan el 9 de diciembre de 2026, primer día con todas las notas.
+
 ## 3. Repositorio y secretos
 
 En Settings, Secrets and variables, Actions, crea dos secretos:
@@ -55,6 +57,7 @@ La vía rápida (`rapido.yml`) corre cada 5 minutos y la completa (`noticias.yml
 |---|---|---|
 | `noticias.yml` | cada 15 minutos, desde Apps Script; GitHub queda de respaldo | ETL en vivo y luego `calentar.py` |
 | `hechos.yml` | al terminar el ETL, y cada 2 horas de respaldo | Arma los hechos y publica `hechos.sqlite` en la versión «datos», con una copia diaria y otra mensual |
+| `archivo.yml` | 3:37 y 10:37 a. m. de Bogotá | Días cerrados y resumen por año, en la rama `archivo` |
 | `historico.yml` | 6:17 a. m. de Bogotá, y el día 1 de cada mes en modo control | Histórico, tensión y pronóstico |
 | `oficial.yml` | lunes 8:23 a. m. de Bogotá | Cifras oficiales por mes y departamento |
 | `banco.yml` | a mano | Exporta, revisa o evalúa el banco de titulares |
