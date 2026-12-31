@@ -1,19 +1,19 @@
 # Radar Noticias Colombia
 
-Tablero público y gratuito que muestra qué está pasando en Colombia según los medios verificados, junto a la contratación pública del día en SECOP II. Se actualiza cada 30 minutos, aunque algunas noticias tardan más porque el medio las entrega después, y no pide cuenta.
+Tablero público y gratuito que muestra qué está pasando en Colombia según los medios verificados, junto a la contratación pública del SECOP I y el SECOP II, siempre con la fecha de los datos. Se actualiza cada 30 minutos, aunque algunas noticias tardan más porque el medio las entrega después, y no pide cuenta.
 
 **Ver el radar:** https://andrespalma1097-debug.github.io/radar/
 
 Sin ideología ni partido. El radar cuenta, ubica y enlaza la fuente. Varias notas que cuentan el mismo suceso valen como una sola noticia.
 
-![Gráficos de noticias](docs/capturas/graficos.png)
+![Resumen del radar](docs/capturas/resumen.jpg)
 
 ## Qué hace
 
 1. **Lee** cada 5 minutos los canales públicos (RSS y mapas del sitio) de medios de una lista verificada que está en el código, y cada 15, Google Noticias. Así cumple la actualización de 30 minutos que anuncia.
 2. **Agrupa** las notas del mismo suceso en una noticia única, con una regla fija y pública (`historias.py`).
 3. **Ordena** cada noticia por tema, subtema, departamento, municipio y nivel de gravedad.
-4. **Muestra** todo en cinco pestañas con un solo panel de filtros: Gráficos noticias, Resúmenes, Noticias, Gráficos SECOP y Ofertas SECOP.
+4. **Muestra** todo en ocho vistas que comparten los filtros de lugar, tema, medio y periodo: Resumen, En vivo, Por tema, Noticias, Resumen SECOP, Ofertas SECOP II, Ofertas SECOP I y Contratos firmados.
 
 Además cuenta hechos medibles de Seguridad y Ambiente (un homicidio contado por diez medios es un solo hecho), los pone al lado de las cifras oficiales de la Policía Nacional y pronostica el volumen de los próximos 7 días.
 
@@ -27,7 +27,7 @@ flowchart LR
     GN[Google Noticias]
     RSS[RSS y mapas del sitio<br/>de medios verificados]
     PN[Policía Nacional<br/>datos.gov.co]
-    SC[SECOP II<br/>datos.gov.co]
+    SC[SECOP I y II<br/>datos.gov.co]
   end
   subgraph G["GitHub Actions"]
     RA[rapido.py<br/>cada 5 min]
@@ -62,21 +62,17 @@ flowchart LR
 | Transformación | Limpieza, clasificación por reglas públicas, ubicación con reglas de ambigüedad y agrupación en noticias únicas. |
 | Carga | Escritura en Sheets con reintentos ante errores pasajeros. Si la carga sale incompleta se detiene en vez de sesgar totales. |
 | Respaldo | 30 copias diarias de la hoja con verificación de filas y totales; la base de hechos con copia diaria y mensual. |
-| Calidad | El motor de hechos combina reglas de texto y un clasificador entrenado con 2.900 titulares etiquetados (`modelo.py`, Python puro). Precisión y cobertura se miden a ciegas con titulares nuevos (metas: 95 % y 85 %). |
+| Calidad | El motor de hechos combina reglas de texto y un clasificador ajustado y medido con 3.200 titulares etiquetados (`modelo.py`, Python puro). Precisión y cobertura se miden a ciegas con titulares nuevos (metas: 95 % y 85 %). |
 
 ## Capturas
 
-| Noticias | Contratación pública |
+| Análisis de noticias | Contratación pública |
 |---|---|
-| ![Noticias](docs/capturas/noticias.png) | ![SECOP](docs/capturas/secop.png) |
-
-Modo claro:
-
-![Modo claro](docs/capturas/claro.png)
+| ![Análisis](docs/capturas/analisis.jpg) | ![SECOP](docs/capturas/contratacion.jpg) |
 
 ## Calidad y seguridad
 
-- 100 pruebas de Python y 58 del backend corren en cada cambio (`pruebas.yml`), junto con una búsqueda de secretos y una comprobación de que el tablero publicado sale de sus fuentes.
+- Más de 190 pruebas de Python y las del backend corren en cada cambio (`pruebas.yml`), junto con una búsqueda de secretos y una comprobación de que el tablero publicado sale de sus fuentes.
 - Acciones de GitHub fijadas por commit y sin credenciales persistentes.
 - Lo que está en Apps Script es idéntico byte a byte a `apps_script/`. Cómo comprobarlo está en `GUIA.md`.
 - Solo se guardan titulares, enlaces y medios. Nunca el contenido de los artículos.
@@ -86,7 +82,6 @@ Modo claro:
 - [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md): las dos vías, las capas del almacén y quién arranca cada proceso.
 - [`GUIA.md`](GUIA.md): montaje completo, flujos, secretos, publicación y respaldo.
 - [`REPLICAR.md`](REPLICAR.md): cómo llevar el radar a otro país o sector.
-- `docs/capturar.py`: vuelve a tomar las capturas de este README.
 
 ## Autor
 

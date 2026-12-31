@@ -35,7 +35,7 @@ import modelo
 
 ZONA_TXT = "America/Bogota"
 FOCOS = ("Seguridad y orden público", "Ambiente y clima")
-VERSION_REGLAS = "2026-12-24.4"
+VERSION_REGLAS = "2026-12-31.1"
 
 # ---------------------------------------------------------------- 1. normalizar
 
@@ -265,7 +265,7 @@ RX_ANUNCIO = _r(r"anuncia", r"anuncian", r"anuncio (?:la |el |un |una )?(?:milit
 # Cifras de varios hechos juntos, balances y tendencias: no son un hecho nuevo.
 RX_AGREGADO = _r(r"ola de (?:atentados|ataques)", r"atentados como", r"hecho con ia", r"homicidios y masacres", r"entre ataques", r"masacres? y ataques", r"\bvan \d+", r"\d+ (?:atentados|ataques|homicidios|masacres|incidentes|hechos de violencia) (?:en|durante|desde|y)\b",
                  r"homicidios? (?:bajan|bajaron|caen|cayeron|aumentan|bajaron)", r"(?:reduccion|disminucion|reducir|reduce|aumento) (?:de|del|en) (?:\d+|los)",
-                 r"balance", r"esclarecid", r"registra \d+(?! (?:nuevos )?records?)", r"en \d+ meses", r"\d+ (?:dias|meses) sin", r"en lo que va", r"en 2026\b",
+                 r"balance", r"esclarecid", r"registra \d+(?! (?:nuevos )?records?)", r"en \d+ meses", r"\d+ (?:dias|meses) sin", r"en lo que va", r"en 20[2-4]\d\b",
                  r"ola de violencia", r"(?:primeros|ultimos) \d+ dias",
                  r"\d+ (?:\w+ ){0,3}(?:muertos|homicidios|heridos|quemados|lesionados|casos|rinas)\b.{0,60}durante (?:el )?(?:puente|la noche de velitas|el dia de las velitas)",
                  r"(?:puente|noche de velitas|dia de las velitas) (?:\w+ ){0,3}(?:deja|dejo|dejaron|cierra|cerro) \d+",
