@@ -282,6 +282,11 @@ def test_balances_y_masacres_del_pasado_no_son_casos():
     assert contados(ns, *h.CRIMENES) == []
 
 
+def test_balance_del_ano_no_depende_de_que_ano_sea():
+    for ano in (2025, 2026, 2027, 2030):
+        assert h.RX_AGREGADO.search(h.normalizar(f"Colombia llega a 119 masacres en {ano}")), ano
+
+
 def test_mismo_barrio_une_y_distinto_barrio_separa():
     ns = [caso(1, "Asesinan a mototaxista en el barrio El Pueblo de Barranquilla", 2, "CO-ATL", "Atlántico", "Barranquilla"),
           caso(2, "Ataque a bala dejó un mototaxista muerto en el barrio El Pueblo", 0),
