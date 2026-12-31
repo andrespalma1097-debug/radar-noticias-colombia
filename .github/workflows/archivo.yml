@@ -64,8 +64,34 @@ jobs:
             git commit --quiet -m "Archivo por año"
           fi
           AUT="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          # La copia nueva nunca puede traer menos días que la que ya está publicada.
+          antes=$(git ls-tree -r --name-only origin/archivo 2>/dev/null | grep -c '^dias/' || true)
+          ahora=$(git ls-tree -r --name-only HEAD | grep -c '^dias/' || true)
+          if [ "$ahora" -lt "$antes" ]; then echo "Quedarían $ahora días de $antes: no se publica"; exit 1; fi
           git -c http.extraheader="$AUT" push --quiet --force origin HEAD:archivo
           git ls-tree -r --name-only HEAD | sed 's|/[^/]*$||' | sort | uniq -c
+
+      # Segunda copia, aparte de la rama: un paquete por mes cerrado en la versión «archivo-notas».
+      - name: Empacar los meses cerrados
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          [ "$(date -u +%d)" -ge 4 ] || exit 0
+          cd archivo
+          gh release view archivo-notas >/dev/null 2>&1 || gh release create archivo-notas --latest=false --title "Notas por mes" \
+            --notes "Segunda copia de los días cerrados del radar: titular, medio, fecha y enlace. Un paquete por mes; la copia de uso diario está en la rama archivo."
+          hay=$(gh release view archivo-notas --json assets -q '.assets[].name')
+          for mes in $(git ls-tree -r --name-only HEAD | sed -n 's|^dias/[0-9]*/\([0-9]*-[0-9]*\)-.*|\1|p' | sort -u); do
+            [ "$mes" \< "$(date -u +%Y-%m)" ] || continue
+            if echo "$hay" | grep -qx "notas-$mes.tar"; then continue; fi
+            git archive --format=tar -o "../notas-$mes.tar" HEAD "dias/${mes%-*}/$mes-*"
+            en_rama=$(git ls-tree -r --name-only HEAD | grep -c "^dias/${mes%-*}/$mes-")
+            en_paquete=$(tar -tf "../notas-$mes.tar" | grep -c 'gz$')
+            echo "$mes: $en_paquete de $en_rama días"
+            [ "$en_paquete" -eq "$en_rama" ] || exit 1
+            gh release upload archivo-notas "../notas-$mes.tar"
+          done
 
       - name: Avisar si la copia falló
         if: steps.copiar.outcome == 'failure'
