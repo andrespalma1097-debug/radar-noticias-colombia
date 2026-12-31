@@ -988,7 +988,7 @@ body.light .ticker .mov{color:#1D2B3A}body.light .v6nav button{color:#1D2B3A}
     <nav class="tabs" id="tabs"></nav>
     <section class="barra" id="barra"></section>
     <main id="vista"><div class="cargando"><div><i></i>Cargando el radar…</div></div></main>
-    <footer class="pie21"><span>Radar Noticias Colombia <span id="verTab" title="Compilación ff3ee4b">v1.6</span> <span class="by30">by Andrés Palma</span></span><span>Sin ideología ni partido, con datos de medios verificados, la Policía Nacional y el SECOP; se actualiza cada 30 minutos</span></footer>
+    <footer class="pie21"><span>Radar Noticias Colombia <span id="verTab" title="Compilación 0c6e50e">v1.6</span> <span class="by30">by Andrés Palma</span></span><span>Sin ideología ni partido, con datos de medios verificados, la Policía Nacional y el SECOP; se actualiza cada 30 minutos</span></footer>
   </div>
 </div>
 <div id="tip"></div>
@@ -4860,10 +4860,10 @@ function secopCargar(forzar) {
   return SC15.prom;
 }
 /* Datos Abiertos responde 503 por momentos y se recupera en segundos: se insiste antes de darlo por caído. */
-function pedirDatos15(u, n) {
-  n = n || 0; var c = typeof AbortController === 'function' ? new AbortController() : null, t = setTimeout(function () { if (c) c.abort(); }, 25e3);
+function pedirDatos15(u, n, ms) {
+  n = n || 0; var c = typeof AbortController === 'function' ? new AbortController() : null, t = setTimeout(function () { if (c) c.abort(); }, ms || 25e3);
   return fetch(u, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', signal: c ? c.signal : undefined }).then(function (r) { if (!r.ok) { var e = new Error('Datos Abiertos respondió ' + r.status); e.no = r.status < 500 && r.status !== 429; throw e; } return r.json(); })
-    .then(function (j) { clearTimeout(t); return j; }, function (e) { clearTimeout(t); if (n > 2 || e.no) throw e; return new Promise(function (r) { setTimeout(r, 1500 * (n + 1)); }).then(function () { return pedirDatos15(u, n + 1); }); });
+    .then(function (j) { clearTimeout(t); return j; }, function (e) { clearTimeout(t); if (n > 2 || e.no) throw e; return new Promise(function (r) { setTimeout(r, 1500 * (n + 1)); }).then(function () { return pedirDatos15(u, n + 1, ms); }); });
 }
 
 /* ---------------- filtros ---------------- */
@@ -8659,12 +8659,13 @@ var MAX_DIAS35 = 31;
 function bog35(ts) { return new Date(ts - 5 * H).toISOString().slice(0, 10); }
 function iniDia35(d) { var p = d.split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]) + 5 * H; }
 function masDias35(d, n) { return bog35(iniDia35(d) + n * 24 * H + H); }
-function largo35(d) { var p = String(d).split('-'); return Number(p[2]) + ' de ' + MESES[Number(p[1]) - 1]; }
+// El año solo se dice cuando no es el que corre: en 2027, «28 de diciembre de 2026».
+function largo35(d) { var p = String(d).split('-'); return Number(p[2]) + ' de ' + MESES[Number(p[1]) - 1] + (p[0] !== bog35(Date.now()).slice(0, 4) ? ' de ' + p[0] : ''); }
 function rangoTxt35() {
   var r = S.rango35; if (!r) return '';
   if (r[0] === r[1]) return 'el ' + largo35(r[0]);
   var a = r[0].split('-'), b = r[1].split('-');
-  return 'del ' + (a[1] === b[1] ? Number(a[2]) : largo35(r[0])) + ' al ' + largo35(r[1]);
+  return 'del ' + (a[1] === b[1] && a[0] === b[0] ? Number(a[2]) : largo35(r[0])) + ' al ' + largo35(r[1]);
 }
 
 /* El reloj del tablero se detiene al final de las fechas elegidas: todo lo que cuenta «las últimas N horas» cuenta ese rango. */
@@ -8680,14 +8681,22 @@ refrescar = function () { return S.rango35 ? Promise.resolve() : refrescarVivo35
 
 function listaDias35() {
   if (A35.dias) return Promise.resolve(A35.dias);
-  return api('archivo').then(function (j) { A35.dias = j && j.ok && j.dias ? j.dias.map(function (x) { return x[0]; }) : []; return A35.dias; });
+  // Los días viejos viven en GitHub (v51) y los últimos, en la hoja: la lista es la suma de los dos.
+  var hoja = api('archivo').then(function (j) { return j && j.ok && j.dias ? j.dias.map(function (x) { return x[0]; }) : []; });
+  return Promise.all([indice51(), hoja.catch(function () { return []; })]).then(function (r) {
+    var o = {}; Object.keys((r[0] || {}).dias || {}).concat(r[1]).forEach(function (d) { o[d] = 1; });
+    var l = Object.keys(o).sort(); if (l.length) A35.dias = l; return l;
+  });
 }
 function traerDia35(d) {
   if (A35.gz[d]) return Promise.resolve(A35.gz[d]);
-  return api('archivo', { dia: d }).then(function (j) {
-    if (!j || !j.ok) throw new Error((j && j.error) || 'No se pudo leer el archivo');
-    return (j.gz ? desempacar(j.gz) : Promise.resolve([])).then(function (f) { var o = f.map(toObj); A35.gz[d] = o; return o; });
-  });
+  var hoja = function () {
+    return api('archivo', { dia: d }).then(function (j) {
+      if (!j || !j.ok) throw new Error((j && j.error) || 'No se pudo leer el archivo');
+      return j.gz ? desempacar(j.gz) : [];
+    });
+  };
+  return indice51().then(function (i) { return i && i.dias && i.dias[d] ? dia51(d).catch(hoja) : hoja(); }).then(function (f) { var o = f.map(toObj); A35.gz[d] = o; return o; });
 }
 
 function verFechas35(d1, d2) {
@@ -9208,10 +9217,14 @@ TABS.forEach(function (t) { if (t[0] === 'secopres') t[1] = 'Resumen SECOP'; });
 VISTA_NOM.secopfir = 'Contratos firmados'; ABRE22.secopfir = 'Contratos firmados';
 LINEA37.secop.v.push('secopfir'); LINEA37.todo.v.push('secopfir');
 
+function anio38(n) { return n > 2000 ? n : 0; }
+function anios38() { for (var l = [], y = +ymd38(0).slice(0, 4); y >= 2026; y--) l.unshift(y); return l; }
 function ymd38(dias) { return new Date(now() - 5 * H - dias * 864e5).toISOString().slice(0, 10); }
 function com38(s) { return "'" + String(s).replace(/'/g, "''") + "'"; }
 function donde38(f, sin) {
-  var w = ["fecha_de_firma >= '" + ymd38(f.dias) + "T00:00:00'", "fecha_de_firma < '" + ymd38(-1) + "T00:00:00'"];
+  // dias puede ser también un año (2026, 2027…): entonces va del 1 de enero al 31 de diciembre o hasta hoy.
+  var an = anio38(f.dias), fin = ymd38(-1); if (an && fin > (an + 1) + '-01-01') fin = (an + 1) + '-01-01';
+  var w = ["fecha_de_firma >= '" + (an ? an + '-01-01' : ymd38(f.dias)) + "T00:00:00'", "fecha_de_firma < '" + fin + "T00:00:00'"];
   if (sin !== 'tope') w.push('valor_del_contrato < ' + VMAX38);
   if (f.dep && sin !== 'dep') w.push('departamento=' + com38(f.dep));
   if (f.mod && sin !== 'mod') w.push('modalidad_de_contratacion=' + com38(f.mod));
@@ -9224,7 +9237,7 @@ function donde38(f, sin) {
 }
 var EMP38 = "(tipodocproveedor='NIT' or es_grupo='Si')", SUM38 = 'count(*) as n,sum(valor_del_contrato) as v';
 function pedir38(q) {
-  return pedirDatos15(FIR38 + '?' + Object.keys(q).map(function (k) { return '$' + k + '=' + encodeURIComponent(q[k]); }).join('&')).then(function (j) { if (!Array.isArray(j)) throw new Error('Respuesta inesperada'); return j; });
+  return pedirDatos15(FIR38 + '?' + Object.keys(q).map(function (k) { return '$' + k + '=' + encodeURIComponent(q[k]); }).join('&'), 0, anio38(F38.dias) ? 70e3 : 0).then(function (j) { if (!Array.isArray(j)) throw new Error('Respuesta inesperada'); return j; });
 }
 function clave38() { return [ymd38(0), F38.dias, F38.dep, F38.mod, F38.q].join('|'); }
 function cargar38(forzar) {
@@ -9234,17 +9247,20 @@ function cargar38(forzar) {
   var f = { dias: F38.dias, dep: F38.dep, mod: F38.mod, q: F38.q }, w = donde38(f), we = w + (f.q ? '' : ' and ' + EMP38);
   var g = function (col, donde, orden, tope) { return pedir38({ select: col + ' as k,' + SUM38, where: donde, group: 'k', order: orden, limit: tope }); };
   var lista = function (orden) { return pedir38({ select: 'nombre_entidad,departamento,proveedor_adjudicado,objeto_del_contrato,valor_del_contrato,fecha_de_firma,modalidad_de_contratacion,urlproceso', where: we, order: orden, limit: 12 }); };
-  Promise.all([
-    g('date_trunc_ymd(fecha_de_firma)', w, 'k', 100), g('proveedor_adjudicado', we, 'v DESC', 10), g('nombre_entidad', w, 'v DESC', 10),
+  // El año completo sin filtros ya viene sumado (v51); preguntarlo en vivo tarda unos 20 segundos.
+  var an = anio38(f.dias), listo = an && !f.dep && !f.mod && !f.q ? traer51('contratos/' + an + '.json').catch(function () { return null; }) : Promise.resolve(null);
+  listo.then(function (y) { return y && y.dia ? Object.assign({}, y, { corte: Date.parse(y.corte) || y.ahora, anual: 1 }) : enVivo(); }).then(function (d) { c.d = d; c.estado = 'listo'; c.t = Date.now(); })
+  .catch(function (e) { c.estado = 'error'; c.t = Date.now(); c.err = String(e && e.message || e).slice(0, 120); reportarError('firmados', e); })
+    .then(function () { if (S.vista === 'secopfir' && k === clave38()) pintar(); });
+  function enVivo() { return Promise.all([
+    g(an ? 'date_trunc_ym(fecha_de_firma)' : 'date_trunc_ymd(fecha_de_firma)', w, 'k', 100), g('proveedor_adjudicado', we, 'v DESC', 10), g('nombre_entidad', w, 'v DESC', 10),
     g('modalidad_de_contratacion', donde38(f, 'mod'), 'v DESC', 30), g('departamento', donde38(f, 'dep'), 'v DESC', 40),
     lista('valor_del_contrato DESC'), lista('fecha_de_firma DESC'),
     pedir38({ select: 'count(*) as n', where: donde38(f, 'tope') + ' and valor_del_contrato >= ' + VMAX38 }),
     pedir38({ select: 'max(:updated_at) as m' })
   ]).then(function (r) {
-    c.d = { dia: r[0], pro: r[1], ent: r[2], mod: r[3], dep: r[4], valor: r[5], fecha: r[6], raros: +(r[7][0] || {}).n || 0, corte: Date.parse((r[8][0] || {}).m) || 0 };
-    c.estado = 'listo'; c.t = Date.now();
-  }).catch(function (e) { c.estado = 'error'; c.t = Date.now(); c.err = String(e && e.message || e).slice(0, 120); reportarError('firmados', e); })
-    .then(function () { if (S.vista === 'secopfir' && k === clave38()) pintar(); });
+    return { dia: r[0], pro: r[1], ent: r[2], mod: r[3], dep: r[4], valor: r[5], fecha: r[6], raros: +(r[7][0] || {}).n || 0, corte: Date.parse((r[8][0] || {}).m) || 0 };
+  }); }
 }
 var SIG38 = /\b(ut|u\.t|esp|e\.s\.p|ese|e\.s\.e|sas|s\.a\.s|s\.a|idea|fgn|uaesp|rnec|sena|icbf|dian|invias|ani|adr|fonade|enterritorio|imder|idu|epm|une|etb|pae|jac|esap|dps|unp|inpec|uspec|dilof|iss|ips|eps)\b/gi;
 function limpio38(s) { return nom15(lt(String(s || '')).replace(/[\/*.\s]+$/, '').replace(/^\W+/, '')).replace(SIG38, function (x) { return x.toUpperCase(); }).slice(0, 110); }
@@ -9261,6 +9277,7 @@ function barras38(l, at, col, sel) {
 }
 // Una columna por día. Con 90 días se agrupa por semana para que se lea.
 function dias38(l) {
+  if (anio38(F38.dias)) return meses51(l.map(function (x) { return { k: String(x.k).slice(0, 7), v: +x.v || 0, t: plata38(+x.v) + ', ' + pl20(+x.n, 'contrato', 'contratos') }; }), F38.dias, 'Valor firmado por mes', plata38);
   var paso = F38.dias > 31 ? 7 : 1, n = Math.ceil(F38.dias / paso), b = [], i;
   for (i = 0; i < n; i++) b.push({ v: 0, n: 0, d: ymd38((n - i) * paso - 1) });
   l.forEach(function (x) { var d = Math.round((Date.parse(ymd38(0)) - Date.parse(String(x.k).slice(0, 10))) / 864e5), j = n - 1 - Math.floor(d / paso); if (b[j]) { b[j].v += +x.v || 0; b[j].n += +x.n || 0; } });
@@ -9284,13 +9301,13 @@ VISTAS.secopfir = function () {
   if (F38.dep && !deps.some(function (x) { return x[0] === F38.dep; })) deps.push([F38.dep, depNom15(F38.dep)]);
   if (F38.mod && !mods.some(function (x) { return x[0] === F38.mod; })) mods.push([F38.mod, mod38(F38.mod)]);
   var html = '<div class="cab19"><h2>Contratos firmados</h2><p>Quién contrata, quién gana y cuánto vale, con datos del SECOP II.</p></div>' +
-    '<div class="fi38"><div class="pe38" role="group" aria-label="Periodo">' + [7, 30, 90].map(function (n) { return '<button type="button" data-d38="' + n + '" class="' + (F38.dias === n ? 'on' : '') + '" aria-pressed="' + (F38.dias === n) + '">' + n + ' días</button>'; }).join('') + '</div>' +
+    '<div class="fi38"><div class="pe38" role="group" aria-label="Periodo">' + [7, 30, 90].concat(anios38()).map(function (n) { return '<button type="button" data-d38="' + n + '" class="' + (F38.dias === n ? 'on' : '') + '" aria-pressed="' + (F38.dias === n) + '">' + (anio38(n) || n + ' días') + '</button>'; }).join('') + '</div>' +
     '<select class="sel" id="dep38" aria-label="Departamento">' + op('', 'Todo el país', F38.dep) + deps.map(function (x) { return op(x[0], x[1], F38.dep); }).join('') + '</select>' +
     '<select class="sel" id="mod38" aria-label="Modalidad">' + op('', 'Modalidad', F38.mod) + mods.map(function (x) { return op(x[0], x[1], F38.mod); }).join('') + '</select>' +
     '<form id="fo38" role="search"><input id="q38" type="search" maxlength="60" autocomplete="off" placeholder="Empresa, entidad u objeto" aria-label="Empresa, entidad u objeto" value="' + esc(F38.q) + '"><button type="submit">Buscar</button></form>' +
     (F38.dep || F38.mod || F38.q ? '<button type="button" class="q37" data-l38="1">Limpiar</button>' : '') + '</div>';
   if (c.estado === 'error') return html + '<section class="pz21"><h3>La base del Estado no está respondiendo</h3><p class="sb21">Suele recuperarse en unos minutos.</p><button type="button" class="q37" data-r38="1">Intentar otra vez</button></section>';
-  if (!d) return html + '<section class="pz21 es38" aria-busy="true"><h3>Consultando SECOP</h3><p class="sb21">La fuente del Estado suele tardar unos segundos.</p></section>';
+  if (!d) return html + '<section class="pz21 es38" aria-busy="true"><h3>Consultando SECOP</h3><p class="sb21">' + (anio38(F38.dias) ? 'Sumar un año completo con filtros puede tardar cerca de medio minuto.' : 'La fuente del Estado suele tardar unos segundos.') + '</p></section>';
   var t = suma38(d.dia);
   if (!t.n) return html + '<section class="pz21"><h3>No hay contratos con estos filtros</h3><p class="sb21">Prueba con más días o con otra palabra. La búsqueda solo incluye empresas y entidades.</p></section>';
   var dir = suma38((F38.mod ? d.mod.filter(function (x) { return x.k === F38.mod; }) : d.mod).filter(function (x) { return /^contrataci.n directa/i.test(x.k || ''); }));
@@ -9299,7 +9316,7 @@ VISTAS.secopfir = function () {
   var ms = {}; d.mod.forEach(function (x) { var n = mod38(x.k); ms[n] = ms[n] || { k: x.k, nom: n, v: 0, n: 0 }; ms[n].v += +x.v || 0; ms[n].n += +x.n || 0; });
   ms = Object.keys(ms).map(function (k) { return ms[k]; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 8);
   return html + '<div class="k37">' + kp(plata38(t.v), 'en contratos') + kp(fN(t.n), 'contratos firmados') + kp(plata38(t.v / t.n).replace(' millones', ' M'), 'valor promedio') + kp(Math.round(dir.v / Math.max(1, t.v) * 100) + '\u00a0%', 'del valor, por vía directa') + '</div>' +
-    caja(F38.dias > 31 ? 'Valor firmado por semana' : 'Valor firmado por día', 'Los últimos días suben después: las entidades tardan en publicar.', dias38(d.dia), 'an38') +
+    caja(anio38(F38.dias) ? 'Valor firmado por mes en ' + F38.dias : F38.dias > 31 ? 'Valor firmado por semana' : 'Valor firmado por día', (anio38(F38.dias) ? 'El último mes sube' : 'Los últimos días suben') + ' después: las entidades tardan en publicar.', dias38(d.dia), 'an38') +
     '<div class="r26 dos38">' + caja('Quién gana', 'Empresas, uniones y entidades con más valor; al tocar una se ven sus contratos.', barras38(P(d.pro), 'data-p38', 'var(--s1)')) + caja('Quién contrata', 'Entidades que más firmaron; al tocar una se ven sus contratos.', barras38(P(d.ent), 'data-p38', 'var(--s2)')) + '</div>' +
     '<div class="r26 dos38">' + caja('Cómo se contrató', 'La directa no lleva concurso entre oferentes e incluye los convenios entre entidades.', barras38(ms, null, 'var(--s3)')) + caja('Dónde', 'Departamento de la entidad; al tocar uno se filtra.', barras38(d.dep.filter(function (x) { return x.k && !/no definido/i.test(x.k); }).slice(0, F38.dep ? 40 : 10).filter(function (x) { return !F38.dep || x.k === F38.dep; }).map(function (x) { return { k: x.k, nom: depNom15(x.k), v: x.v, n: x.n }; }), 'data-dp38', 'var(--s4)', F38.dep)) + '</div>' +
     '<section class="pz21 li38"><div class="cz37"><h3>Contratos</h3><div class="pe38" role="group" aria-label="Orden">' + [['valor', 'Más grandes'], ['fecha', 'Más recientes']].map(function (x) { return '<button type="button" data-o38="' + x[0] + '" class="' + (F38.ord === x[0] ? 'on' : '') + '" aria-pressed="' + (F38.ord === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></div><ul class="pr26">' + d[F38.ord].map(contrato38).join('') + '</ul></section>' +
@@ -9766,7 +9783,7 @@ function cierra42(sin) {
 /* Convierte «24 medios» en botón donde aparezca junto a un titular. */
 function marca42() {
   [].forEach.call(document.querySelectorAll('#vista .md20,#vista li small,#vista li>span,#vista .me24,#vista .me,#vista .pr small'), function (c) {
-    if (c.querySelector('.mb42') || c.closest('a,button,details') && !c.closest('.pr')) return;
+    if (c.querySelector('.mb42') || c.closest('.to51') || c.closest('a,button,details') && !c.closest('.pr')) return;
     var w = document.createTreeWalker(c, 4), n, m;
     while ((n = w.nextNode())) if ((m = RX42.exec(n.data))) break;
     if (!m || c.closest('.pr')) return;
@@ -9962,7 +9979,7 @@ function corte44(v) {
   var h = function (t) { return t ? Math.max(0, Math.round((Date.parse(dia18(now())) - Date.parse(dia18(t))) / 864e5)) : 0; }, x = null;
   if (v === 'secop' || v === 'secopres') x = SC15.estado === 'listo' && SC15.corte ? { n: 'Ofertas', p: 'SECOP II', t: SC15.corte, c: SC15.falla ? SC15.copia : 0, u: OFI44 } : null;
   else if (v === 'secop1') x = typeof SI48 !== 'undefined' && SI48.estado === 'listo' && SI48.corte ? { n: 'Convocatorias', p: 'SECOP I', t: SI48.corte, c: SI48.falla ? SI48.copia : 0, u: 'https://www.contratos.gov.co/consultas/inicioConsulta.do' } : null;
-  else if (v === 'secopfir') x = C38.ult && C38.ult.corte ? { n: 'Contratos', p: 'SECOP II', t: C38.ult.corte, c: 0, u: '' } : null;
+  else if (v === 'secopfir') x = C38.ult && C38.ult.corte ? { n: 'Contratos', p: 'SECOP II', t: C38.ult.corte, c: 0, u: '', a: C38.ult.anual } : null;
   if (x) x.d = h(x.t); return x;
 }
 function hace44(d) { return d < 1 ? 'hoy' : d === 1 ? 'ayer' : 'hace ' + fN(d) + ' días'; }
@@ -9976,7 +9993,7 @@ function aviso44(v) {
   return '<div class="av44' + (x.d > 2 || x.c ? ' ta44' : '') + (dos ? ' bu44' : '') + '" role="note"><i></i><div><b>' + (tarde ? 'Datos Abiertos no tiene ' + n + ' ' + nv + ' desde el ' + esc(dia15(x.t)) + ', ' + hace44(x.d) : x.n + ' publicad' + (x.n === 'Contratos' ? 'os' : 'as') + ' hasta el ' + esc(dia15(x.t)) + ', ' + hace44(x.d)) + '</b>' +
     '<p>' + (x.c ? 'La base del Estado no está respondiendo en este momento, así que ves la copia que el radar guardó ' + (bog35(x.c) === bog35(now()) ? 'hoy' : 'el ' + esc(dia15(x.c))) + ' a las ' + hhmm(x.c) + '.' :
       tarde ? 'El radar funciona bien y consulta esa base oficial cada vez que lo usas, pero el Estado no ha entregado publicaciones posteriores a esa fecha; apenas lo haga, aparecerán aquí.' :
-      'No es tiempo real: es lo último que el Estado ha entregado en Datos Abiertos' + (x.u ? ', y lo más reciente está en el buscador oficial.' : ' y el radar lo consulta al abrir esta vista.')) + '</p></div>' +
+      'No es tiempo real: es lo último que el Estado ha entregado en Datos Abiertos' + (x.u ? ', y lo más reciente está en el buscador oficial.' : x.a ? ', y el radar suma el año completo una vez al día.' : ' y el radar lo consulta al abrir esta vista.')) + '</p></div>' +
     (dos ? '<form data-f44="' + x.t + '"><input id="q44" type="search" maxlength="80" autocomplete="off" placeholder="Qué buscas, por ejemplo vigilancia" aria-label="Qué buscas en SECOP II" value="' + esc(q) + '"><button type="submit">Ver lo más reciente en SECOP II</button><small>El buscador oficial se abre con tu búsqueda y la fecha ya puestas, y muestra los resultados cuando tocas «Buscar» y, si aparece, marcas el captcha.</small></form>' :
       x.u ? '<a href="' + x.u + '" target="_blank" rel="noopener noreferrer">Buscar en ' + x.p + '</a>' : '') + '</div>';
 }
@@ -10290,6 +10307,89 @@ coinciden23 = (function (prev) {
     if (f && n && n !== q) { n.focus({ preventScroll: true }); n.setSelectionRange(n.value.length, n.value.length); }
     ['.li50', '.so50'].forEach(function (s, i) { var c = document.querySelector(s); if (c) c.scrollTop = y[i]; }); return r;
   };
+})();
+
+/* ================= v1.7 · El año en el radar =================
+   Los días cerrados se guardan en la rama «archivo» del repositorio (archivo.py), con un resumen por año. Al final del
+   Resumen se puede mirar 2026, 2027 y los que sigan: publicaciones por mes o por día, temas y lo más contado.
+   Las fechas pasadas y los contratos del año salen de la misma rama. Si GitHub no responde, el cuadro no aparece. */
+var ARC51 = 'https://raw.githubusercontent.com/andrespalma1097-debug/radar-noticias-colombia/archivo/';
+var Y51 = { ind: null, indT: 0, an: 0, mes: '', d: {}, falla: 0 };
+function traer51(r) { return fetch(ARC51 + r, { credentials: 'omit' }).then(function (x) { if (!x.ok) throw new Error('Archivo ' + x.status); return x.json(); }); }
+function dia51(d) {
+  return fetch(ARC51 + 'dias/' + d.slice(0, 4) + '/' + d + '.json.gz', { credentials: 'omit' }).then(function (x) {
+    if (!x.ok) throw new Error('Archivo ' + x.status);
+    return new Response(x.body.pipeThrough(new DecompressionStream('gzip'))).json();
+  });
+}
+function indice51() {
+  if (Y51.ind && Date.now() - Y51.indT < 3600e3) return Y51.ind;
+  Y51.indT = Date.now();
+  return (Y51.ind = traer51('indice.json').catch(function () { Y51.indT = Date.now() - 3540e3; return null; }));
+}
+function cargar51() {
+  if (Y51.pide || Y51.t && Date.now() - Y51.t < 3600e3 || Date.now() - Y51.falla < 120e3) return;
+  Y51.pide = true;
+  indice51().then(function (i) {
+    if (!i || !i.anios || !i.anios.length) throw new Error('sin índice');
+    return Promise.all(i.anios.map(function (a) { return traer51('anios/' + a + '.json'); }));
+  }).then(function (l) {
+    l.forEach(function (x) { Y51.d[x.anio] = x; });
+    // Abre el año que corre desde que tiene una semana; antes, el anterior, que ya dice algo.
+    if (!Y51.an) { var u = l[l.length - 1], p = l[l.length - 2]; Y51.an = p && u.todo.dias < 7 ? p.anio : u.anio; }
+    Y51.t = Date.now(); Y51.pide = false; if (S.vista === 'hoy') pintar();
+  }).catch(function () { Y51.falla = Date.now(); Y51.pide = false; });
+}
+function mes51(m) { return cap(MESES[+m.slice(5, 7) - 1]); }
+/* Columnas: los doce meses de un año. l: [{k: 'AAAA-MM', v, t}] */
+function meses51(l, an, et, f, at) {
+  var o = {}, b = [], i; l.forEach(function (x) { o[x.k] = x; });
+  for (i = 1; i < 13; i++) b.push(o[an + '-' + ('0' + i).slice(-2)] || { k: an + '-' + ('0' + i).slice(-2), v: 0 });
+  return columnas51(b.map(function (x) { return { v: x.v, e: MESES[+x.k.slice(5) - 1].slice(0, 3), n: mes51(x.k) + ' de ' + an, t: x.t || 'Sin datos', at: at && x.v ? at + '="' + x.k + '"' : '' }; }), et, f);
+}
+function columnas51(b, et, f) {
+  var mx = Math.max.apply(null, b.map(function (x) { return x.v; }).concat([1])), alto = b.reduce(function (p, x, i) { return x.v > b[p].v ? i : p; }, 0), cada = Math.ceil(b.length / 12);
+  return '<div class="co51" role="img" aria-label="' + esc(et) + '">' + b.map(function (x, i) {
+    var g = x.at ? 'button' : 'div';
+    return '<' + g + (x.at ? ' type="button" ' + x.at : '') + et21(x.n, x.t) + '><span>' + (i === alto && x.v ? f(x.v) : '') + '</span><em><i style="height:' + (x.v ? Math.max(1.5, x.v / mx * 100) : 0).toFixed(1) + '%"></i></em><small>' + (i % cada ? '' : x.e) + '</small></' + g + '>';
+  }).join('') + '</div>';
+}
+function anio51() {
+  cargar51();
+  var a = Y51.d[Y51.an]; if (!a) return '';
+  var ms = Object.keys(a.mes).sort(); if (Y51.mes && !a.mes[Y51.mes]) Y51.mes = '';
+  var m = Y51.mes || (ms.length === 1 ? ms[0] : ''), b = m ? a.mes[m] : a.todo, bt = function (at, v, t, on) { return '<button type="button" ' + at + '="' + v + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + !!on + '">' + t + '</button>'; };
+  // Frente al año anterior se compara el promedio por día: así un mes a medias no parece una caída.
+  var prev = Y51.d[Y51.an - 1], pb = prev && (m ? prev.mes[(Y51.an - 1) + m.slice(4)] : prev.todo), pd = Math.round(b.n / b.dias), lug = Object.keys(b.d)[0], tm = Object.keys(b.g).filter(function (g) { return g !== 'Otros temas'; })[0];
+  var fr = '<b>' + pl20(b.n, 'publicación', 'publicaciones') + '</b> de ' + pl20(b.nm, 'medio', 'medios') + ' en ' + (m ? mes51(m).toLowerCase() + ' de ' : '') + Y51.an + ', ' + fN(pd) + ' por día en promedio' + (pb ? ' frente a ' + fN(Math.round(pb.n / pb.dias)) + ' en ' + (m ? 'el mismo mes de ' : '') + (Y51.an - 1) : '') + '; se habló más de <b>' + esc(tm) + '</b>' + (lug ? ', y el lugar más nombrado fue <b>' + esc(nomDep(lug)) + '</b>' : '') + '.';
+  var graf = m ? columnas51(Object.keys(a.dia).filter(function (d) { return d.slice(0, 7) === m; }).map(function (d) { return { v: a.dia[d], e: String(+d.slice(8)), n: largo35(d), t: pl20(a.dia[d], 'publicación', 'publicaciones') }; }), 'Publicaciones por día', fN)
+    : meses51(ms.map(function (k) { return { k: k, v: a.mes[k].n, t: pl20(a.mes[k].n, 'publicación', 'publicaciones') }; }), Y51.an, 'Publicaciones por mes', fN, 'data-m51');
+  var gs = Object.keys(b.g), mx = b.g[gs[0]] || 1;
+  return '<section class="pz21 an51"><div class="cz37"><h3>El año en el radar</h3><div class="sg50" role="group" aria-label="Año">' + Object.keys(Y51.d).sort().map(function (y) { return bt('data-y51', y, y, +y === Y51.an); }).join('') + '</div></div><p class="fr51">' + fr + '</p>' +
+    (ms.length > 1 ? '<div class="me51" role="group" aria-label="Mes">' + bt('data-m51', '', 'Todo el año', !Y51.mes) + ms.map(function (k) { return bt('data-m51', k, mes51(k), Y51.mes === k); }).join('') + '</div>' : '') +
+    '<div class="re51"><div><h4>' + (m ? 'Publicaciones por día' : 'Publicaciones por mes') + '</h4>' + graf + '</div>' +
+    '<div><h4>De qué se habló</h4><div class="te51">' + gs.map(function (g) { return '<div><span>' + esc(g) + '</span><i><u style="width:' + Math.max(1, b.g[g] / mx * 100).toFixed(1) + '%;background:' + (COLG[g] || 'var(--cal)') + '"></u></i><b>' + fN(b.g[g]) + '</b></div>'; }).join('') + '</div></div>' +
+    '<div><h4>Lo más contado</h4><ol class="to51">' + b.top.slice(0, 6).map(function (t) { var u = /^https?:\/\//i.test(t.u || ''); return '<li>' + (u ? '<a href="' + esc(t.u) + '" target="_blank" rel="noopener noreferrer">' + esc(t.t) + '</a>' : '<span>' + esc(t.t) + '</span>') + '<small>' + esc(cap(largo35(bog35(t.f)))) + ', ' + pl20(t.m, 'medio', 'medios') + '</small></li>'; }).join('') + '</ol></div></div>' +
+    '<p class="pi24">' + (Y51.an === 2026 ? 'El radar guarda todas las publicaciones desde el ' + largo35(a.desde) + ', por eso 2026 solo muestra las últimas semanas de diciembre' : 'El resumen incluye los días completos hasta el ' + largo35(a.hasta)) + ', y cualquier fecha se puede abrir con «Fechas», arriba.</p></section>';
+}
+VISTAS.hoy = (function (prev) { return function () { return prev.apply(this, arguments) + (S.f.dep || S.f.mun || S.f.q ? '' : anio51()); }; })(VISTAS.hoy);
+(function () {
+  var st = document.createElement('style');
+  st.textContent = '.an51{margin-top:16px}.an51 .cz37{align-items:center}.an51 .sg50{margin:0}.fr51{margin:8px 0 14px;font:400 15px/1.5 var(--sans);color:var(--mute);max-width:110ch}.fr51 b{color:var(--ink);font-weight:600}.an51 h4{margin:0 0 12px;font:600 14px var(--sans);color:var(--ink)}' +
+    '.me51{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px}.me51 button{border:0;border-radius:10px;background:var(--panel2);color:var(--mute);font:600 13.5px var(--sans);height:34px;padding:0 13px;cursor:pointer}.me51 button.on{background:#A6C9EA;color:#1D2B3A}' +
+    '.re51{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1.15fr);gap:20px 34px}.re51>div{min-width:0}' +
+    '.re51>div{display:flex;flex-direction:column}.re51 .co51{height:auto!important;min-height:230px;flex:1}.co51{display:flex;gap:4px;height:230px;align-items:stretch}.co51>*{all:unset;flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px}.co51>button{cursor:pointer}.co51 em{flex:1;min-height:0;width:100%;display:flex;align-items:flex-end;justify-content:center}.co51>:first-child span{align-self:flex-start}.co51>:last-child span{align-self:flex-end}.co51 i{display:block;width:100%;max-width:46px;border-radius:6px 6px 2px 2px;background:var(--cal);min-height:0}.co51>*:hover i{background:var(--acc)}.co51 span{font:600 12.5px var(--sans);color:var(--ink);white-space:nowrap;height:16px;flex:none}.co51 small{font:500 12px var(--sans);color:var(--dim);height:16px;flex:none;white-space:nowrap}' +
+    '.te51{display:grid;gap:13px;flex:1;align-content:space-between}.te51 div{display:grid;grid-template-columns:minmax(104px,36%) minmax(0,1fr) auto;gap:12px;align-items:center;font:500 14px var(--sans);color:var(--ink)}.te51 i{height:8px;border-radius:4px;background:var(--panel2);overflow:hidden}.te51 u{display:block;height:100%;border-radius:4px}.te51 b{font-weight:600;font-variant-numeric:tabular-nums;min-width:46px;text-align:right}' +
+    '.to51{list-style:none;margin:0;padding:0}.to51 li{padding:0 0 9px;margin:0 0 9px;border-bottom:1px solid var(--line)}.to51 li:last-child{border:0;margin:0}.to51 a,.to51 li>span{color:var(--ink);font:600 14px/1.4 var(--sans);text-decoration:none}.to51 a:hover{text-decoration:underline}.to51 small{display:block;margin-top:2px;font:400 12.5px var(--sans);color:var(--dim)}' +
+    '.an51 button:focus-visible,.to51 a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}.an51 .pi24{margin:16px 0 0}#vista .an38 .co51{height:210px}' +
+    '@media (max-width:1100px){.re51{grid-template-columns:repeat(2,minmax(0,1fr))}.re51>div:last-child{grid-column:1/-1}}' +
+    '@media (max-width:760px){.re51{grid-template-columns:minmax(0,1fr);gap:26px}.co51{height:190px;gap:3px}.an51 .sg50{display:inline-flex;align-self:center}.an51 .sg50 button{height:40px;padding:0 13px}.me51{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px 18px;padding:0 16px}.me51::-webkit-scrollbar{display:none}.me51 button{flex:none;height:42px}.fi38 .pe38 button{padding:0 4px!important;font-size:13px!important}}';
+  document.head.appendChild(st);
+  document.addEventListener('click', function (e) {
+    var t = e.target, b; if (!t || !t.closest) return;
+    if ((b = t.closest('[data-y51]'))) { Y51.an = +b.dataset.y51; Y51.mes = ''; pintar(); }
+    else if ((b = t.closest('[data-m51]'))) { Y51.mes = b.dataset.m51; pintar(); }
+  });
 })();
 
 })();
