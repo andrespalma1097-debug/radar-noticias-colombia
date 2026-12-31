@@ -80,7 +80,7 @@ function verFechas35(d1, d2) {
     }
     return Promise.all([sig(), sig(), sig()]).then(function () {
       var rows = []; lotes.forEach(function (d) { rows = rows.concat(out[d] || []); });
-      S.rows = rows; S.hCarga = 1e6; S.rango35 = [d1, d2];
+      S.rows = A35.filas = rows; S.hCarga = 1e6; S.rango35 = [d1, d2];
       S.fin35 = d2 === hoy ? 0 : iniDia35(d2) + 24 * H - 60e3;
       var fin = S.fin35 || nowVivo35();
       S.f.h = Math.max(1, Math.ceil((fin - iniDia35(d1)) / H));
@@ -92,9 +92,17 @@ function verFechas35(d1, d2) {
   }).catch(function (e) { avisar('No se pudieron traer esas fechas. ' + (e && e.message ? e.message : '')); });
 }
 
+/* Una carga en vivo que ya venía en camino no puede pisar las fechas elegidas: lo que trae se guarda para la vuelta. */
+pintar = (function (prev) {
+  return function () {
+    if (S.rango35 && A35.filas && S.rows !== A35.filas) { if (A35.vivo && S.hCarga < 1e6) { A35.vivo.rows = S.rows; A35.vivo.h = S.hCarga; } S.rows = A35.filas; S.hCarga = 1e6; }
+    return prev.apply(this, arguments);
+  };
+})(pintar);
+
 function salir35() {
   if (!S.rango35) return;
-  var v = A35.vivo; A35.vivo = null; S.rango35 = null; S.fin35 = 0;
+  var v = A35.vivo; A35.vivo = A35.filas = null; S.rango35 = null; S.fin35 = 0;
   if (v) { S.rows = v.rows; S.hCarga = v.h; }
   Object.keys(MEM22 || {}).forEach(function (k) { delete MEM22[k]; });
   S.cargaT = 0; refrescarVivo35();
