@@ -9,6 +9,8 @@ La rama tiene un solo commit que se reemplaza: así un titular que haya que reti
     dias/AAAA/AAAA-MM-DD.json.gz   las notas del día, en el mismo orden de columnas que la acción «datos»
     anios/AAAA.json             publicaciones por día y, por mes, temas, departamentos, medios y lo más contado
     contratos/AAAA.json         totales de contratos firmados del SECOP II, sin personas naturales con nombre
+    cifras.json                 notas por día, tema y grupo desde el 11 de octubre de 2026, también las de la muestra
+    titulares.json              titulares destacados por día y tema desde esa misma fecha
     resumen/AAAA.json           lo que se calculó de cada día; el tablero no lo pide
 
 Si un día trae menos notas que las guardadas no se toca: el archivo nunca pierde datos por una respuesta incompleta.
@@ -128,7 +130,7 @@ def copiar_dias(llamar=None):
     if not lista.get("ok"):
         raise RuntimeError("la API no entregó la lista de días")
     ind = leer("indice.json", {"dias": {}})
-    pend = [d for d, n in lista["dias"] if d >= INICIO and n > ind["dias"].get(d, 0)]
+    pend = [d for d, n in lista["dias"] if n > ind["dias"].get(d, 0)]
     cambios = {}
     for d in sorted(pend)[:MAX_DIAS]:
         try:
@@ -147,7 +149,9 @@ def copiar_dias(llamar=None):
         if len(json.loads(gzip.decompress(p.read_bytes()))) != len(filas):
             raise RuntimeError(f"{d}: la copia no quedó igual")
         ind["dias"][d] = len(filas)
-        cambios.setdefault(d[:4], {})[d] = resumir_dia(filas)
+        # Los días de la muestra se guardan, pero no entran en las cuentas del año.
+        if d >= INICIO:
+            cambios.setdefault(d[:4], {})[d] = resumir_dia(filas)
         print(f"{d}: {len(filas)} notas, {p.stat().st_size // 1024} KB")
     for anio, nuevos in cambios.items():
         dias = leer(f"resumen/{anio}.json", {})
@@ -155,10 +159,28 @@ def copiar_dias(llamar=None):
         guardar(f"resumen/{anio}.json", dias)
         guardar(f"anios/{anio}.json", resumir_anio(int(anio), dias))
     ind["dias"] = dict(sorted(ind["dias"].items()))
-    ind["anios"] = sorted({int(d[:4]) for d in ind["dias"]})
+    ind["notas"] = sum(ind["dias"].values())
+    ind["anios"] = sorted({int(d[:4]) for d in ind["dias"] if d >= INICIO})
     ind["ahora"] = int(time.time() * 1000)
     guardar("indice.json", ind)
+    guardar_historia(llamar, s["t"])
     return sorted(cambios)
+
+
+def guardar_historia(llamar, t):
+    """Lo que existe de antes del primer día completo: los conteos diarios y los titulares destacados. Nada se quita."""
+    try:
+        c = llamar({"a": "cifras", "t": t})
+        if c.get("ok") and c.get("listo") and c.get("total", 0) >= leer("cifras.json", {}).get("total", 0):
+            guardar("cifras.json", {k: c[k] for k in ("fechas", "tema", "grupo", "muestra", "total")})
+            print(f"Cifras: {c['total']} notas contadas desde {c['fechas'][0]}")
+        j = llamar({"a": "titulares", "t": t, "dias": 120})
+        if j.get("ok"):
+            todos = {(f[0], f[1], f[2], f[3]): f for f in leer("titulares.json", []) + j["filas"]}
+            guardar("titulares.json", [todos[k] for k in sorted(todos)])
+            print(f"Titulares destacados: {len(todos)}")
+    except Exception as ex:
+        print(f"Historia: no se pudo leer ({type(ex).__name__}); queda la copia anterior")
 
 
 def contratos(anio, pedir=None):
