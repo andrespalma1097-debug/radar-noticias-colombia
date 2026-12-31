@@ -336,6 +336,49 @@ function archivarDia35_(ss, hoja, info, d, ha, prev, limite) {
   return filas.length;
 }
 
+/**
+ * La hoja guarda los últimos 45 días; los anteriores viven en la rama «archivo» del repositorio (archivo.py).
+ * Un día solo se quita de la hoja si su copia en GitHub se abre y trae todas las notas que hay aquí.
+ */
+const PODA35 = { DIAS: 45, URL: 'https://raw.githubusercontent.com/andrespalma1097-debug/radar-noticias-colombia/archivo/dias/' };
+
+/** '' si la copia de GitHub tiene todas las notas del día; si no, el motivo. No cambia nada. */
+function faltaEnCopia35_(ha, d, x) {
+  const leer = function (bytes) { return JSON.parse(Utilities.ungzip(Utilities.newBlob(bytes, 'application/x-gzip')).getDataAsString('UTF-8')); };
+  const clave = function (f) { return f[0] + '|' + f[3] + '|' + f[4]; };
+  try {
+    const r = UrlFetchApp.fetch(PODA35.URL + d.slice(0, 4) + '/' + d + '.json.gz', { method: 'get', muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) return 'GitHub respondió ' + r.getResponseCode();
+    const copia = {}, filas = leer(r.getContent());
+    filas.forEach(function (f) { copia[clave(f)] = 1; });
+    const aqui = leer(Utilities.base64Decode(ha.getRange(x[0], 4, 1, x[2]).getValues()[0].map(function (t) { return String(t).slice(1); }).join('')));
+    if (!aqui.length || filas.length < aqui.length) return 'la copia trae ' + filas.length + ' de ' + aqui.length;
+    const faltan = aqui.filter(function (f) { return !copia[clave(f)]; }).length;
+    return faltan ? 'faltan ' + faltan + ' notas en la copia' : '';
+  } catch (e) { return 'no se pudo comprobar: ' + e.message; }
+}
+
+/** Quita de ARCHIVO, como mucho, dos días viejos por vuelta. Corre dentro del candado de archivar35. */
+function podar35_(ha) {
+  const limite = Utilities.formatDate(new Date(Date.now() - PODA35.DIAS * 864e5), 'America/Bogota', 'yyyy-MM-dd');
+  const viejos = Object.keys(leerArchivo35_(ha)).filter(function (d) { return d < limite; }).sort().slice(0, 2);
+  let n = 0;
+  viejos.forEach(function (d) {
+    const x = leerArchivo35_(ha)[d], falta = faltaEnCopia35_(ha, d, x);   // se relee: al quitar una fila las demás se corren
+    if (falta) { console.log('Poda: ' + d + ' se queda, ' + falta); return; }
+    ha.deleteRow(x[0]); SpreadsheetApp.flush(); n++;
+    CacheService.getScriptCache().remove('ARC35L_N');
+    console.log('Poda: ' + d + ' ya está completo en GitHub y salió de la hoja');
+  });
+  return n;
+}
+
+/** Para correr a mano desde el editor: compara cada día de la hoja con su copia. No borra nada. */
+function revisarCopias35() {
+  const ha = SpreadsheetApp.openById(CFG.SHEET_ID).getSheetByName(ARCH35.HOJA), ya = leerArchivo35_(ha), t0 = Date.now();
+  Object.keys(ya).sort().forEach(function (d) { if (Date.now() - t0 < 300e3) console.log(d + ': ' + ya[d][1] + ' notas, ' + (faltaEnCopia35_(ha, d, ya[d]) || 'copia completa')); });
+}
+
 /** Lo llama calentarCache cada media hora: actualiza NOTAS_DIA y archiva hasta donde alcance en 20 segundos. */
 function archivar35() {
   const lock = LockService.getScriptLock();
@@ -357,6 +400,7 @@ function archivar35() {
       console.log('Archivo: ' + pend[i] + ' con ' + n + ' notas');
       if (!ya[pend[i]]) ya[pend[i]] = [ha.getLastRow(), n, 0];
     }
+    if (!pend.length) podar35_(ha);
   } finally {
     lock.releaseLock();
   }

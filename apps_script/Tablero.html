@@ -988,7 +988,7 @@ body.light .ticker .mov{color:#1D2B3A}body.light .v6nav button{color:#1D2B3A}
     <nav class="tabs" id="tabs"></nav>
     <section class="barra" id="barra"></section>
     <main id="vista"><div class="cargando"><div><i></i>Cargando el radar…</div></div></main>
-    <footer class="pie21"><span>Radar Noticias Colombia <span id="verTab" title="Compilación 3619cdb">v1.7</span> <span class="by30">by Andrés Palma</span></span><span>Sin ideología ni partido, con datos de medios verificados, la Policía Nacional y el SECOP; se actualiza cada 30 minutos</span></footer>
+    <footer class="pie21"><span>Radar Noticias Colombia <span id="verTab" title="Compilación 022df47">v1.7</span> <span class="by30">by Andrés Palma</span></span><span>Sin ideología ni partido, con datos de medios verificados, la Policía Nacional y el SECOP; se actualiza cada 30 minutos</span></footer>
   </div>
 </div>
 <div id="tip"></div>
@@ -8693,7 +8693,8 @@ function traerDia35(d) {
   var hoja = function () {
     return api('archivo', { dia: d }).then(function (j) {
       if (!j || !j.ok) throw new Error((j && j.error) || 'No se pudo leer el archivo');
-      return j.gz ? desempacar(j.gz) : [];
+      if (!j.gz) throw new Error('Ese día no está disponible en este momento');
+      return desempacar(j.gz);
     });
   };
   return indice51().then(function (i) { return i && i.dias && i.dias[d] ? dia51(d).catch(hoja) : hoja(); }).then(function (f) { var o = f.map(toObj); A35.gz[d] = o; return o; });
