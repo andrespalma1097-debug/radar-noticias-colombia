@@ -108,7 +108,7 @@ function secopCargar(forzar) {
     if (!Array.isArray(j)) throw new Error('Respuesta inesperada');
     var vistos = {}, filas = [];
     j.forEach(function (x) { try { var f = fila15(x); if (f.id && !vistos[f.id] && f.cie) { vistos[f.id] = 1; filas.push(f); } } catch (e) { /* fila descartada */ } });
-    SC15.filas = filas; SC15.estado = 'listo'; SC15.corte = filas.reduce(function (m, f) { return Math.max(m, f.pub); }, F44.max);
+    SC15.filas = filas; SC15.estado = 'listo'; SC15.corte = filas.reduce(function (m, f) { return Math.max(m, f.pub); }, F44.max); if (!F44.max) ultima44();
   };
   // La fuente del Estado se cae a ratos: primero se abre la copia que el radar guarda cada diez minutos (secop.py) y detrás llega lo último.
   var vivo = false, copia = tenia ? Promise.resolve() : deVitrina('secop2', 5760).then(function (j) { if (vivo) return; poner(j.filas); SC15.recarga = true; SC15.copia = j.ahora; ver(); }).catch(function () { /* sin copia, se espera a la fuente */ });
