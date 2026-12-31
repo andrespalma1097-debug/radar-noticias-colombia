@@ -988,7 +988,7 @@ body.light .ticker .mov{color:#1D2B3A}body.light .v6nav button{color:#1D2B3A}
     <nav class="tabs" id="tabs"></nav>
     <section class="barra" id="barra"></section>
     <main id="vista"><div class="cargando"><div><i></i>Cargando el radar…</div></div></main>
-    <footer class="pie21"><span>Radar Noticias Colombia <span id="verTab" title="Compilación c9279ec">v1.6</span> <span class="by30">by Andrés Palma</span></span><span>Sin ideología ni partido, con datos de medios verificados, la Policía Nacional y el SECOP; se actualiza cada 30 minutos</span></footer>
+    <footer class="pie21"><span>Radar Noticias Colombia <span id="verTab" title="Compilación ff3ee4b">v1.6</span> <span class="by30">by Andrés Palma</span></span><span>Sin ideología ni partido, con datos de medios verificados, la Policía Nacional y el SECOP; se actualiza cada 30 minutos</span></footer>
   </div>
 </div>
 <div id="tip"></div>
@@ -4847,7 +4847,7 @@ function secopCargar(forzar) {
     if (!Array.isArray(j)) throw new Error('Respuesta inesperada');
     var vistos = {}, filas = [];
     j.forEach(function (x) { try { var f = fila15(x); if (f.id && !vistos[f.id] && f.cie) { vistos[f.id] = 1; filas.push(f); } } catch (e) { /* fila descartada */ } });
-    SC15.filas = filas; SC15.estado = 'listo'; SC15.corte = filas.reduce(function (m, f) { return Math.max(m, f.pub); }, F44.max);
+    SC15.filas = filas; SC15.estado = 'listo'; SC15.corte = filas.reduce(function (m, f) { return Math.max(m, f.pub); }, F44.max); if (!F44.max) ultima44();
   };
   // La fuente del Estado se cae a ratos: primero se abre la copia que el radar guarda cada diez minutos (secop.py) y detrás llega lo último.
   var vivo = false, copia = tenia ? Promise.resolve() : deVitrina('secop2', 5760).then(function (j) { if (vivo) return; poner(j.filas); SC15.recarga = true; SC15.copia = j.ahora; ver(); }).catch(function () { /* sin copia, se espera a la fuente */ });
