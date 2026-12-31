@@ -6,6 +6,19 @@ on:
     - cron: "37 8 * * *"    # 3:37 a. m. de Bogotá
     - cron: "37 15 * * *"   # 10:37 a. m.: recoge las notas que llegaron tarde
   workflow_dispatch:
+    inputs:
+      desde:
+        description: "Recuperar notas viejas desde este día (AAAA-MM-DD). Vacío: la copia normal."
+        type: string
+        default: ""
+      hasta:
+        description: "Hasta este día"
+        type: string
+        default: ""
+      probar:
+        description: "Leer solo cuatro archivos, sin guardar"
+        type: boolean
+        default: false
 
 # Escribe solo en este repositorio, y solo en la rama «archivo».
 permissions:
@@ -18,7 +31,7 @@ concurrency:
 jobs:
   archivo:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: ${{ inputs.desde && 330 || 45 }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (Node 24)
         with:
@@ -30,12 +43,15 @@ jobs:
 
       # Los días guardados no se descargan: solo el índice y los resúmenes. Así la corrida no crece con los años.
       - name: Traer el índice
+        env:
+          DESDE: ${{ inputs.desde }}
         run: |
           URL="https://github.com/${GITHUB_REPOSITORY}.git"
           if git ls-remote --exit-code --heads "$URL" archivo >/dev/null; then
             git clone --quiet --depth 1 --filter=blob:none --no-checkout --branch archivo "$URL" archivo
             git -C archivo sparse-checkout set --no-cone '/*' '!/dias/'
             git -C archivo checkout --quiet archivo
+            if [ -n "$DESDE" ]; then git -C archivo sparse-checkout disable; fi
           elif [ $? -eq 2 ]; then
             git init --quiet --initial-branch archivo archivo
             git -C archivo remote add origin "$URL"
@@ -45,8 +61,20 @@ jobs:
 
       - name: Copiar días y calcular años
         id: copiar
+        if: ${{ !inputs.desde }}
         continue-on-error: true
         run: python -u archivo.py
+
+      # A mano: notas de cuando el radar no existía, desde los archivos abiertos de GDELT (recuperar.py).
+      - name: Recuperar notas viejas
+        if: ${{ inputs.desde }}
+        env:
+          DESDE: ${{ inputs.desde }}
+          HASTA: ${{ inputs.hasta }}
+          PROBAR: ${{ inputs.probar && 'si' || '' }}
+        run: |
+          pip install -q -r requirements.txt
+          python -u recuperar.py
 
       # Un solo commit que se reemplaza. Si nada cambió no se publica.
       - name: Guardar
