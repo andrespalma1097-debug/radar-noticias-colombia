@@ -46,7 +46,8 @@ function traerDia35(d) {
   var hoja = function () {
     return api('archivo', { dia: d }).then(function (j) {
       if (!j || !j.ok) throw new Error((j && j.error) || 'No se pudo leer el archivo');
-      return j.gz ? desempacar(j.gz) : [];
+      if (!j.gz) throw new Error('Ese día no está disponible en este momento');
+      return desempacar(j.gz);
     });
   };
   return indice51().then(function (i) { return i && i.dias && i.dias[d] ? dia51(d).catch(hoja) : hoja(); }).then(function (f) { var o = f.map(toObj); A35.gz[d] = o; return o; });
