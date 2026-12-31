@@ -12,12 +12,13 @@ var MAX_DIAS35 = 31;
 function bog35(ts) { return new Date(ts - 5 * H).toISOString().slice(0, 10); }
 function iniDia35(d) { var p = d.split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]) + 5 * H; }
 function masDias35(d, n) { return bog35(iniDia35(d) + n * 24 * H + H); }
-function largo35(d) { var p = String(d).split('-'); return Number(p[2]) + ' de ' + MESES[Number(p[1]) - 1]; }
+// El año solo se dice cuando no es el que corre: en 2027, «28 de diciembre de 2026».
+function largo35(d) { var p = String(d).split('-'); return Number(p[2]) + ' de ' + MESES[Number(p[1]) - 1] + (p[0] !== bog35(Date.now()).slice(0, 4) ? ' de ' + p[0] : ''); }
 function rangoTxt35() {
   var r = S.rango35; if (!r) return '';
   if (r[0] === r[1]) return 'el ' + largo35(r[0]);
   var a = r[0].split('-'), b = r[1].split('-');
-  return 'del ' + (a[1] === b[1] ? Number(a[2]) : largo35(r[0])) + ' al ' + largo35(r[1]);
+  return 'del ' + (a[1] === b[1] && a[0] === b[0] ? Number(a[2]) : largo35(r[0])) + ' al ' + largo35(r[1]);
 }
 
 /* El reloj del tablero se detiene al final de las fechas elegidas: todo lo que cuenta «las últimas N horas» cuenta ese rango. */
@@ -33,14 +34,22 @@ refrescar = function () { return S.rango35 ? Promise.resolve() : refrescarVivo35
 
 function listaDias35() {
   if (A35.dias) return Promise.resolve(A35.dias);
-  return api('archivo').then(function (j) { A35.dias = j && j.ok && j.dias ? j.dias.map(function (x) { return x[0]; }) : []; return A35.dias; });
+  // Los días viejos viven en GitHub (v51) y los últimos, en la hoja: la lista es la suma de los dos.
+  var hoja = api('archivo').then(function (j) { return j && j.ok && j.dias ? j.dias.map(function (x) { return x[0]; }) : []; });
+  return Promise.all([indice51(), hoja.catch(function () { return []; })]).then(function (r) {
+    var o = {}; Object.keys((r[0] || {}).dias || {}).concat(r[1]).forEach(function (d) { o[d] = 1; });
+    var l = Object.keys(o).sort(); if (l.length) A35.dias = l; return l;
+  });
 }
 function traerDia35(d) {
   if (A35.gz[d]) return Promise.resolve(A35.gz[d]);
-  return api('archivo', { dia: d }).then(function (j) {
-    if (!j || !j.ok) throw new Error((j && j.error) || 'No se pudo leer el archivo');
-    return (j.gz ? desempacar(j.gz) : Promise.resolve([])).then(function (f) { var o = f.map(toObj); A35.gz[d] = o; return o; });
-  });
+  var hoja = function () {
+    return api('archivo', { dia: d }).then(function (j) {
+      if (!j || !j.ok) throw new Error((j && j.error) || 'No se pudo leer el archivo');
+      return j.gz ? desempacar(j.gz) : [];
+    });
+  };
+  return indice51().then(function (i) { return i && i.dias && i.dias[d] ? dia51(d).catch(hoja) : hoja(); }).then(function (f) { var o = f.map(toObj); A35.gz[d] = o; return o; });
 }
 
 function verFechas35(d1, d2) {

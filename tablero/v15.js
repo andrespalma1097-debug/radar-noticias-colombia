@@ -121,10 +121,10 @@ function secopCargar(forzar) {
   return SC15.prom;
 }
 /* Datos Abiertos responde 503 por momentos y se recupera en segundos: se insiste antes de darlo por caído. */
-function pedirDatos15(u, n) {
-  n = n || 0; var c = typeof AbortController === 'function' ? new AbortController() : null, t = setTimeout(function () { if (c) c.abort(); }, 25e3);
+function pedirDatos15(u, n, ms) {
+  n = n || 0; var c = typeof AbortController === 'function' ? new AbortController() : null, t = setTimeout(function () { if (c) c.abort(); }, ms || 25e3);
   return fetch(u, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', signal: c ? c.signal : undefined }).then(function (r) { if (!r.ok) { var e = new Error('Datos Abiertos respondió ' + r.status); e.no = r.status < 500 && r.status !== 429; throw e; } return r.json(); })
-    .then(function (j) { clearTimeout(t); return j; }, function (e) { clearTimeout(t); if (n > 2 || e.no) throw e; return new Promise(function (r) { setTimeout(r, 1500 * (n + 1)); }).then(function () { return pedirDatos15(u, n + 1); }); });
+    .then(function (j) { clearTimeout(t); return j; }, function (e) { clearTimeout(t); if (n > 2 || e.no) throw e; return new Promise(function (r) { setTimeout(r, 1500 * (n + 1)); }).then(function () { return pedirDatos15(u, n + 1, ms); }); });
 }
 
 /* ---------------- filtros ---------------- */

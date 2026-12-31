@@ -22,7 +22,7 @@ function corte44(v) {
   var h = function (t) { return t ? Math.max(0, Math.round((Date.parse(dia18(now())) - Date.parse(dia18(t))) / 864e5)) : 0; }, x = null;
   if (v === 'secop' || v === 'secopres') x = SC15.estado === 'listo' && SC15.corte ? { n: 'Ofertas', p: 'SECOP II', t: SC15.corte, c: SC15.falla ? SC15.copia : 0, u: OFI44 } : null;
   else if (v === 'secop1') x = typeof SI48 !== 'undefined' && SI48.estado === 'listo' && SI48.corte ? { n: 'Convocatorias', p: 'SECOP I', t: SI48.corte, c: SI48.falla ? SI48.copia : 0, u: 'https://www.contratos.gov.co/consultas/inicioConsulta.do' } : null;
-  else if (v === 'secopfir') x = C38.ult && C38.ult.corte ? { n: 'Contratos', p: 'SECOP II', t: C38.ult.corte, c: 0, u: '' } : null;
+  else if (v === 'secopfir') x = C38.ult && C38.ult.corte ? { n: 'Contratos', p: 'SECOP II', t: C38.ult.corte, c: 0, u: '', a: C38.ult.anual } : null;
   if (x) x.d = h(x.t); return x;
 }
 function hace44(d) { return d < 1 ? 'hoy' : d === 1 ? 'ayer' : 'hace ' + fN(d) + ' días'; }
@@ -36,7 +36,7 @@ function aviso44(v) {
   return '<div class="av44' + (x.d > 2 || x.c ? ' ta44' : '') + (dos ? ' bu44' : '') + '" role="note"><i></i><div><b>' + (tarde ? 'Datos Abiertos no tiene ' + n + ' ' + nv + ' desde el ' + esc(dia15(x.t)) + ', ' + hace44(x.d) : x.n + ' publicad' + (x.n === 'Contratos' ? 'os' : 'as') + ' hasta el ' + esc(dia15(x.t)) + ', ' + hace44(x.d)) + '</b>' +
     '<p>' + (x.c ? 'La base del Estado no está respondiendo en este momento, así que ves la copia que el radar guardó ' + (bog35(x.c) === bog35(now()) ? 'hoy' : 'el ' + esc(dia15(x.c))) + ' a las ' + hhmm(x.c) + '.' :
       tarde ? 'El radar funciona bien y consulta esa base oficial cada vez que lo usas, pero el Estado no ha entregado publicaciones posteriores a esa fecha; apenas lo haga, aparecerán aquí.' :
-      'No es tiempo real: es lo último que el Estado ha entregado en Datos Abiertos' + (x.u ? ', y lo más reciente está en el buscador oficial.' : ' y el radar lo consulta al abrir esta vista.')) + '</p></div>' +
+      'No es tiempo real: es lo último que el Estado ha entregado en Datos Abiertos' + (x.u ? ', y lo más reciente está en el buscador oficial.' : x.a ? ', y el radar suma el año completo una vez al día.' : ' y el radar lo consulta al abrir esta vista.')) + '</p></div>' +
     (dos ? '<form data-f44="' + x.t + '"><input id="q44" type="search" maxlength="80" autocomplete="off" placeholder="Qué buscas, por ejemplo vigilancia" aria-label="Qué buscas en SECOP II" value="' + esc(q) + '"><button type="submit">Ver lo más reciente en SECOP II</button><small>El buscador oficial se abre con tu búsqueda y la fecha ya puestas, y muestra los resultados cuando tocas «Buscar» y, si aparece, marcas el captcha.</small></form>' :
       x.u ? '<a href="' + x.u + '" target="_blank" rel="noopener noreferrer">Buscar en ' + x.p + '</a>' : '') + '</div>';
 }

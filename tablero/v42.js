@@ -60,7 +60,7 @@ function cierra42(sin) {
 /* Convierte «24 medios» en botón donde aparezca junto a un titular. */
 function marca42() {
   [].forEach.call(document.querySelectorAll('#vista .md20,#vista li small,#vista li>span,#vista .me24,#vista .me,#vista .pr small'), function (c) {
-    if (c.querySelector('.mb42') || c.closest('a,button,details') && !c.closest('.pr')) return;
+    if (c.querySelector('.mb42') || c.closest('.to51') || c.closest('a,button,details') && !c.closest('.pr')) return;
     var w = document.createTreeWalker(c, 4), n, m;
     while ((n = w.nextNode())) if ((m = RX42.exec(n.data))) break;
     if (!m || c.closest('.pr')) return;
