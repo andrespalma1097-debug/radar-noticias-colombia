@@ -1,0 +1,72 @@
+name: Archivo por año
+
+# Copia los días cerrados a la rama «archivo» y arma el resumen de cada año (archivo.py).
+on:
+  schedule:
+    - cron: "37 8 * * *"    # 3:37 a. m. de Bogotá
+    - cron: "37 15 * * *"   # 10:37 a. m.: recoge las notas que llegaron tarde
+  workflow_dispatch:
+
+# Escribe solo en este repositorio, y solo en la rama «archivo».
+permissions:
+  contents: write
+
+concurrency:
+  group: archivo
+  cancel-in-progress: false
+
+jobs:
+  archivo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0 (Node 24)
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0 (Node 24)
+        with:
+          python-version: "3.12"
+
+      # Los días guardados no se descargan: solo el índice y los resúmenes. Así la corrida no crece con los años.
+      - name: Traer el índice
+        run: |
+          URL="https://github.com/${GITHUB_REPOSITORY}.git"
+          if git ls-remote --exit-code --heads "$URL" archivo >/dev/null; then
+            git clone --quiet --depth 1 --filter=blob:none --no-checkout --branch archivo "$URL" archivo
+            git -C archivo sparse-checkout set --no-cone '/*' '!/dias/'
+            git -C archivo checkout --quiet archivo
+          elif [ $? -eq 2 ]; then
+            git init --quiet --initial-branch archivo archivo
+            git -C archivo remote add origin "$URL"
+          else
+            echo "GitHub no respondió: no se toca el archivo"; exit 1
+          fi
+
+      - name: Copiar días y calcular años
+        id: copiar
+        continue-on-error: true
+        run: python -u archivo.py
+
+      # Un solo commit que se reemplaza. Si nada cambió no se publica.
+      - name: Guardar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd archivo
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --sparse -A
+          if git rev-parse --quiet --verify HEAD >/dev/null; then
+            git diff --cached --quiet && { echo "Sin cambios"; exit 0; }
+            git commit --quiet --amend --reset-author -m "Archivo por año"
+          else
+            git commit --quiet -m "Archivo por año"
+          fi
+          AUT="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c http.extraheader="$AUT" push --quiet --force origin HEAD:archivo
+          git ls-tree -r --name-only HEAD | sed 's|/[^/]*$||' | sort | uniq -c
+
+      - name: Avisar si la copia falló
+        if: steps.copiar.outcome == 'failure'
+        run: exit 1
