@@ -120,6 +120,20 @@ def resumir_anio(anio, dias):
             "todo": bloque([dias[f] for f in fechas]), "mes": {m: bloque(v) for m, v in meses.items()}}
 
 
+def cerrar(ind, cambios):
+    """Escribe el índice y rehace los años que cambiaron. cambios: {año: {día: resumen del día}}."""
+    for anio, nuevos in cambios.items():
+        dias = leer(f"resumen/{anio}.json", {})
+        dias.update(nuevos)
+        guardar(f"resumen/{anio}.json", dias)
+        guardar(f"anios/{anio}.json", resumir_anio(int(anio), dias))
+    ind["dias"] = dict(sorted(ind["dias"].items()))
+    ind["notas"] = sum(ind["dias"].values())
+    ind["anios"] = sorted({int(d[:4]) for d in ind["dias"] if d >= INICIO})
+    ind["ahora"] = int(time.time() * 1000)
+    guardar("indice.json", ind)
+
+
 def copiar_dias(llamar=None):
     """Trae de la API los días nuevos o que crecieron. Devuelve los años que cambiaron."""
     llamar = llamar or calentar.insistir
@@ -153,16 +167,7 @@ def copiar_dias(llamar=None):
         if d >= INICIO:
             cambios.setdefault(d[:4], {})[d] = resumir_dia(filas)
         print(f"{d}: {len(filas)} notas, {p.stat().st_size // 1024} KB")
-    for anio, nuevos in cambios.items():
-        dias = leer(f"resumen/{anio}.json", {})
-        dias.update(nuevos)
-        guardar(f"resumen/{anio}.json", dias)
-        guardar(f"anios/{anio}.json", resumir_anio(int(anio), dias))
-    ind["dias"] = dict(sorted(ind["dias"].items()))
-    ind["notas"] = sum(ind["dias"].values())
-    ind["anios"] = sorted({int(d[:4]) for d in ind["dias"] if d >= INICIO})
-    ind["ahora"] = int(time.time() * 1000)
-    guardar("indice.json", ind)
+    cerrar(ind, cambios)
     guardar_historia(llamar, s["t"])
     return sorted(cambios)
 
