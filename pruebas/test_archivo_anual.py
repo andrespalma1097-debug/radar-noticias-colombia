@@ -29,6 +29,10 @@ def api(dias):
     def llamar(c):
         if c["a"] == "publico":
             return {"ok": True, "t": "x"}
+        if c["a"] == "cifras":
+            return {"ok": True, "listo": True, "total": 9, "fechas": ["2026-10-11"], "tema": {}, "grupo": {"Bienestar": [9]}, "muestra": ["2026-10-11"]}
+        if c["a"] == "titulares":
+            return {"ok": True, "filas": [["2026-10-11", "Salud", "volumen", "Titular viejo", "Semana", "", 3, 2, 0, ""]]}
         if "dia" not in c:
             return {"ok": True, "dias": [[d, len(f)] for d, f in sorted(dias.items())]}
         return {"ok": True, "gz": gz(dias[c["dia"]])}
@@ -45,8 +49,8 @@ def test_guarda_2026_y_2027_por_separado(carpeta):
     dias = {"2026-12-08": DIA, "2026-12-31": DIA, "2027-01-01": DIA[:5]}
     assert archivo.copiar_dias(api(dias)) == ["2026", "2027"]
     i = archivo.leer("indice.json", None)
-    # El 8 de diciembre es de la muestra: no entra.
-    assert i["dias"] == {"2026-12-31": 6, "2027-01-01": 5} and i["anios"] == [2026, 2027]
+    # El 8 de diciembre es de la muestra: se guarda, pero no suma en el año.
+    assert i["dias"] == {"2026-12-08": 6, "2026-12-31": 6, "2027-01-01": 5} and i["notas"] == 17 and i["anios"] == [2026, 2027]
     a = archivo.leer("anios/2026.json", None)
     assert a["todo"]["n"] == 5 and list(a["mes"]) == ["2026-12"] and a["dia"] == {"2026-12-31": 5}
     t = a["todo"]["top"]
@@ -91,3 +95,16 @@ def test_contratos_del_anio_sin_personas():
 def test_el_flujo_solo_escribe_en_su_rama():
     y = (RAIZ / ".github/workflows/archivo.yml").read_text(encoding="utf-8")
     assert "HEAD:archivo" in y and "HEAD:main" not in y and "secrets." not in y
+
+
+def test_guarda_los_conteos_y_titulares_de_antes(monkeypatch):
+    archivo.copiar_dias(api({"2026-12-31": DIA}))
+    assert archivo.leer("cifras.json", None)["total"] == 9 and archivo.leer("titulares.json", None)[0][3] == "Titular viejo"
+    # Una respuesta más corta no borra lo que ya estaba.
+    archivo.guardar_historia(lambda c: {"ok": True, "listo": True, "total": 1, "filas": []}, "x")
+    assert archivo.leer("cifras.json", None)["total"] == 9 and len(archivo.leer("titulares.json", None)) == 1
+
+
+def test_el_flujo_no_publica_menos_dias():
+    y = (RAIZ / ".github/workflows/archivo.yml").read_text(encoding="utf-8")
+    assert y.index('"$ahora" -lt "$antes"') < y.index("push --quiet --force")

@@ -157,3 +157,18 @@ vm.runInContext("fechaLarga_=function(){return 'hoy'}",ctx);
  r.push(['vigía revisa la edad del respaldo',/RESPALDO_T/.test(code)&&/hR > 30/.test(code)]);
  ctx.SpreadsheetApp=SA0;
  r.forEach(x=>console.log((x[1]?'OK  ':'FALLA ')+x[0]));if(r.some(x=>!x[1]))process.exitCode=1;}
+
+// ---------- la hoja solo suelta un día viejo si su copia en GitHub está completa ----------
+{const zl=zlib,gz=f=>zl.gzipSync(Buffer.from(JSON.stringify(f))),dia=n=>new Date(Date.now()-5*3600e3-n*864e5).toISOString().slice(0,10),nota=i=>[1e12+i,'Salud','x','Titular '+i,'Semana'];
+ const fila=(d,f)=>[d,String(f.length),'1','z'+gz(f).toString('base64')],A=[nota(1),nota(2)],B=[nota(3),nota(4)],C=[nota(5)],D=[nota(6)],r=[];
+ const nueva=()=>{const h=hojaMem();[['fecha','notas','partes','datos'],fila(dia(90),A),fila(dia(80),B),fila(dia(70),C),fila(dia(10),D)].forEach(x=>h.d.push(x));h.deleteRow=n=>h.d.splice(n-1,1);return h};
+ const U0=ctx.UrlFetchApp,S0=ctx.SpreadsheetApp;ctx.SpreadsheetApp={flush(){}};let copias={};
+ ctx.UrlFetchApp={fetch:u=>{const d=u.match(/([0-9-]{10})[.]json/)[1],f=copias[d];return{getResponseCode:()=>f?200:404,getContent:()=>[...gz(f)].map(b=>b>127?b-256:b)}}};
+ const podar=h=>{ctx.HH=h;return vm.runInContext('podar35_(HH)',ctx)},dias=h=>h.d.slice(1).map(x=>x[0]).join();
+ let h=nueva();r.push(['sin copia en GitHub no se borra nada',podar(h)===0&&h.d.length===5]);
+ copias={[dia(90)]:A,[dia(80)]:[nota(3)]};h=nueva();r.push(['una copia incompleta no autoriza borrar',podar(h)===1&&dias(h)===[dia(80),dia(70),dia(10)].join()]);
+ copias={[dia(90)]:A,[dia(80)]:[nota(3),nota(99)]};h=nueva();r.push(['mismas cuentas con otra nota tampoco',podar(h)===1&&h.d.length===4]);
+ copias={[dia(90)]:A,[dia(80)]:B.concat(C),[dia(70)]:C,[dia(10)]:D};h=nueva();r.push(['dos días por vuelta, cada uno en su fila',podar(h)===2&&dias(h)===[dia(70),dia(10)].join()]);
+ podar(h);r.push(['los últimos 45 días se quedan siempre',podar(h)===0&&dias(h)===dia(10)]);
+ ctx.UrlFetchApp=U0;ctx.SpreadsheetApp=S0;
+ r.forEach(x=>console.log((x[1]?'OK  ':'FALLA ')+x[0]));if(r.some(x=>!x[1]))process.exitCode=1;}
